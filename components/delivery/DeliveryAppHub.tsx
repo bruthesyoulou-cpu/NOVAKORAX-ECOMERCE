@@ -1,0 +1,967 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { toast } from 'sonner';
+import { Truck, QrCode, Camera, PenTool, Wifi, WifiOff, CheckCircle2, ShieldCheck, Phone, MessageSquare, Navigation, X, Send, Mic, PhoneOff, KeyRound, Check, Mail, Lock, User, FileText, Upload, Globe, Menu, Bell, AlertCircle, CheckCheck } from 'lucide-react';
+import DeliverySignaturePad from './DeliverySignaturePad';
+import DeliveryPhotoCapture from './DeliveryPhotoCapture';
+import DeliveryAdvancedIdVerification from './DeliveryAdvancedIdVerification';
+import DeliveryCourierStats from './DeliveryCourierStats';
+import DeliveryAIOptimizer from './DeliveryAIOptimizer';
+import DeliveryBlockchainBadge from './DeliveryBlockchainBadge';
+import DeliveryAdminSyncPanel from './DeliveryAdminSyncPanel';
+import DeliverySidebar from './DeliverySidebar';
+import { DeliveryOfflineManager } from '@/utils/deliveryOfflineSync';
+
+type DeliveryAppHubProps = {
+  isDarkMode: boolean;
+};
+
+type ActiveOrder = {
+  id: string;
+  client: string;
+  clientPhone: string;
+  address: string;
+  items: string;
+  amount: string;
+};
+
+type DeliveryNotification = {
+  id: string;
+  title: string;
+  message: string;
+  time: string;
+  type: 'order' | 'admin' | 'system';
+  read: boolean;
+};
+
+export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
+  const [isMounted, setIsMounted] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
+
+  // État pour gérer le menu mobile du dashboard livreur
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  // --- ÉTATS DE NOTIFICATIONS & MESSAGES EN DIRECT ---
+  const [showNotificationsModal, setShowNotificationsModal] = useState(false);
+  const [notifications, setNotifications] = useState<DeliveryNotification[]>([
+    { id: 'notif-1', title: '📦 Nouvelle commande assignée', message: 'La commande CMD-9081 vient de vous être affectée par le dispatcher.', time: '10:15', type: 'order', read: false },
+    { id: 'notif-2', title: '🤝 Redevance FHT', message: 'Rappel : Chaque livraison valide une contribution solidaire automatique de 1 000 FCFA.', time: '09:30', type: 'system', read: false },
+    { id: 'notif-3', title: '🛡️ Validation Admin', message: 'Votre compte livreur Pro a été certifié par le registre Card 22.', time: 'Hier', type: 'admin', read: true },
+  ]);
+
+  // --- ÉTATS D'AUTHENTIFICATION & ONBOARDING PRO ---
+  const [authStep, setAuthStep] = useState<'login' | 'register' | 'verify_email' | 'id_verification' | 'pending_admin' | 'dashboard'>('login');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
+  const [authMode, setAuthMode] = useState<'password' | 'otp'>('password');
+  const [otpCode, setOtpCode] = useState('');
+
+  // --- ÉTATS DE LIVRAISON & INTERACTION ---
+  const [activeModal, setActiveModal] = useState<'verify' | 'signature' | 'photo' | null>(null);
+  const [verificationMode, setVerificationMode] = useState<'qr' | 'code'>('qr');
+  const [inputOrderNumber, setInputOrderNumber] = useState('');
+  
+  const [selectedOrder, setSelectedOrder] = useState<ActiveOrder | null>(null);
+  const [blockchainHash, setBlockchainHash] = useState<string | null>(null);
+  const [capturedSignature, setCapturedSignature] = useState<string | null>(null);
+  const [clientIsAbsent, setClientIsAbsent] = useState(false);
+
+  // Popups d'appel, chat et notifications
+  const [activeCallOrder, setActiveCallOrder] = useState<ActiveOrder | null>(null);
+  const [activeChatOrder, setActiveChatOrder] = useState<ActiveOrder | null>(null);
+  const [chatMessages, setChatMessages] = useState<{ sender: 'client' | 'admin' | 'courier'; text: string; time: string }[]>([
+    { sender: 'admin', text: 'Bienvenue sur Novakorax Delivery. Suivez bien les consignes sanitaires et de livraison.', time: '09:00' },
+    { sender: 'client', text: 'Bonjour, je suis disponible à l’adresse indiquée.', time: '10:30' },
+  ]);
+  const [inputMessage, setInputMessage] = useState('');
+
+  useEffect(() => {
+    setIsMounted(true);
+    setIsOnline(navigator.onLine);
+
+    const savedEmail = localStorage.getItem('novakorax_courier_email');
+    if (savedEmail) {
+      setAuthEmail(savedEmail);
+      setRememberMe(true);
+    }
+
+    const handleOnline = () => {
+      setIsOnline(true);
+      DeliveryOfflineManager.syncWithServer().then((count) => {
+        if (count > 0) toast.success(`Synchronisation de ${count} livraisons hors-ligne réussie !`);
+      });
+    };
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  if (!isMounted) {
+    return null;
+  }
+
+  const unreadCount = notifications.filter(n => !n.read).length;
+
+  const markAllNotificationsAsRead = () => {
+    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    toast.success("Toutes les notifications ont été marquées comme lues.");
+  };
+
+  const ordersList: ActiveOrder[] = [
+    { id: 'CMD-9081', client: 'Dominique Kathleen', clientPhone: '+242 06 500 1122', address: '14 Avenue des Palmiers, Brazzaville', items: '2x Hoodies Novakorax Edition Limitée', amount: '2 500 FCFA' },
+    { id: 'CMD-9082', client: 'Jean-Marc M.', clientPhone: '+242 05 800 3344', address: 'Rue de la Paix, Immeuble Zenith', items: '1x Casquette Brodée Corvus', amount: '1 500 FCFA' }
+  ];
+
+  const handleRegisterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!authEmail) {
+      toast.error("Veuillez entrer une adresse mail valide.");
+      return;
+    }
+    toast.success(`Lien d'approbation envoyé à ${authEmail} ! Vérifiez votre boîte mail.`);
+    setAuthStep('verify_email');
+  };
+
+  const handleLoginSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (rememberMe) {
+      localStorage.setItem('novakorax_courier_email', authEmail);
+    } else {
+      localStorage.removeItem('novakorax_courier_email');
+    }
+    toast.success("Connexion réussie ! Accès au panel livreur.");
+    setAuthStep('dashboard');
+  };
+
+  const handleSocialLogin = (provider: string) => {
+    toast.success(`Connexion avec ${provider} réussie ! Vérification du compte...`);
+    setAuthStep('dashboard');
+  };
+
+  const simulateAdminValidation = () => {
+    toast.success("Validation Admin (Card 22) reçue ! Accès complet accordé.");
+    setAuthStep('dashboard');
+  };
+
+  const handleStartValidation = (order: ActiveOrder) => {
+    setSelectedOrder(order);
+    setInputOrderNumber('');
+    setClientIsAbsent(false);
+    setActiveModal('verify');
+  };
+
+  const handleVerifySuccess = () => {
+    if (verificationMode === 'code') {
+      if (!selectedOrder || inputOrderNumber.trim().toUpperCase() !== selectedOrder.id.toUpperCase()) {
+        toast.error("Numéro de commande incorrect. Vérifiez la référence.");
+        return;
+      }
+    }
+    toast.success("Colis déverrouillé avec succès ! Veuillez procéder à la signature.");
+    setActiveModal('signature');
+  };
+
+  const handleSignatureSaved = (signatureBase64: string) => {
+    setCapturedSignature(signatureBase64);
+    setActiveModal('photo');
+    toast.success("Signature digitale enregistrée ! Veuillez prendre la photo de confirmation.");
+  };
+
+  const handleClientAbsent = () => {
+    setClientIsAbsent(true);
+    setCapturedSignature(null);
+    setActiveModal('photo');
+    toast.warning("Client absent : La photo du colis sera envoyée au serveur et au client.");
+  };
+
+  const handlePhotoCaptured = (photoBase64: string) => {
+    if (!selectedOrder) return;
+
+    const hash = DeliveryOfflineManager.generateBlockchainHash(selectedOrder.id);
+    setBlockchainHash(hash);
+
+    const proof = {
+      orderId: selectedOrder.id,
+      courierId: authEmail || 'livreur_pro_01',
+      timestamp: Date.now(),
+      status: isOnline ? ('delivered' as const) : ('pending_sync' as const),
+      signatureData: capturedSignature || undefined,
+      photoUri: photoBase64,
+      blockchainHash: hash,
+      clientAbsent: clientIsAbsent,
+      donationAmount: 1000
+    };
+
+    if (isOnline) {
+      if (clientIsAbsent) {
+        toast.success(`Commande ${selectedOrder.id} validée (Client absent). Photo transmise au client et au Panel Admin ! (Redevance FHT : 1 000 FCFA)`);
+      } else {
+        toast.success(`Commande ${selectedOrder.id} validée avec succès ! (Redevance solidaire de 1 000 FCFA versée & Certifié Blockchain)`);
+      }
+    } else {
+      DeliveryOfflineManager.saveOfflineProof(proof);
+      toast.warning("Mode hors-ligne : Preuve enregistrée en local. Synchro automatique au retour du réseau.");
+    }
+
+    setActiveModal(null);
+    setSelectedOrder(null);
+    setCapturedSignature(null);
+    setClientIsAbsent(false);
+  };
+
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inputMessage.trim()) return;
+
+    const newMsg = {
+      sender: 'courier' as const,
+      text: inputMessage,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+
+    setChatMessages((prev) => [...prev, newMsg]);
+    setInputMessage('');
+  };
+
+  return (
+    <div className="w-full min-h-screen bg-[#030712] text-slate-100 flex flex-col">
+      
+      {/* Si l'utilisateur est connecté au Dashboard */}
+      {authStep === 'dashboard' ? (
+        <div className="relative flex-1 flex w-full min-h-screen overflow-x-hidden">
+          
+          {/* Bouton toggle mobile */}
+          <div className="lg:hidden fixed top-4 left-4 z-50">
+            <button
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="p-3 rounded-2xl bg-[#0A1F44] border border-cyan-500/50 text-cyan-400 shadow-2xl cursor-pointer flex items-center justify-center"
+              title="Menu Livreur"
+            >
+              {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
+
+          {/* Overlay sombre mobile */}
+          {isMobileMenuOpen && (
+            <div 
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="lg:hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm transition-opacity"
+            />
+          )}
+
+          {/* Panneau latéral (Sidebar) */}
+          <div className={`fixed lg:static inset-y-0 left-0 z-50 w-72 bg-[#030712] border-r border-white/10 flex flex-col flex-shrink-0 transform transition-transform duration-300 ease-in-out ${
+            isMobileMenuOpen ? 'translate-x-0 shadow-[0_0_50px_rgba(0,229,255,0.3)]' : '-translate-x-full lg:translate-x-0'
+          }`}>
+            <DeliverySidebar
+              currentStep={authStep}
+              onNavigate={(step) => {
+                if (step === 'login' || step === 'register' || step === 'id_verification' || step === 'dashboard') {
+                  setAuthStep(step as any);
+                  setIsMobileMenuOpen(false);
+                }
+              }}
+              isIdVerified={true}
+            />
+          </div>
+
+          {/* Contenu principal du dashboard livreur */}
+          <div className="flex-1 w-full p-4 sm:p-8 space-y-6 overflow-y-auto pt-16 lg:pt-8">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-2xl bg-black/40 border border-white/10 backdrop-blur-xl">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+                  <Truck size={20} />
+                </div>
+                <div>
+                  <h3 className="text-xs font-black uppercase tracking-wider text-white">Novakorax Delivery • App Terrain Sécurisée</h3>
+                  <p className="text-[10px] text-slate-400 font-mono">Compte : {authEmail || 'livreur_pro_01'} • Tarifs : 1 000 - 3 000 FCFA 🟢</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+                {/* Bouton Centre de Notifications & Messages */}
+                <button
+                  onClick={() => setShowNotificationsModal(true)}
+                  className="relative p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20 transition-all cursor-pointer flex items-center gap-2"
+                  title="Messages et Notifications"
+                >
+                  <Bell size={18} />
+                  <span className="text-xs font-bold hidden sm:inline">Alertes</span>
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 px-2 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-black animate-pulse">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {isOnline ? (
+                  <span className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/20 text-emerald-400 text-xs font-mono font-bold border border-emerald-500/30">
+                    <Wifi size={14} /> En ligne
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500/20 text-amber-300 text-xs font-mono font-bold border border-amber-500/30">
+                    <WifiOff size={14} /> Hors Ligne
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <DeliveryCourierStats />
+            <DeliveryAIOptimizer />
+            <DeliveryAdminSyncPanel isDarkMode={isDarkMode} />
+
+            <div className="p-6 rounded-3xl bg-black/40 border border-white/10 space-y-4 backdrop-blur-xl">
+              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                <h4 className="text-sm font-black uppercase tracking-wider text-[#00E5FF] flex items-center gap-2">
+                  <Navigation size={18} /> Commandes assignées du jour (2)
+                </h4>
+                <span className="text-xs font-mono text-cyan-400 font-bold">Fondation FHT 🤝 (Redevance : 1 000 FCFA)</span>
+              </div>
+
+              <div className="space-y-3">
+                {ordersList.map((order) => (
+                  <div key={order.id} className="p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-mono font-bold text-cyan-400">{order.id}</span>
+                        <span className="text-sm font-bold text-white">{order.client}</span>
+                        <span className="text-[10px] text-slate-400 font-mono">({order.clientPhone})</span>
+                      </div>
+                      <p className="text-xs text-slate-300">📍 {order.address}</p>
+                      <p className="text-[11px] text-slate-400 font-mono">📦 {order.items} • <b>Frais : {order.amount}</b></p>
+                      <p className="text-[10px] text-amber-300/90 font-mono">🤝 Redevance solidaire FHT incluse : <b>1 000 FCFA</b></p>
+                    </div>
+
+                    <div className="flex items-center gap-2 w-full sm:w-auto">
+                      <button
+                        onClick={() => setActiveCallOrder(order)}
+                        className="p-2.5 rounded-xl bg-white/5 text-slate-300 hover:bg-cyan-500/20 hover:text-cyan-400 hover:border-cyan-500/40 border border-transparent transition-all cursor-pointer"
+                        title="Appeler le client"
+                      >
+                        <Phone size={16} />
+                      </button>
+                      <button
+                        onClick={() => setActiveChatOrder(order)}
+                        className="p-2.5 rounded-xl bg-white/5 text-slate-300 hover:bg-cyan-500/20 hover:text-cyan-400 hover:border-cyan-500/40 border border-transparent transition-all cursor-pointer"
+                        title="Chat intégré"
+                      >
+                        <MessageSquare size={16} />
+                      </button>
+                      <button
+                        onClick={() => handleStartValidation(order)}
+                        className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 transition-all cursor-pointer flex items-center justify-center gap-2"
+                      >
+                        <QrCode size={14} /> Valider la livraison
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {blockchainHash && (
+              <DeliveryBlockchainBadge hash={blockchainHash} />
+            )}
+          </div>
+        </div>
+      ) : (
+        /* Vues d'authentification / onboarding avant connexion */
+        <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 w-full">
+          {authStep === 'login' && (
+            <div className="max-w-md w-full p-6 sm:p-8 rounded-3xl bg-black/60 border border-cyan-500/30 backdrop-blur-2xl space-y-6 shadow-[0_0_30px_rgba(0,229,255,0.15)] animate-fadeIn">
+              <div className="text-center space-y-2">
+                <div className="w-16 h-16 mx-auto rounded-2xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 shadow-[0_0_20px_rgba(0,229,255,0.3)]">
+                  <Truck size={32} />
+                </div>
+                <h3 className="text-lg font-black uppercase tracking-wider text-white">Connexion Livreur Pro</h3>
+                <p className="text-xs text-slate-400">Accédez à votre espace terrain sécurisé Novakorax</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 p-1 bg-black/40 rounded-xl border border-white/10">
+                <button
+                  onClick={() => setAuthMode('password')}
+                  className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${authMode === 'password' ? 'bg-cyan-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}`}
+                >
+                  Mot de passe
+                </button>
+                <button
+                  onClick={() => setAuthMode('otp')}
+                  className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${authMode === 'otp' ? 'bg-cyan-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}`}
+                >
+                  SMS / OTP Téléphone
+                </button>
+              </div>
+
+              <form onSubmit={handleLoginSubmit} className="space-y-4">
+                <div className="space-y-1">
+                  <label className="text-[11px] text-slate-400 font-mono">Adresse Mail ou Téléphone</label>
+                  <div className="relative">
+                    <Mail className="absolute left-3.5 top-3.5 text-slate-400" size={16} />
+                    <input
+                      type="text"
+                      required
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      placeholder="livreur@novakorax.com"
+                      className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/5 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                </div>
+
+                {authMode === 'password' ? (
+                  <div className="space-y-1">
+                    <label className="text-[11px] text-slate-400 font-mono">Mot de passe</label>
+                    <div className="relative">
+                      <Lock className="absolute left-3.5 top-3.5 text-slate-400" size={16} />
+                      <input
+                        type="password"
+                        required
+                        value={authPassword}
+                        onChange={(e) => setAuthPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/5 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    <label className="text-[11px] text-slate-400 font-mono">Code OTP reçu par SMS</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        maxLength={6}
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value)}
+                        placeholder="123456"
+                        className="flex-1 px-4 py-3 text-center tracking-widest font-mono rounded-xl bg-white/5 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => toast.success("Nouveau code OTP envoyé par SMS !")}
+                        className="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-cyan-400 transition-all cursor-pointer"
+                      >
+                        Renvoyer
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between text-xs">
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="rounded border-white/20 bg-white/5 text-cyan-500 focus:ring-0"
+                    />
+                    Se souvenir de moi
+                  </label>
+                  <a href="#forgot" onClick={(e) => { e.preventDefault(); toast.info("Instructions de réinitialisation envoyées par mail."); }} className="text-cyan-400 hover:underline">Mot de passe oublié ?</a>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 transition-all cursor-pointer"
+                >
+                  Se connecter
+                </button>
+              </form>
+
+              <div className="text-center pt-2">
+                <p className="text-xs text-slate-400">
+                  Pas encore de compte livreur ?{' '}
+                  <button onClick={() => setAuthStep('register')} className="text-cyan-400 font-bold hover:underline cursor-pointer">
+                    S'inscrire
+                  </button>
+                </p>
+              </div>
+            </div>
+          )}
+
+          {authStep === 'register' && (
+            <div className="max-w-md w-full p-6 sm:p-8 rounded-3xl bg-black/60 border border-cyan-500/30 backdrop-blur-2xl space-y-6 shadow-[0_0_30px_rgba(0,229,255,0.15)] animate-fadeIn">
+              <div className="text-center space-y-2">
+                <h3 className="text-lg font-black uppercase tracking-wider text-white">Inscription Livreur Novakorax</h3>
+                <p className="text-xs text-slate-400">Créez votre profil et rejoignez notre réseau certifié FHT</p>
+              </div>
+
+              <form onSubmit={handleRegisterSubmit} className="space-y-4">
+                <div className="space-y-1">
+                  <label className="text-[11px] text-slate-400 font-mono">Nom complet</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Malonga Youlou"
+                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] text-slate-400 font-mono">Adresse mail (pour validation lien)</label>
+                  <input
+                    type="email"
+                    required
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    placeholder="votre.email@domain.com"
+                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] text-slate-400 font-mono">Numéro de téléphone</label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="+242 06 ..."
+                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] text-slate-400 font-mono">Mot de passe sécurisé</label>
+                  <input
+                    type="password"
+                    required
+                    placeholder="••••••••"
+                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 transition-all cursor-pointer"
+                >
+                  S'inscrire & Recevoir le lien mail
+                </button>
+              </form>
+
+              <div className="text-center pt-2">
+                <button onClick={() => setAuthStep('login')} className="text-xs text-slate-400 hover:text-white cursor-pointer">
+                  ← Retour à la connexion
+                </button>
+              </div>
+            </div>
+          )}
+
+          {authStep === 'verify_email' && (
+            <div className="max-w-md w-full p-6 sm:p-8 rounded-3xl bg-black/60 border border-cyan-500/30 backdrop-blur-2xl space-y-6 shadow-[0_0_30px_rgba(0,229,255,0.15)] text-center animate-fadeIn">
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400">
+                <Mail size={32} />
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-lg font-black uppercase tracking-wider text-white">Vérification de l'e-mail</h3>
+                <p className="text-xs text-slate-300">
+                  Un lien d'approbation a été envoyé à <b className="text-cyan-400">{authEmail}</b>. Veuillez cliquer sur ce lien pour activer votre boîte mail, puis passez à la vérification d'identité.
+                </p>
+              </div>
+              <button
+                onClick={() => setAuthStep('id_verification')}
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 transition-all cursor-pointer"
+              >
+                J'ai validé mon mail → Étape Suivante (Scan ID)
+              </button>
+            </div>
+          )}
+
+          {authStep === 'id_verification' && (
+            <DeliveryAdvancedIdVerification
+              courierEmail={authEmail}
+              onVerificationSubmitted={() => setAuthStep('pending_admin')}
+            />
+          )}
+
+          {authStep === 'pending_admin' && (
+            <div className="max-w-md w-full p-6 sm:p-8 rounded-3xl bg-black/60 border border-amber-500/30 backdrop-blur-2xl space-y-6 text-center animate-fadeIn">
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-300 animate-pulse">
+                <ShieldCheck size={32} />
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-lg font-black uppercase tracking-wider text-white">En attente de validation Admin</h3>
+                <p className="text-xs text-slate-300">
+                  Votre dossier d'identité a été transmis avec succès dans la <b>Card 22 du Panel Admin</b>. Un administrateur examine vos documents. Vous recevrez l'accès aux livraisons dès validation.
+                </p>
+              </div>
+
+              <div className="pt-4 border-t border-white/10 space-y-2">
+                <p className="text-[10px] font-mono text-slate-400">Simulation test local :</p>
+                <button
+                  onClick={simulateAdminValidation}
+                  className="w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold hover:bg-emerald-500/30 transition-all cursor-pointer"
+                >
+                  Simuler la validation Admin (Card 22)
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* POPUP CENTRE DE NOTIFICATIONS & MESSAGES */}
+      {showNotificationsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fadeIn">
+          <div className="w-full max-w-lg p-6 rounded-3xl bg-[#0A1F44] border border-cyan-500/40 shadow-[0_0_40px_rgba(0,229,255,0.25)] space-y-5">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+                  <Bell size={20} />
+                </div>
+                <div>
+                  <h4 className="text-sm font-black uppercase text-white tracking-wider">Centre de Notifications & Messages</h4>
+                  <p className="text-[10px] text-slate-400 font-mono">Commandes, alertes système et dispatcher</p>
+                </div>
+              </div>
+              <button onClick={() => setShowNotificationsModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-slate-300">Vous avez <b>{unreadCount}</b> message(s) non lu(s)</span>
+              {unreadCount > 0 && (
+                <button 
+                  onClick={markAllNotificationsAsRead}
+                  className="text-xs px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-cyan-400 hover:bg-white/10 transition-all cursor-pointer flex items-center gap-1.5"
+                >
+                  <CheckCheck size={14} /> Tout marquer comme lu
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-3 max-h-[350px] overflow-y-auto pr-1">
+              {notifications.map((notif) => (
+                <div 
+                  key={notif.id} 
+                  className={`p-4 rounded-2xl border transition-all space-y-1 ${
+                    notif.read ? 'bg-white/5 border-white/5 opacity-75' : 'bg-cyan-500/10 border-cyan-500/30 shadow-md'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <h5 className="text-xs font-bold text-white flex items-center gap-2">
+                      {!notif.read && <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />}
+                      {notif.title}
+                    </h5>
+                    <span className="text-[10px] font-mono text-slate-400">{notif.time}</span>
+                  </div>
+                  <p className="text-xs text-slate-300">{notif.message}</p>
+                </div>
+              ))}
+            </div>
+
+            <button
+              onClick={() => setShowNotificationsModal(false)}
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 transition-all cursor-pointer"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* POPUP ÉTAPE 1 : VÉRIFICATION ACCÈS COLIS (QR CODE OU NUMÉRO) */}
+      {activeModal === 'verify' && selectedOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fadeIn">
+          <div className="w-full max-w-sm p-6 rounded-3xl bg-[#0A1F44] border border-cyan-500/40 shadow-[0_0_30px_rgba(0,229,255,0.2)] space-y-5 text-center">
+            <div className="flex justify-between items-center border-b border-white/10 pb-3">
+              <h4 className="text-xs font-black uppercase text-cyan-400 tracking-wider">Accès Colis • {selectedOrder.id}</h4>
+              <button onClick={() => setActiveModal(null)} className="text-slate-400 hover:text-white cursor-pointer">
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 p-1 bg-black/40 rounded-xl border border-white/10">
+              <button
+                onClick={() => setVerificationMode('qr')}
+                className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${verificationMode === 'qr' ? 'bg-cyan-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}`}
+              >
+                📱 Scanner QR Code
+              </button>
+              <button
+                onClick={() => setVerificationMode('code')}
+                className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${verificationMode === 'code' ? 'bg-cyan-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}`}
+              >
+                ⌨️ Numéro de Commande
+              </button>
+            </div>
+
+            {verificationMode === 'qr' ? (
+              <div className="space-y-4 py-2">
+                <div className="w-36 h-36 mx-auto rounded-2xl bg-white/5 border border-cyan-500/30 flex items-center justify-center text-cyan-400 relative overflow-hidden group">
+                  <QrCode size={64} className="animate-pulse" />
+                </div>
+                <p className="text-xs text-slate-300">Scannez le QR Code du client pour accéder au colis.</p>
+                <button
+                  onClick={handleVerifySuccess}
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 transition-all cursor-pointer"
+                >
+                  Simuler Scan QR Réussi
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-4 py-2">
+                <div className="space-y-1 text-left">
+                  <label className="text-[11px] text-slate-400 font-mono">Entrer la référence ({selectedOrder.id}) :</label>
+                  <input
+                    type="text"
+                    value={inputOrderNumber}
+                    onChange={(e) => setInputOrderNumber(e.target.value)}
+                    placeholder="Ex: CMD-9081"
+                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-cyan-500/40 text-sm font-mono text-white focus:outline-none focus:border-cyan-400 text-center uppercase"
+                    autoFocus
+                  />
+                </div>
+                <p className="text-[10px] text-cyan-400/80 font-mono">Astuce : Tapez <b>{selectedOrder.id}</b></p>
+                <button
+                  onClick={handleVerifySuccess}
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 transition-all cursor-pointer"
+                >
+                  Valider le Numéro
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* POPUP ÉTAPE 2 : SIGNATURE OU ABSENCE CLIENT */}
+      {activeModal === 'signature' && selectedOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fadeIn">
+          <div className="w-full max-w-sm space-y-3">
+            <DeliverySignaturePad
+              onSaveSignature={handleSignatureSaved}
+              onCancel={() => setActiveModal(null)}
+            />
+            <button
+              onClick={handleClientAbsent}
+              className="w-full py-2.5 px-4 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 hover:bg-amber-500/30 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
+            >
+              ⚠️ Client absent sur place (Envoyer photo au serveur)
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* POPUP ÉTAPE 3 : PHOTO DE CONFIRMATION */}
+      {activeModal === 'photo' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fadeIn">
+          <div className="w-full max-w-sm">
+            <DeliveryPhotoCapture
+              onCapture={handlePhotoCaptured}
+              onCancel={() => setActiveModal(null)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* POPUP APPEL CLIENT */}
+      {activeCallOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fadeIn">
+          <div className="w-full max-w-xs p-6 rounded-3xl bg-[#0A1F44] border border-cyan-500/40 shadow-[0_0_30px_rgba(0,229,255,0.2)] text-center space-y-6">
+            <div className="w-20 h-20 mx-auto rounded-full bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 animate-pulse shadow-[0_0_20px_rgba(0,229,255,0.4)]">
+              <Phone size={32} />
+            </div>
+            <div className="space-y-1">
+              <h4 className="text-base font-black text-white">{activeCallOrder.client}</h4>
+              <p className="text-xs font-mono text-cyan-400">{activeCallOrder.clientPhone}</p>
+              <p className="text-[11px] text-slate-400 pt-2 animate-pulse">Appel sécurisé en cours...</p>
+            </div>
+            <div className="flex justify-center gap-4 pt-2">
+              <button
+                onClick={() => toast.info("Micro désactivé / activé")}
+                className="p-3 rounded-2xl bg-white/10 text-white hover:bg-white/20 transition-all cursor-pointer"
+                title="Couper le micro"
+              >
+                <Mic size={20} />
+              </button>
+              <button
+                onClick={() => {
+                  toast.success("Appel terminé.");
+                  setActiveCallOrder(null);
+                }}
+                className="p-3 rounded-2xl bg-red-500 text-white hover:bg-red-600 transition-all cursor-pointer shadow-lg shadow-red-500/30"
+                title="Raccrocher"
+              >
+                <PhoneOff size={20} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* POPUP CHAT SÉCURISÉ */}
+      {activeChatOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fadeIn">
+          <div className="w-full max-w-md h-[480px] flex flex-col rounded-3xl bg-[#0A1F44] border border-cyan-500/40 shadow-[0_0_30px_rgba(0,229,255,0.2)] overflow-hidden">
+            <div className="flex items-center justify-between p-4 border-b border-white/10 bg-black/30">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-bold text-sm">
+                  {activeChatOrder.client.charAt(0)}
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-white">{activeChatOrder.client}</h4>
+                  <p className="text-[10px] text-cyan-400 font-mono">Messagerie • {activeChatOrder.id}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setActiveChatOrder(null)}
+                className="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="flex-1 p-4 overflow-y-auto space-y-3">
+              {chatMessages.map((msg, index) => (
+                <div
+                  key={index}
+                  className={`flex flex-col ${msg.sender === 'courier' ? 'items-end' : 'items-start'}`}
+                >
+                  <span className="text-[9px] text-slate-400 mb-0.5 font-mono">
+                    {msg.sender === 'admin' ? '🛡️ Administration' : msg.sender === 'client' ? '👤 Client' : '🟢 Vous'}
+                  </span>
+                  <div
+                    className={`max-w-[80%] p-3 rounded-2xl text-xs ${
+                      msg.sender === 'courier'
+                        ? 'bg-cyan-500 text-slate-950 font-medium rounded-br-sm'
+                        : msg.sender === 'admin'
+                        ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 rounded-bl-sm'
+                        : 'bg-white/10 text-slate-100 rounded-bl-sm border border-white/10'
+                    }`}
+                  >
+                    {msg.text}
+                  </div>
+                  <span className="text-[9px] text-slate-500 mt-1 font-mono">{msg.time}</span>
+                </div>
+              ))}
+            </div>
+
+            <form onSubmit={handleSendMessage} className="p-3 border-t border-white/10 bg-black/30 flex items-center gap-2">
+              <input
+                type="text"
+                value={inputMessage}
+                onChange={(e) => setInputMessage(e.target.value)}
+                placeholder="Écrire un message..."
+                className="flex-1 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400"
+                autoFocus
+              />
+              <button
+                type="submit"
+                className="p-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 hover:opacity-90 transition-all cursor-pointer"
+              >
+                <Send size={16} />
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 🛡️ PORTE DE SECOURS SÉCURISÉE ADMIN */}
+      <AdminSecuredGate />
+
+    </div>
+  );
+}
+
+// =========================================================
+// 🔐 COMPOSANT DE SÉCURITÉ ADMIN EXTERNE (Raccourci : Ctrl + Alt + N)
+// =========================================================
+function AdminSecuredGate() {
+  const [showAdminPasswordModal, setShowAdminPasswordModal] = useState(false);
+  const [adminPasswordInput, setAdminPasswordInput] = useState('');
+
+  const SECURE_ADMIN_PASSWORD = 'novakorax_secure_admin_2026';
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Utilisation de Ctrl + Alt + N (ou Cmd + Alt + N sur Mac) pour éviter tout conflit navigateur
+      if (e.ctrlKey && e.altKey && e.code === 'KeyN') {
+        e.preventDefault();
+        setShowAdminPasswordModal(true);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const handleAdminAuthSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (adminPasswordInput === SECURE_ADMIN_PASSWORD) {
+      localStorage.setItem('novakorax_admin_unlocked', 'true');
+      toast.success("🔐 Accès Admin autorisé avec succès !");
+      setShowAdminPasswordModal(false);
+      setAdminPasswordInput('');
+      window.dispatchEvent(new CustomEvent('open_admin_panel'));
+    } else {
+      toast.error("❌ Mot de passe administrateur incorrect.");
+    }
+  };
+
+  return (
+    <>
+      <div className="fixed bottom-3 right-3 z-50">
+        <button
+          onClick={() => setShowAdminPasswordModal(true)}
+          className="px-3 py-1.5 rounded-full bg-black/60 border border-cyan-500/30 text-[10px] font-mono text-cyan-400 hover:bg-cyan-500/20 backdrop-blur-md shadow-lg transition-all cursor-pointer flex items-center gap-1.5"
+          title="Entrée de secours sécurisée Panel Admin"
+        >
+          🛡️ <span className="hidden sm:inline">Admin Sécurisé</span>
+        </button>
+      </div>
+
+      {showAdminPasswordModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fadeIn">
+          <div className="w-full max-w-sm p-6 rounded-3xl bg-[#0A1F44] border border-cyan-500/50 shadow-[0_0_40px_rgba(0,229,255,0.3)] space-y-5 text-white">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+                  <ShieldCheck size={18} />
+                </div>
+                <h4 className="text-xs font-black uppercase tracking-wider">Sécurité Admin Requise</h4>
+              </div>
+              <button 
+                onClick={() => { setShowAdminPasswordModal(false); setAdminPasswordInput(''); }}
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleAdminAuthSubmit} className="space-y-4">
+              <div className="space-y-1">
+                <label className="text-[11px] text-slate-300 font-mono">Mot de passe Administrateur :</label>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-3.5 text-slate-400" size={16} />
+                  <input
+                    type="password"
+                    required
+                    value={adminPasswordInput}
+                    onChange={(e) => setAdminPasswordInput(e.target.value)}
+                    placeholder="Entrez le mot de passe..."
+                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/5 border border-cyan-500/40 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    autoFocus
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 transition-all cursor-pointer"
+              >
+                Vérifier & Ouvrir le Panel
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

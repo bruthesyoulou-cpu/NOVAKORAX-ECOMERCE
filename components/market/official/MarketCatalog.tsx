@@ -1,0 +1,415 @@
+'use client';
+
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { ShoppingBag, Heart, Eye, Sparkles, Star, ShieldCheck, RefreshCw, MessageSquare, Glasses, Check, AlertTriangle } from 'lucide-react';
+
+type Product = {
+  id: string;
+  name: string;
+  price: number;
+  store: 'Boutique Officielle NOVAKORAX' | 'Boutique NOVAKORAX PRO';
+  vendorName: string;
+  category: string;
+  image: string;
+  stock: number;
+  description: string;
+  features: string[];
+  rating: number;
+  reviewsCount: number;
+  sales: string;
+};
+
+type MarketCatalogProps = {
+  isDarkMode: boolean;
+  onAddToCart?: (item: { name: string; price: number; storeOrigin: string }) => void;
+};
+
+export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalogProps) {
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [activeTab, setActiveTab] = useState<'all' | 'official' | 'pro'>('all');
+  const [arModalOpen, setArModalOpen] = useState<boolean>(false);
+  const [comparisonModal, setComparisonModal] = useState<boolean>(false);
+
+  // État local pour suivre les vendeurs (Profil Vendeur & Suivi)
+  const [followedVendors, setFollowedVendors] = useState<{ [key: string]: boolean }>({});
+
+  const toggleFollow = (vendorName: string) => {
+    setFollowedVendors(prev => {
+      const newState = { ...prev, [vendorName]: !prev[vendorName] };
+      if (newState[vendorName]) {
+        toast.success(`Vous suivez désormais le vendeur ${vendorName} ! 🔔`);
+      } else {
+        toast.info(`Vous ne suivez plus ${vendorName}.`);
+      }
+      return newState;
+    });
+  };
+
+  // Catalogue enrichi avec séparation stricte Officiel / Pro
+  const products: Product[] = [
+    {
+      id: 'prod-1',
+      name: 'Hoodie Oversize Cyberpunk Cyan',
+      price: 95000,
+      store: 'Boutique Officielle NOVAKORAX',
+      vendorName: 'Novakorax Official Flagship',
+      category: 'streetwear',
+      image: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=600&q=80',
+      stock: 14,
+      description: 'Conçu pour l’avant-garde urbaine, ce hoodie intègre un tissu technique respirant et des finitions lumineuses haute durabilité.',
+      features: ['100% Coton Organique', 'Coupe Oversize futuriste', 'Résistant à l’eau'],
+      rating: 4.9,
+      reviewsCount: 38,
+      sales: '124 ventes'
+    },
+    {
+      id: 'prod-2',
+      name: 'Veste Bomber Urban Pro',
+      price: 65000,
+      store: 'Boutique NOVAKORAX PRO',
+      vendorName: 'CyberStreet Wear Pro',
+      category: 'streetwear',
+      image: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=600&q=80',
+      stock: 8,
+      description: 'Veste technique validée par la gouvernance IA Master. Isolation thermique avancée pour toutes vos sessions nocturnes.',
+      features: ['Poches multiples sécurisées', 'Doublure thermique', 'Design certifié Pro'],
+      rating: 4.7,
+      reviewsCount: 21,
+      sales: '85 ventes'
+    },
+    {
+      id: 'prod-3',
+      name: 'Casquette Snapback Novakorax X',
+      price: 25000,
+      store: 'Boutique Officielle NOVAKORAX',
+      vendorName: 'Heaven Terrence Foundation',
+      category: 'accessoire',
+      image: 'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?auto=format&fit=crop&w=600&q=80',
+      stock: 30,
+      description: 'L’accessoire indispensable pour parfaire votre style streetwear avec le sceau officiel de la marque.',
+      features: ['Ajustable', 'Broderie 3D haute densité', 'Anti-UV'],
+      rating: 4.8,
+      reviewsCount: 52,
+      sales: '210 ventes'
+    }
+  ];
+
+  const toggleFavorite = (productId: string, productName: string) => {
+    if (favorites.includes(productId)) {
+      setFavorites(favorites.filter(id => id !== productId));
+      toast.error(`💔 "${productName}" retiré de vos favoris.`);
+    } else {
+      setFavorites([...favorites, productId]);
+      toast.success(`❤️ "${productName}" ajouté à vos favoris en temps réel !`);
+    }
+  };
+
+  const handleAddAction = (product: Product) => {
+    if (onAddToCart) {
+      onAddToCart({ name: product.name, price: product.price, storeOrigin: product.store });
+    } else {
+      toast.success(`✨ "${product.name}" ajouté au Panier IA !`);
+    }
+  };
+
+  // Filtrage strict par onglet pour éviter que les pro ne se mélangent dans l'officiel
+  const filteredProducts = products.filter(p => {
+    if (activeTab === 'official') return p.store === 'Boutique Officielle NOVAKORAX';
+    if (activeTab === 'pro') return p.store === 'Boutique NOVAKORAX PRO';
+    return true;
+  });
+
+  return (
+    <div className="w-full space-y-6 animate-fadeIn">
+      
+      {/* Filtres de catégories / boutiques */}
+      <div className="flex flex-wrap items-center justify-between gap-3 p-2 rounded-2xl bg-black/40 border border-white/10">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setActiveTab('all')}
+            className={`px-4 py-2 rounded-xl text-xs font-black uppercase transition-all cursor-pointer ${
+              activeTab === 'all' ? 'bg-[#00E5FF] text-slate-950 shadow-[0_0_15px_rgba(0,229,255,0.4)]' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Tous les Produits ({products.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('official')}
+            className={`px-4 py-2 rounded-xl text-xs font-black uppercase transition-all cursor-pointer ${
+              activeTab === 'official' ? 'bg-[#00E5FF] text-slate-950 shadow-[0_0_15px_rgba(0,229,255,0.4)]' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Officiel Novakorax
+          </button>
+          <button
+            onClick={() => setActiveTab('pro')}
+            className={`px-4 py-2 rounded-xl text-xs font-black uppercase transition-all cursor-pointer ${
+              activeTab === 'pro' ? 'bg-[#FF7A00] text-slate-950 shadow-[0_0_15px_rgba(255,122,0,0.4)]' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Pro Vendeurs
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-bold">
+          <ShieldCheck size={14} /> IA Master & IA Market Actives
+        </div>
+      </div>
+
+      {/* Grille des articles filtrés */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {filteredProducts.map((product) => {
+          const isFav = favorites.includes(product.id);
+          const isFollowing = followedVendors[product.vendorName] || false;
+
+          return (
+            <div key={product.id} className="group p-4 rounded-3xl bg-black/60 border border-white/10 hover:border-[#00E5FF]/50 transition-all shadow-xl flex flex-col justify-between space-y-4 relative overflow-hidden">
+              
+              {/* Badge boutique & Favori */}
+              <div className="absolute top-6 left-6 z-10 flex items-center justify-between right-6 pointer-events-none">
+                <span className={`px-2.5 py-1 rounded-full text-[9px] font-mono font-bold backdrop-blur-md border uppercase pointer-events-auto ${
+                  product.store.includes('PRO') 
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' 
+                    : 'bg-black/80 text-[#00E5FF] border-white/10'
+                }`}>
+                  {product.store.includes('PRO') ? 'PRO VENDEUR' : 'OFFICIEL'}
+                </span>
+                <button
+                  onClick={() => toggleFavorite(product.id, product.name)}
+                  className={`p-2 rounded-xl backdrop-blur-md transition-all cursor-pointer pointer-events-auto ${
+                    isFav ? 'bg-rose-500 text-white shadow-[0_0_15px_rgba(244,63,94,0.6)]' : 'bg-black/60 text-slate-300 hover:text-white border border-white/10'
+                  }`}
+                >
+                  <Heart size={16} fill={isFav ? 'currentColor' : 'none'} />
+                </button>
+              </div>
+
+              {/* Image du produit avec zoom au survol */}
+              <div className="relative w-full h-52 rounded-2xl overflow-hidden cursor-pointer" onClick={() => setSelectedProduct(product)}>
+                <img src={product.image} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60" />
+              </div>
+
+              {/* Informations du produit */}
+              <div className="space-y-2 cursor-pointer" onClick={() => setSelectedProduct(product)}>
+                <div className="flex items-center justify-between text-xs text-slate-400">
+                  <span className="flex items-center gap-1 text-amber-400 font-bold"><Star size={12} fill="currentColor" /> {product.rating} ({product.reviewsCount})</span>
+                  <span className="text-emerald-400 font-mono text-[10px]">Stock : {product.stock}</span>
+                </div>
+
+                <h4 className="text-sm font-black text-white hover:text-[#00E5FF] transition-colors">{product.name}</h4>
+                <p className="text-base font-mono font-black text-[#FF7A00]">{product.price.toLocaleString()} FCFA</p>
+              </div>
+
+              {/* --- CARTE PROFIL VENDEUR & BOUTON SUIVRE INTÉGRÉS --- */}
+              <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 overflow-hidden">
+                  <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#00E5FF] to-[#FF7A00] flex items-center justify-center text-slate-950 font-black text-xs shrink-0">
+                    {product.vendorName.charAt(0)}
+                  </div>
+                  <div className="truncate">
+                    <p className="text-xs font-bold text-white truncate">{product.vendorName}</p>
+                    <div className="flex items-center gap-1 text-[9px] text-slate-400 font-mono">
+                      <span>{product.sales}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bouton Suivre le vendeur */}
+                <button
+                  onClick={() => toggleFollow(product.vendorName)}
+                  className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0 ${
+                    isFollowing
+                      ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-400'
+                      : 'bg-[#00E5FF]/20 border border-[#00E5FF]/40 text-[#00E5FF] hover:bg-[#00E5FF]/30'
+                  }`}
+                >
+                  {isFollowing ? '✓ Suivi' : '+ Suivre'}
+                </button>
+              </div>
+
+              {/* Actions rapides */}
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+                <button
+                  onClick={() => setSelectedProduct(product)}
+                  className="py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <Eye size={14} /> Détails
+                </button>
+
+                <button
+                  onClick={() => handleAddAction(product)}
+                  className="py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-md hover:opacity-95 cursor-pointer flex items-center justify-center gap-1.5 transition-all"
+                >
+                  <ShoppingBag size={14} /> Panier
+                </button>
+              </div>
+
+            </div>
+          );
+        })}
+      </div>
+
+      {filteredProducts.length === 0 && (
+        <div className="text-center py-12 text-slate-400 text-xs font-mono">
+          Aucun produit disponible dans cette catégorie pour le moment.
+        </div>
+      )}
+
+      {/* --- PAGE DE DÉTAIL / MODALE PRODUIT AVANCÉE --- */}
+      {selectedProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
+          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 rounded-3xl bg-[#0E244E] border border-[#00E5FF]/40 text-white space-y-6 shadow-2xl relative">
+            
+            <button
+              onClick={() => setSelectedProduct(null)}
+              className="absolute top-5 right-5 p-2 rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer transition-all"
+            >
+              ✕
+            </button>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <img src={selectedProduct.image} alt={selectedProduct.name} className="w-full h-72 rounded-2xl object-cover border border-white/10 shadow-lg" />
+                
+                <button
+                  onClick={() => setArModalOpen(true)}
+                  className="w-full py-3 rounded-xl bg-purple-500/20 border border-purple-500/40 text-purple-300 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-purple-500/30 transition-all cursor-pointer"
+                >
+                  <Glasses size={16} /> Essai Virtuel AR / VR en direct
+                </button>
+              </div>
+
+              <div className="space-y-4 flex flex-col justify-between">
+                <div className="space-y-3">
+                  <span className="text-[10px] font-mono font-bold text-[#00E5FF] uppercase bg-black/40 px-3 py-1 rounded-full border border-white/10">
+                    {selectedProduct.store} • Vendeur : {selectedProduct.vendorName}
+                  </span>
+                  <h3 className="text-xl font-black">{selectedProduct.name}</h3>
+                  <p className="text-xl font-mono font-black text-[#FF7A00]">{selectedProduct.price.toLocaleString()} FCFA</p>
+                  
+                  <p className="text-xs text-slate-300 leading-relaxed">{selectedProduct.description}</p>
+
+                  <div className="space-y-1.5 pt-2">
+                    <h5 className="text-xs font-bold text-slate-400 uppercase">Caractéristiques techniques :</h5>
+                    <ul className="space-y-1">
+                      {selectedProduct.features.map((feat, idx) => (
+                        <li key={idx} className="text-xs text-slate-300 flex items-center gap-2">
+                          <Check size={12} className="text-emerald-400" /> {feat}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-4 border-t border-white/10">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={() => setComparisonModal(true)}
+                      className="py-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <RefreshCw size={14} /> Comparer IA
+                    </button>
+                    <button
+                      onClick={() => {
+                        toast.success(`🚀 Achat Express validé pour "${selectedProduct.name}" !`);
+                        setSelectedProduct(null);
+                      }}
+                      className="py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-[#00E5FF] text-slate-950 font-black text-xs uppercase tracking-wider shadow-md hover:opacity-95 cursor-pointer"
+                    >
+                      Mode Express (1-clic)
+                    </button>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      handleAddAction(selectedProduct);
+                      setSelectedProduct(null);
+                    }}
+                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 cursor-pointer flex items-center justify-center gap-2"
+                  >
+                    <ShoppingBag size={16} /> Ajouter au Panier Intelligent
+                  </button>
+                </div>
+
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-white/10 space-y-3">
+              <div className="flex items-center justify-between">
+                <h5 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                  <MessageSquare size={14} className="text-[#00E5FF]" /> Avis Clients (Modérés par IA Master)
+                </h5>
+                <span className="text-[10px] text-emerald-400 font-mono">100% Vérifiés</span>
+              </div>
+              <div className="p-3 rounded-2xl bg-black/40 border border-white/10 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-white">Dominique K.</span>
+                  <span className="text-[10px] text-amber-400 font-bold">⭐⭐⭐⭐⭐</span>
+                </div>
+                <p className="text-xs text-slate-300">Qualité incroyable, livraison rapide et conforme à la description IA.</p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {/* --- MODALE ESSAI VIRTUEL AR/VR --- */}
+      {arModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-fadeIn">
+          <div className="w-full max-w-lg p-6 rounded-3xl bg-[#0E244E] border border-purple-500/50 text-white space-y-4 text-center">
+            <Glasses size={40} className="mx-auto text-purple-400 animate-pulse" />
+            <h4 className="text-lg font-black uppercase tracking-wider">Simulation AR / VR Active</h4>
+            <p className="text-xs text-slate-300">Calibrage de l'espace 3D en cours via les algorithmes de vision Novakorax...</p>
+            <div className="p-6 rounded-2xl bg-black/60 border border-white/10 text-xs text-purple-300 font-mono">
+              [ Caméra active - Modélisation du produit en surimpression ]
+            </div>
+            <button
+              onClick={() => setArModalOpen(false)}
+              className="px-6 py-2.5 rounded-xl bg-purple-500 text-slate-950 font-black text-xs uppercase cursor-pointer hover:opacity-90"
+            >
+              Fermer la simulation
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* --- MODALE COMPARATEUR INTELLIGENT IA --- */}
+      {comparisonModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-fadeIn">
+          <div className="w-full max-w-lg p-6 rounded-3xl bg-[#0E244E] border border-[#00E5FF]/50 text-white space-y-4">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">
+                <RefreshCw size={16} className="text-[#00E5FF]" /> Comparaison Intelligente IA
+              </h4>
+              <button onClick={() => setComparisonModal(false)} className="text-xs text-slate-400 hover:text-white">✕</button>
+            </div>
+            <p className="text-xs text-slate-300">L'IA Master a analysé les articles similaires disponibles sur le marché :</p>
+            
+            <div className="space-y-2">
+              <div className="p-3 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-between text-xs">
+                <span>Rapport Qualité / Prix</span>
+                <span className="text-emerald-400 font-bold">98% Optimal</span>
+              </div>
+              <div className="p-3 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-between text-xs">
+                <span>Indice de durabilité</span>
+                <span className="text-[#00E5FF] font-bold">Grade A+</span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setComparisonModal(false)}
+              className="w-full py-2.5 rounded-xl bg-[#00E5FF] text-slate-950 font-black text-xs uppercase cursor-pointer"
+            >
+              Compris
+            </button>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}

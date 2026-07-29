@@ -1,0 +1,160 @@
+'use client';
+
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { Search, Sparkles, Bot, ShoppingBag, Heart, ShieldAlert } from 'lucide-react';
+
+type SearchResultItem = {
+  id: string;
+  name: string;
+  price: number;
+  store: 'Boutique Officielle NOVAKORAX' | 'Boutique NOVAKORAX PRO';
+  category: string;
+  image: string;
+  inStock: boolean;
+};
+
+type SmartSearchBarProps = {
+  isDarkMode: boolean;
+  onAddToCart: (item: { name: string; price: number; storeOrigin: any }) => void;
+  onAddToFavorites: (item: any) => void;
+};
+
+export default function SmartSearchBar({ isDarkMode, onAddToCart, onAddToFavorites }: SmartSearchBarProps) {
+  const [query, setQuery] = useState<string>('');
+  const [isSearching, setIsSearching] = useState<boolean>(false);
+  const [selectedEmotion, setSelectedEmotion] = useState<string>('standard');
+  const [searchResults, setSearchResults] = useState<SearchResultItem[]>([]);
+  const [hasSearched, setHasSearched] = useState<boolean>(false);
+
+  const mockDatabase: SearchResultItem[] = [
+    {
+      id: 's-1',
+      name: 'Hoodie Oversize Cyberpunk Cyan',
+      price: 95000,
+      store: 'Boutique Officielle NOVAKORAX',
+      category: 'streetwear',
+      image: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=400&q=80',
+      inStock: true
+    },
+    {
+      id: 's-2',
+      name: 'Veste Bomber Urban Pro',
+      price: 65000,
+      store: 'Boutique NOVAKORAX PRO',
+      category: 'streetwear',
+      image: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=400&q=80',
+      inStock: true
+    }
+  ];
+
+  const handleSearchTrigger = (searchQuery: string) => {
+    if (!searchQuery.trim()) return;
+
+    setIsSearching(true);
+    setHasSearched(true);
+    toast.info("🤖 IA Market & IA Master : Analyse contextuelle en cours...");
+
+    setTimeout(() => {
+      setIsSearching(false);
+      let results = mockDatabase.filter(item => 
+        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.category.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+
+      if (selectedEmotion === 'romantique') {
+        results = mockDatabase.filter(item => item.price < 80000);
+        toast.success("💖 Suggestions adaptées pour un cadeau romantique !");
+      } else {
+        toast.success(`✨ Recherche terminée : ${results.length} résultat(s).`);
+      }
+
+      setSearchResults(results);
+    }, 600);
+  };
+
+  return (
+    <div className="w-full max-w-4xl mx-auto space-y-4 my-2">
+      <div className={`relative p-2.5 rounded-3xl border backdrop-blur-2xl transition-all shadow-[0_0_30px_rgba(0,229,255,0.15)] ${
+        isDarkMode ? 'bg-[#0E244E]/90 border-[#00E5FF]/60' : 'bg-white border-[#FF7A00]/60'
+      }`}>
+        <div className="flex items-center gap-2 px-3 py-2">
+          <Bot size={22} className="text-[#00E5FF] animate-pulse shrink-0" />
+          <input
+            type="text"
+            placeholder="Rechercher (ex: 'Hoodie', 'cadeau romantique')..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSearchTrigger(query)}
+            className="flex-1 bg-transparent text-sm text-white placeholder-slate-400 outline-none font-medium"
+          />
+          <div className="flex items-center gap-2">
+            <select
+              value={selectedEmotion}
+              onChange={(e) => setSelectedEmotion(e.target.value)}
+              className="text-[10px] font-bold uppercase px-2.5 py-2 rounded-xl bg-black/50 text-cyan-400 border border-cyan-500/30 outline-none cursor-pointer hidden sm:block"
+            >
+              <option value="standard">Standard</option>
+              <option value="romantique">💖 Romantique</option>
+              <option value="hype">🔥 Hype</option>
+            </select>
+
+            <button
+              onClick={() => handleSearchTrigger(query)}
+              disabled={isSearching}
+              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-md hover:opacity-95 cursor-pointer flex items-center gap-1.5 transition-all"
+            >
+              {isSearching ? <Sparkles size={14} className="animate-spin" /> : <Search size={14} />}
+              <span>Rechercher</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {hasSearched && (
+        <div className="space-y-4 animate-fadeIn pt-2">
+          <div className="flex items-center justify-between px-2">
+            <p className="text-xs text-slate-400 uppercase tracking-wider">Résultats multi-market</p>
+            <span className="text-xs font-mono font-bold text-[#00E5FF]">{searchResults.length} trouvé(s)</span>
+          </div>
+
+          {searchResults.length === 0 ? (
+            <div className="p-6 text-center rounded-3xl bg-black/40 border border-white/10 text-slate-400 space-y-2">
+              <ShieldAlert size={28} className="mx-auto text-amber-400" />
+              <p className="text-xs">Aucun produit exact trouvé.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {searchResults.map((item) => (
+                <div key={item.id} className="p-4 rounded-3xl bg-black/60 border border-white/10 hover:border-[#00E5FF]/40 transition-all space-y-3 shadow-xl flex flex-col justify-between">
+                  <div className="flex gap-3 items-center">
+                    <img src={item.image} alt={item.name} className="w-14 h-14 rounded-2xl object-cover border border-white/10" />
+                    <div className="space-y-1">
+                      <span className="text-[9px] font-mono font-bold text-[#00E5FF] uppercase">{item.store}</span>
+                      <h5 className="text-xs font-bold text-white">{item.name}</h5>
+                      <p className="text-xs font-mono font-black text-[#FF7A00]">{item.price.toLocaleString()} FCFA</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                    <button
+                      onClick={() => onAddToCart({ name: item.name, price: item.price, storeOrigin: item.store })}
+                      className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-[10px] uppercase tracking-wider cursor-pointer shadow-sm hover:opacity-90 flex items-center gap-1"
+                    >
+                      <ShoppingBag size={12} /> Panier
+                    </button>
+                    <button
+                      onClick={() => onAddToFavorites(item)}
+                      className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-rose-400 cursor-pointer"
+                    >
+                      <Heart size={14} fill="currentColor" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
