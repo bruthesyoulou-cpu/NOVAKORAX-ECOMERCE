@@ -31,7 +31,7 @@ import MultimediaFeed from '@/components/market/media/MultimediaFeed';
 import ShareSmartCartModal from '@/components/market/shared/ShareSmartCartModal';
 import MarketReviewsHub from '@/components/market/MarketReviewsHub';
 import StoreFrontView from '@/components/market/StoreFrontView';
-import SmartSearchMarketBar from '@/components/market/SmartSearchMarketBar';
+import SearchMarketBar from '@/components/market/shared/SearchMarketBar';
 
 // Import du Hub Avancé & Social
 import AdvancedMarketHub from '@/components/AdvancedMarketHub';
@@ -379,10 +379,7 @@ export default function HomePage() {
                   </button>
                 </header>
 
-                <SmartSearchMarketBar 
-                  isDarkMode={isDarkMode} 
-                  onSelectStore={(name, isOfficial) => setSelectedStore({ name, isOfficial })} 
-                />
+                <SearchMarketBar isDarkMode={isDarkMode} onSelectShop={(shopId) => { toast.success('Boutique sélectionnée : ' + shopId); }} />
 
                 {selectedStore ? (
                   <StoreFrontView 

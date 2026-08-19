@@ -5,6 +5,8 @@ import { toast } from 'sonner';
 import { Store, Plus, Trash2, Video, Upload, Users, Send, CheckCircle2, BarChart3, Settings, ShieldCheck, Sparkles, Star, Crown, Lock, Globe, Heart, Glasses, MessageSquare, Radio, Image as ImageIcon, Truck, Layers, Check } from 'lucide-react';
 import FileUploaderModal from '@/components/admin/FileUploaderModal';
 import { securityService } from '@/components/admin/ai-master/aiMasterSecurityService';
+import { supabase } from '@/utils/supabaseClient';
+import { publishProduct } from '@/app/actions/products';
 
 type OfficialStoreAdminManagerProps = {
   isDarkMode: boolean;
@@ -91,6 +93,10 @@ export default function OfficialStoreAdminManager({ isDarkMode }: OfficialStoreA
   const [isUploaderOpen, setIsUploaderOpen] = useState(false);
   const [uploaderTarget, setUploaderTarget] = useState<'product' | 'logo' | 'media'>('product');
 
+  // Supabase states
+  const [isSupabaseConfigured, setIsSupabaseConfigured] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+
   // Charger les paramètres et produits enregistrés au montage
   useEffect(() => {
     const savedSettings = localStorage.getItem('novakorax_store_settings');
@@ -106,9 +112,15 @@ export default function OfficialStoreAdminManager({ isDarkMode }: OfficialStoreA
       if (parsed.isArEnabled !== undefined) setIsArEnabled(parsed.isArEnabled);
     }
 
-    const savedProducts = localStorage.getItem('novakorax_store_products');
-    if (savedProducts) {
-      setProducts(JSON.parse(savedProducts));
+    const hasKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY !== '';
+    if (!hasKey) {
+      setIsSupabaseConfigured(false);
+      const savedProducts = localStorage.getItem('novakorax_store_products');
+      if (savedProducts) {
+        setProducts(JSON.parse(savedProducts));
+      }
+    } else {
+      fetchSupabaseProducts();
     }
 
     const savedCount = localStorage.getItem('novakorax_follower_count');
@@ -119,6 +131,38 @@ export default function OfficialStoreAdminManager({ isDarkMode }: OfficialStoreA
       if (cnt) setFollowerCount(Number(cnt));
     });
   }, []);
+
+  const fetchSupabaseProducts = async () => {
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('products')
+        .select('id, name, price, stock, description');
+      
+      if (error) throw error;
+      
+      const formatted: OfficialProduct[] = (data || []).map((p: any) => ({
+        id: p.id,
+        name: p.name,
+        category: 'Textile',
+        price: Number(p.price),
+        stock: p.stock,
+        description: p.description || 'Collection officielle Novakorax Ecosystem.',
+        sizes: 'S, M, L, XL',
+        colors: 'Noir, Blanc, Cyan'
+      }));
+      setProducts(formatted);
+    } catch (err: any) {
+      console.error("Erreur de récupération des produits:", err.message || err);
+      // Fallback local
+      const savedProducts = localStorage.getItem('novakorax_store_products');
+      if (savedProducts) {
+        setProducts(JSON.parse(savedProducts));
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // Sauvegarder les paramètres généraux
   const handleSaveSettings = (e: React.FormEvent) => {
@@ -131,50 +175,134 @@ export default function OfficialStoreAdminManager({ isDarkMode }: OfficialStoreA
   };
 
   // Publier un vêtement / article avec synchronisation temps réel
-  const handleAddProduct = (e: React.FormEvent) => {
+  const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || price <= 0) {
       toast.error("Veuillez renseigner un nom et un prix valide pour l'article !");
       return;
     }
 
-    const newP: OfficialProduct = {
-      id: Date.now().toString(),
-      name,
-      category,
-      price,
-      stock,
-      description: description || 'Collection officielle Novakorax Ecosystem.',
-      sizes,
-      colors,
-      imageUrl: productImageUrl,
-      isCollector: isCollectorItem,
-      blockchainHash: isCollectorItem ? `0x${Math.random().toString(16).substring(2, 10).toUpperCase()}... (Certifié FHT)` : undefined
-    };
+    if (isSupabaseConfigured) {
+      setIsLoading(true);
+      try {
+        let adminUserId = sessionStorage.getItem('novakorax_collab_user_id');
+        if (!adminUserId) {
+          adminUserId = `admin-${Math.random().toString(36).substring(2, 9)}`;
+          sessionStorage.setItem('novakorax_collab_user_id', adminUserId);
+        }
 
-    const updatedProducts = [newP, ...products];
-    setProducts(updatedProducts);
-    
-    localStorage.setItem('novakorax_store_products', JSON.stringify(updatedProducts));
-    window.dispatchEvent(new Event('storage'));
+        // Assurer que le compte utilisateur admin existe en base pour satisfaire la clé étrangère
+        await supabase
+          .from('users')
+          .upsert({ 
+            id: adminUserId, 
+            email: `${adminUserId}@novakorax.com`, 
+            name: 'Administrateur Principal', 
+            role: 'admin' 
+          });
+        
+        // 1. Récupérer le premier shop ou en créer un
+        const { data: shops } = await supabase.from('shops').select('id').limit(1);
+        let shopId = '';
+        if (shops && shops.length > 0) {
+          shopId = shops[0].id;
+        } else {
+          const { data: newShop } = await supabase
+            .from('shops')
+            .insert({ owner_id: adminUserId, name: storeName, status: 'active' })
+            .select()
+            .single();
+          if (newShop) shopId = newShop.id;
+        }
 
-    securityService.logAction(`Ajout vêtement/article officiel : ${name}`, 'Admin Principal', 'INFO');
+        if (!shopId) {
+          toast.error("Veuillez d'abord initialiser une boutique en base de données.");
+          return;
+        }
 
-    setName('');
-    setPrice(0);
-    setStock(15);
-    setDescription('');
-    setProductImageUrl('');
-    setIsCollectorItem(false);
-    toast.success("🛍️ Vêtement publié et synchronisé sur la page publique !");
+        // 2. Publier via la Server Action
+        const res = await publishProduct({
+          shopId,
+          name,
+          price,
+          stock,
+          description: description || 'Collection officielle Novakorax Ecosystem.',
+          status: 'published'
+        });
+
+        if (res.success) {
+          toast.success("🛍️ Vêtement publié en direct et synchronisé dans la boutique !");
+          fetchSupabaseProducts();
+          
+          setName('');
+          setPrice(0);
+          setStock(15);
+          setDescription('');
+          setProductImageUrl('');
+          setIsCollectorItem(false);
+          
+          securityService.logAction(`Ajout vêtement/article officiel : ${name}`, 'Admin Principal', 'INFO');
+        } else {
+          toast.error(`Erreur de publication : ${res.error}`);
+        }
+      } catch (err: any) {
+        toast.error(`Erreur inattendue : ${err.message}`);
+      } finally {
+        setIsLoading(false);
+      }
+    } else {
+      // Fallback démo
+      const newP: OfficialProduct = {
+        id: Date.now().toString(),
+        name,
+        category,
+        price,
+        stock,
+        description: description || 'Collection officielle Novakorax Ecosystem.',
+        sizes,
+        colors,
+        imageUrl: productImageUrl,
+        isCollector: isCollectorItem,
+        blockchainHash: isCollectorItem ? `0x${Math.random().toString(16).substring(2, 10).toUpperCase()}... (Certifié FHT)` : undefined
+      };
+
+      const updatedProducts = [newP, ...products];
+      setProducts(updatedProducts);
+      
+      localStorage.setItem('novakorax_store_products', JSON.stringify(updatedProducts));
+      window.dispatchEvent(new Event('storage'));
+
+      setName('');
+      setPrice(0);
+      setStock(15);
+      setDescription('');
+      setProductImageUrl('');
+      setIsCollectorItem(false);
+      toast.success("🛍️ [Démo] Vêtement publié localement !");
+    }
   };
 
-  const handleDelete = (id: string) => {
-    const updatedProducts = products.filter(p => p.id !== id);
-    setProducts(updatedProducts);
-    localStorage.setItem('novakorax_store_products', JSON.stringify(updatedProducts));
-    window.dispatchEvent(new Event('storage'));
-    toast.info("Article retiré du catalogue.");
+  const handleDelete = async (productId: string) => {
+    if (isSupabaseConfigured) {
+      try {
+        const { error } = await supabase
+          .from('products')
+          .delete()
+          .eq('id', productId);
+
+        if (error) throw error;
+        toast.info("Article retiré de Supabase.");
+        fetchSupabaseProducts();
+      } catch (err: any) {
+        toast.error(`Erreur de suppression : ${err.message}`);
+      }
+    } else {
+      const updatedProducts = products.filter(p => p.id !== productId);
+      setProducts(updatedProducts);
+      localStorage.setItem('novakorax_store_products', JSON.stringify(updatedProducts));
+      window.dispatchEvent(new Event('storage'));
+      toast.info("Article retiré du catalogue.");
+    }
   };
 
   const handleSendBroadcast = (e: React.FormEvent) => {

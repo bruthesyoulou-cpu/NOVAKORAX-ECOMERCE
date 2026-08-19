@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 
 // --- IMPORT DE TON VRAI COMPOSANT ADMIN COMPLET (CONTENANT LA SIDEBAR ET TOUTES LES SECTIONS) ---
 import AdminDashboardPage from '@/app/admin/page';
+import { verifyAdminPassword } from '@/app/actions/adminAuth';
 
 type AuthFormData = {
   name?: string;
@@ -26,23 +27,24 @@ export default function LoginPage() {
   const [showAdminModal, setShowAdminModal] = useState<boolean>(false);
   const [adminPasswordInput, setAdminPasswordInput] = useState<string>('');
   
-  // Initialisation directe et sécurisée sans setState dans un useEffect
-  const [isAdminUnlocked, setIsAdminUnlocked] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('novakorax_admin_unlocked') === 'true';
-    }
-    return false;
-  });
-  
-  const SECURE_ADMIN_PASSWORD = 'novakorax_secure_admin_2026';
+  const [isAdminUnlocked, setIsAdminUnlocked] = useState<boolean>(false);
 
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setIsAdminUnlocked(localStorage.getItem('novakorax_admin_unlocked') === 'true');
+    }
+  }, []);
+  
   const handleTripleClickAdmin = () => {
     setShowAdminModal(true);
   };
 
-  const handleAdminAuthSubmit = (e: React.FormEvent) => {
+  const handleAdminAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (adminPasswordInput === SECURE_ADMIN_PASSWORD) {
+    
+    const res = await verifyAdminPassword(adminPasswordInput);
+
+    if (res.success) {
       localStorage.setItem('novakorax_admin_unlocked', 'true');
       setIsAdminUnlocked(true);
       setShowAdminModal(false);
@@ -70,7 +72,8 @@ export default function LoginPage() {
       return;
     }
 
-    if (data.password === SECURE_ADMIN_PASSWORD) {
+    const adminCheck = await verifyAdminPassword(data.password);
+    if (adminCheck.success) {
       localStorage.setItem('novakorax_admin_unlocked', 'true');
       setIsAdminUnlocked(true);
       toast.success("🔐 Accès Administrateur direct autorisé !");
@@ -137,8 +140,8 @@ export default function LoginPage() {
       
       {/* Textile Motion Engine : Fond animé vagues lumineuses */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 opacity-40 blur-3xl">
-        <div className="absolute -top-1/2 -left-1/2 w-[200%] h-[200%] bg-linear-to-tr from-[#0A1F44] via-[#FF7A00] to-[#00E5FF] animate-pulse duration-1000 transform rotate-12 scale-125 opacity-60" />
-        <div className="absolute top-1/4 -right-1/4 w-[150%] h-[150%] bg-linear-to-bl from-[#FF7A00] to-[#0A1F44] animate-ping duration-1000 opacity-30" />
+        <div className="absolute -top-1/2 -left-1/2 w-[200%] h-[200%] bg-gradient-to-tr from-[#0A1F44] via-[#FF7A00] to-[#00E5FF] animate-pulse duration-1000 transform rotate-12 scale-125 opacity-60" />
+        <div className="absolute top-1/4 -right-1/4 w-[150%] h-[150%] bg-gradient-to-bl from-[#FF7A00] to-[#0A1F44] animate-ping duration-1000 opacity-30" />
       </div>
 
       <Toaster position="top-right" richColors theme={isDarkMode ? 'dark' : 'light'} />
@@ -166,7 +169,7 @@ export default function LoginPage() {
           onClick={handleTripleClickAdmin}
           className="text-center space-y-2 mb-6 cursor-pointer select-none group"
         >
-          <h1 className="text-3xl sm:text-4xl font-black tracking-widest text-transparent bg-clip-text bg-linear-to-r from-[#00E5FF] via-[#FF7A00] to-[#0A1F44] animate-pulse group-hover:scale-105 transition-transform">
+          <h1 className="text-3xl sm:text-4xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-[#00E5FF] via-[#FF7A00] to-[#0A1F44] animate-pulse group-hover:scale-105 transition-transform">
             NOVAKORAX
           </h1>
           <p 
@@ -182,7 +185,7 @@ export default function LoginPage() {
           <button
             onClick={() => switchMode('login')}
             className={`relative z-10 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors rounded-xl cursor-pointer ${
-              authMode === 'login' ? 'text-white bg-linear-to-r from-[#FF7A00] to-[#0A1F44] shadow-md' : isDarkMode ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-black'
+              authMode === 'login' ? 'text-white bg-gradient-to-r from-[#FF7A00] to-[#0A1F44] shadow-md' : isDarkMode ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-black'
             }`}
           >
             Connexion
@@ -190,7 +193,7 @@ export default function LoginPage() {
           <button
             onClick={() => switchMode('signup')}
             className={`relative z-10 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors rounded-xl cursor-pointer ${
-              authMode === 'signup' ? 'text-white bg-linear-to-r from-[#FF7A00] to-[#0A1F44] shadow-md' : isDarkMode ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-black'
+              authMode === 'signup' ? 'text-white bg-gradient-to-r from-[#FF7A00] to-[#0A1F44] shadow-md' : isDarkMode ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-black'
             }`}
           >
             Inscription
@@ -303,7 +306,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3.5 mt-2 rounded-xl bg-linear-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-sm tracking-wide uppercase hover:opacity-95 active:scale-[0.98] transition-all shadow-[0_0_20px_rgba(0,229,255,0.4)] disabled:opacity-50 cursor-pointer"
+              className="w-full py-3.5 mt-2 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-sm tracking-wide uppercase hover:opacity-95 active:scale-[0.98] transition-all shadow-[0_0_20px_rgba(0,229,255,0.4)] disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? 'Traitement...' : authMode === 'signup' ? 'Créer mon compte & Accéder à l&apos;App' : 'Se connecter'}
             </button>
@@ -315,7 +318,7 @@ export default function LoginPage() {
           <div className="flex flex-col items-center justify-center py-6 space-y-4">
             <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full border-2 border-[#00E5FF] flex items-center justify-center bg-[#00E5FF]/10 overflow-hidden shadow-[0_0_25px_rgba(0,229,255,0.3)] animate-pulse">
               <span className="text-4xl">👤</span>
-              <div className="absolute inset-0 bg-linear-to-b from-transparent via-[#00E5FF]/30 to-transparent animate-bounce" />
+              <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#00E5FF]/30 to-transparent animate-bounce" />
             </div>
             <p className={`text-xs text-center max-w-xs ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
               Alignez votre visage dans le scanneur biométrique intelligent.
@@ -346,7 +349,7 @@ export default function LoginPage() {
             </div>
             <button 
               onClick={() => handleBiometricSuccess("Schéma gestuel")}
-              className="w-full py-3 rounded-xl bg-linear-to-r from-[#FF7A00] to-[#00E5FF] text-white font-bold text-xs uppercase tracking-wider shadow-md hover:opacity-90 cursor-pointer"
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-[#FF7A00] to-[#00E5FF] text-white font-bold text-xs uppercase tracking-wider shadow-md hover:opacity-90 cursor-pointer"
             >
               Valider le tracé & Entrer
             </button>
@@ -466,7 +469,7 @@ export default function LoginPage() {
 
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl bg-linear-to-r from-[#00E5FF] to-blue-600 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 transition-all cursor-pointer"
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 transition-all cursor-pointer"
               >
                 Vérifier & Ouvrir le Panel
               </button>

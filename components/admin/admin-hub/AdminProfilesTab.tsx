@@ -1,27 +1,80 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Users, UserCheck, Edit3, Eye, Unlock, Bot, ArrowLeft, Layers, Save, Trash2, AlertTriangle, Sparkles } from 'lucide-react';
+import { supabase } from '@/utils/supabaseClient';
 
 type AdminProfilesTabProps = {
   isDarkMode: boolean;
 };
 
-export default function AdminProfilesTab({ isDarkMode }: AdminProfilesTabProps) {
-  const [users, setUsers] = useState([
-    { id: 1, name: 'Bruthes Myguel', email: 'bruthes.myguel@novakorax.com', role: 'Vendeur / Admin', status: 'Certifié', disputes: 0 },
-    { id: 2, name: 'Dominique Kathleen', email: 'dominique.kathleen@novakorax.com', role: 'Client VIP', status: 'Actif', disputes: 0 },
-    { id: 3, name: 'Jean Dupont', email: 'jean.dupont@market.com', role: 'Vendeur Market', status: 'En attente', disputes: 3 },
-    { id: 4, name: 'Fatou Diallo', email: 'fatou.diallo@store.sn', role: 'Client Standard', status: 'Actif', disputes: 1 },
-  ]);
+type UserProfile = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  status: string;
+  disputes: number;
+};
 
-  const [selectedUser, setSelectedUser] = useState<any | null>(null);
+export default function AdminProfilesTab({ isDarkMode }: AdminProfilesTabProps) {
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [activeCardEdit, setActiveCardEdit] = useState<string | null>(null);
   const [cardDataValue, setCardDataValue] = useState<string>('');
-  
-  // États pour la suppression en cas de litige assistée par l'IA Admin
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isSupabaseConfigured, setIsSupabaseConfigured] = useState<boolean>(true);
+
+  // Vérifier la configuration et charger les données
+  useEffect(() => {
+    const hasKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY !== '';
+    if (!hasKey) {
+      setIsSupabaseConfigured(false);
+      loadMockUsers();
+    } else {
+      fetchUsers();
+    }
+  }, []);
+
+  const loadMockUsers = () => {
+    setUsers([
+      { id: '1', name: 'Bruthes Myguel', email: 'bruthes.myguel@novakorax.com', role: 'vendor', status: 'Certifié', disputes: 0 },
+      { id: '2', name: 'Dominique Kathleen', email: 'dominique.kathleen@novakorax.com', role: 'admin', status: 'Certifié', disputes: 0 },
+      { id: '3', name: 'Jean Dupont', email: 'jean.dupont@market.com', role: 'vendor', status: 'En attente', disputes: 3 },
+      { id: '4', name: 'Fatou Diallo', email: 'fatou.diallo@store.sn', role: 'user', status: 'Actif', disputes: 1 },
+    ]);
+  };
+
+  const fetchUsers = async () => {
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select('id, name, email, role, created_at')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      const formatted: UserProfile[] = (data || []).map((u: any) => ({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        role: u.role || 'user',
+        status: u.role === 'user' ? 'Actif' : 'Certifié',
+        disputes: u.role === 'vendor' ? 1 : 0 // Simulation pour la démo des litiges
+      }));
+
+      setUsers(formatted);
+    } catch (e: any) {
+      console.error("Erreur de récupération des utilisateurs:", e);
+      toast.error(`Erreur Supabase: ${e.message}`);
+      loadMockUsers();
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const profileCardsConfig = [
     { key: 'identité', title: '1. Identité Visuelle', route: '/admin/profil/:id/cards/identité', permission: 'edit', desc: 'Bannières, logos et chartes graphiques du profil.' },
@@ -35,21 +88,91 @@ export default function AdminProfilesTab({ isDarkMode }: AdminProfilesTabProps) 
     { key: 'ia-kath', title: '9. IA KATH', route: '/admin/profil/:id/cards/ia-kath', permission: 'supervise', desc: 'Supervision des recommandations et analyses prédictives (IA).' },
   ];
 
-  const handleValidate = (id: number, name: string) => {
-    setUsers(users.map(u => u.id === id ? { ...u, status: 'Certifié' } : u));
-    toast.success(`Le profil de ${name} a été validé et certifié avec succès !`);
+  // Validation d'un rôle Vendeur
+  const handleValidate = async (id: string, name: string) => {
+    if (!isSupabaseConfigured) {
+      setUsers(users.map(u => u.id === id ? { ...u, role: 'vendor', status: 'Certifié' } : u));
+      toast.success(`[Démo] Le profil de ${name} a été validé et promu Vendeur !`);
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update({ role: 'vendor' })
+        .eq('id', id);
+
+      if (error) throw error;
+
+      toast.success(`Le profil de ${name} a été certifié et promu Vendeur !`);
+      fetchUsers();
+    } catch (e: any) {
+      toast.error(`Erreur de validation : ${e.message}`);
+    }
   };
 
-  const handleSaveCardData = () => {
-    toast.success(`Route API ${selectedUser ? `/admin/profil/${selectedUser.id}/cards/${activeCardEdit}` : ''} mise à jour avec succès et journalisée.`);
+  const handleSaveCardData = async () => {
+    // Si édition du rôle
+    if (activeCardEdit === 'roles' && selectedUser) {
+      try {
+        // Analyser la saisie pour trouver un rôle valide
+        const lowerVal = cardDataValue.toLowerCase();
+        let newRole = 'user';
+        if (lowerVal.includes('admin') || lowerVal.includes('super')) {
+          newRole = 'admin';
+        } else if (lowerVal.includes('vendor') || lowerVal.includes('vendeur')) {
+          newRole = 'vendor';
+        }
+
+        if (isSupabaseConfigured) {
+          const { error } = await supabase
+            .from('users')
+            .update({ role: newRole })
+            .eq('id', selectedUser.id);
+          
+          if (error) throw error;
+          toast.success(`Rôle de ${selectedUser.name} mis à jour en [${newRole}] dans Supabase !`);
+          fetchUsers();
+        } else {
+          setUsers(users.map(u => u.id === selectedUser.id ? { ...u, role: newRole } : u));
+          toast.success(`[Démo] Rôle mis à jour en [${newRole}] !`);
+        }
+      } catch (err: any) {
+        toast.error(`Erreur : ${err.message}`);
+      }
+    } else {
+      toast.success(`Paramètres de la card [${activeCardEdit}] sauvegardés pour ${selectedUser?.name}.`);
+    }
     setActiveCardEdit(null);
   };
 
-  const handleDeleteAccount = () => {
-    setUsers(users.filter(u => u.id !== selectedUser.id));
-    toast.error(`Compte de ${selectedUser.name} supprimé définitivement suite au litige (Route: /admin/profil/${selectedUser.id}/delete).`);
-    setSelectedUser(null);
-    setShowDeleteConfirm(false);
+  // Suppression d'un compte
+  const handleDeleteAccount = async () => {
+    if (!selectedUser) return;
+
+    if (!isSupabaseConfigured) {
+      setUsers(users.filter(u => u.id !== selectedUser.id));
+      toast.error(`[Démo] Compte de ${selectedUser.name} supprimé.`);
+      setSelectedUser(null);
+      setShowDeleteConfirm(false);
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('users')
+        .delete()
+        .eq('id', selectedUser.id);
+
+      if (error) throw error;
+
+      toast.error(`Compte de ${selectedUser.name} supprimé définitivement dans Supabase.`);
+      setSelectedUser(null);
+      setShowDeleteConfirm(false);
+      fetchUsers();
+    } catch (e: any) {
+      toast.error(`Erreur de suppression : ${e.message}`);
+    }
   };
 
   return (
@@ -71,11 +194,10 @@ export default function AdminProfilesTab({ isDarkMode }: AdminProfilesTabProps) 
                 <h3 className="text-lg font-black uppercase tracking-wider text-[#00E5FF] flex items-center gap-2">
                   <Layers size={20} /> Gestion Avancée des 9 Cards : {selectedUser.name}
                 </h3>
-                <p className="text-xs text-slate-400 font-mono">ID Client : #{selectedUser.id} | {selectedUser.email}</p>
+                <p className="text-xs text-slate-400 font-mono">ID Client : #{selectedUser.id.substring(0, 8)} | {selectedUser.email}</p>
               </div>
             </div>
 
-            {/* Bouton de suppression de compte en cas de litige */}
             <button
               onClick={() => setShowDeleteConfirm(true)}
               className="px-4 py-2 rounded-xl bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer"
@@ -84,25 +206,23 @@ export default function AdminProfilesTab({ isDarkMode }: AdminProfilesTabProps) 
             </button>
           </div>
 
-          {/* Alerte IA Admin en cas de litiges détectés */}
           {selectedUser.disputes > 0 && (
             <div className="p-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 flex items-start gap-3 text-amber-300">
               <Sparkles size={20} className="shrink-0 mt-0.5 text-amber-400 animate-pulse" />
               <div className="text-xs space-y-1">
                 <p className="font-bold uppercase tracking-wider">Alerte IA KATH Admin :</p>
-                <p>Ce compte présente <span className="font-black underline">{selectedUser.disputes} litiges ouverts</span>. Vérifiez l'historique avant toute action de suppression ou de modification de paiement.</p>
+                <p>Ce compte présente <span className="font-black underline">{selectedUser.disputes} litiges ouverts</span>. Vérifiez l'historique avant toute action de suppression.</p>
               </div>
             </div>
           )}
 
-          {/* Modal de confirmation de suppression IA */}
           {showDeleteConfirm && (
             <div className="p-5 rounded-2xl border border-red-500/60 bg-red-950/40 space-y-4 backdrop-blur-md animate-fadeIn">
               <div className="flex items-center gap-2 text-red-400 font-bold text-xs uppercase tracking-wider">
                 <AlertTriangle size={18} /> Confirmation Super-Admin requise
               </div>
               <p className="text-xs text-slate-300">
-                Êtes-vous sûr de vouloir supprimer définitivement le compte de <span className="text-white font-bold">{selectedUser.name}</span> ? Cette action déclenchera la route sécurisée <code className="text-red-300 font-mono">/admin/profil/{selectedUser.id}/delete</code> et purgera l'ensemble des données.
+                Êtes-vous sûr de vouloir supprimer définitivement le compte de <span className="text-white font-bold">{selectedUser.name}</span> ? Cette action est irréversible.
               </p>
               <div className="flex justify-end gap-3">
                 <button
@@ -121,7 +241,6 @@ export default function AdminProfilesTab({ isDarkMode }: AdminProfilesTabProps) 
             </div>
           )}
 
-          {/* Grille des 9 Cards du Profil */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {profileCardsConfig.map((card) => (
               <div
@@ -149,14 +268,18 @@ export default function AdminProfilesTab({ isDarkMode }: AdminProfilesTabProps) 
                   </div>
                   <p className="text-[11px] text-slate-400 leading-relaxed">{card.desc}</p>
                   <p className="text-[10px] font-mono text-cyan-400/70 bg-cyan-950/30 px-2 py-1 rounded border border-cyan-900/40 truncate">
-                    Route: {card.route.replace(':id', String(selectedUser.id))}
+                    Route: {card.route.replace(':id', selectedUser.id.substring(0, 8))}
                   </p>
                 </div>
 
                 <button
                   onClick={() => {
                     setActiveCardEdit(card.key);
-                    setCardDataValue(`Données de la card [${card.title}] synchronisées via la route sécurisée pour ${selectedUser.name}.`);
+                    if (card.key === 'roles') {
+                      setCardDataValue(`Rôle actuel de l'utilisateur : ${selectedUser.role}\nSaisissez 'admin' ou 'vendor' pour modifier son rôle.`);
+                    } else {
+                      setCardDataValue(`Données de la card [${card.title}] synchronisées via la route sécurisée pour ${selectedUser.name}.`);
+                    }
                   }}
                   className={`w-full py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer ${
                     card.permission === 'readonly' 
@@ -172,7 +295,6 @@ export default function AdminProfilesTab({ isDarkMode }: AdminProfilesTabProps) 
             ))}
           </div>
 
-          {/* Panneau d'édition / modification d'une card spécifique */}
           {activeCardEdit && (
             <div className="p-6 rounded-2xl border border-[#00E5FF]/40 bg-black/60 space-y-4 backdrop-blur-md animate-fadeIn">
               <div className="flex justify-between items-center">
@@ -232,51 +354,57 @@ export default function AdminProfilesTab({ isDarkMode }: AdminProfilesTabProps) 
             </span>
           </div>
 
-          <div className="space-y-3">
-            {users.map((user) => (
-              <div key={user.id} className="p-4 rounded-2xl border border-white/10 bg-black/30 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-[#00E5FF]/40 transition-all">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="text-sm font-bold">{user.name}</h4>
-                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#00E5FF]/20 text-[#00E5FF] border border-[#00E5FF]/30">
-                      {user.role}
-                    </span>
-                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                      user.status === 'Certifié' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                    }`}>
-                      {user.status}
-                    </span>
-                    {user.disputes > 0 && (
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse">
-                        {user.disputes} Litige(s)
+          {isLoading ? (
+            <div className="text-center py-8 text-xs text-slate-400 font-mono animate-pulse">
+              Chargement des profils Supabase...
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {users.map((user) => (
+                <div key={user.id} className="p-4 rounded-2xl border border-white/10 bg-black/30 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-[#00E5FF]/40 transition-all">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="text-sm font-bold">{user.name}</h4>
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#00E5FF]/20 text-[#00E5FF] border border-[#00E5FF]/30 font-mono uppercase">
+                        {user.role}
                       </span>
-                    )}
+                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                        user.status === 'Certifié' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                      }`}>
+                        {user.status}
+                      </span>
+                      {user.disputes > 0 && (
+                        <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse">
+                          {user.disputes} Litige(s)
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-400 font-mono">{user.email}</p>
                   </div>
-                  <p className="text-xs text-slate-400 font-mono">{user.email}</p>
-                </div>
 
-                <div className="flex items-center gap-2 flex-wrap">
-                  {user.status !== 'Certifié' && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {user.role !== 'vendor' && (
+                      <button
+                        onClick={() => handleValidate(user.id, user.name)}
+                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-95 transition-all cursor-pointer flex items-center gap-1.5"
+                      >
+                        <UserCheck size={14} /> Valider Vendeur
+                      </button>
+                    )}
                     <button
-                      onClick={() => handleValidate(user.id, user.name)}
-                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-95 transition-all cursor-pointer flex items-center gap-1.5"
+                      onClick={() => {
+                        setSelectedUser(user);
+                        toast.success(`Accès aux 9 cards de profil et options de litige pour ${user.name}`);
+                      }}
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 shadow-[0_0_15px_rgba(0,229,255,0.3)] hover:opacity-90"
                     >
-                      <UserCheck size={14} /> Valider Vendeur
+                      <Layers size={14} /> Gérer les 9 Cards & Litiges
                     </button>
-                  )}
-                  <button
-                    onClick={() => {
-                      setSelectedUser(user);
-                      toast.success(`Accès aux 9 cards de profil et options de litige pour ${user.name}`);
-                    }}
-                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 shadow-[0_0_15px_rgba(0,229,255,0.3)] hover:opacity-90"
-                  >
-                    <Layers size={14} /> Gérer les 9 Cards & Litiges
-                  </button>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
 
         </div>
       )}

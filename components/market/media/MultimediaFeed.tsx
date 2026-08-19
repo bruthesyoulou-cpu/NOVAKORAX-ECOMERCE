@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Video, Image as ImageIcon, Heart, Share2, Sparkles, Bot, Plus, Trash2, ShoppingBag, Eye, Radio, Glasses, MessageSquare, Flame, Send, ShieldCheck, Zap } from 'lucide-react';
 import ShareSmartCartModal from '../shared/ShareSmartCartModal';
@@ -86,6 +86,46 @@ export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isSmartCartOpen, setIsSmartCartOpen] = useState<boolean>(false);
 
+  useEffect(() => {
+    const loadCart = () => {
+      const savedCart = localStorage.getItem('novakorax_user_cart');
+      if (savedCart) {
+        try {
+          setCartItems(JSON.parse(savedCart));
+        } catch (e) {
+          console.error("Erreur de chargement du panier", e);
+        }
+      } else {
+        const defaultCart = [
+          {
+            id: 'item-1',
+            name: 'Hoodie Oversize Cyberpunk Cyan',
+            price: 95000,
+            quantity: 1,
+            storeOrigin: 'Boutique Officielle NOVAKORAX',
+            category: 'streetwear'
+          },
+          {
+            id: 'item-2',
+            name: 'Casquette Snapback Solar Pro',
+            price: 18500,
+            quantity: 2,
+            storeOrigin: 'Boutique NOVAKORAX PRO',
+            category: 'accessoires'
+          }
+        ];
+        setCartItems(defaultCart);
+        localStorage.setItem('novakorax_user_cart', JSON.stringify(defaultCart));
+        window.dispatchEvent(new Event('novakorax_cart_updated'));
+      }
+    };
+    loadCart();
+    window.addEventListener('novakorax_cart_updated', loadCart);
+    return () => {
+      window.removeEventListener('novakorax_cart_updated', loadCart);
+    };
+  }, []);
+
   // Modale de publication
   const [showNewPostModal, setShowNewPostModal] = useState<boolean>(false);
   const [newTitle, setNewTitle] = useState<string>('');
@@ -111,13 +151,51 @@ export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
   const handleBuyDirectlyFromMedia = (productName: string, price: number, storeOrigin?: 'Boutique Officielle NOVAKORAX' | 'Boutique NOVAKORAX PRO') => {
     const origin = storeOrigin || 'Boutique Officielle NOVAKORAX';
     
-    setCartItems(prev => {
-      const existing = prev.find(item => item.name === productName);
-      if (existing) {
-        return prev.map(i => i.name === productName ? { ...i, quantity: i.quantity + 1 } : i);
+    const savedCart = localStorage.getItem('novakorax_user_cart');
+    let cart: any[] = [];
+    if (savedCart) {
+      try {
+        cart = JSON.parse(savedCart);
+      } catch (e) {
+        console.error(e);
       }
-      return [...prev, { id: `cart-${Date.now()}`, name: productName, price, quantity: 1, storeOrigin: origin }];
-    });
+    } else {
+      cart = [
+        {
+          id: 'item-1',
+          name: 'Hoodie Oversize Cyberpunk Cyan',
+          price: 95000,
+          quantity: 1,
+          storeOrigin: 'Boutique Officielle NOVAKORAX',
+          category: 'streetwear'
+        },
+        {
+          id: 'item-2',
+          name: 'Casquette Snapback Solar Pro',
+          price: 18500,
+          quantity: 2,
+          storeOrigin: 'Boutique NOVAKORAX PRO',
+          category: 'accessoires'
+        }
+      ];
+    }
+
+    const existing = cart.find(item => item.name === productName);
+    if (existing) {
+      existing.quantity += 1;
+    } else {
+      cart.push({
+        id: `cart-${Date.now()}`,
+        name: productName,
+        price,
+        quantity: 1,
+        storeOrigin: origin
+      });
+    }
+
+    localStorage.setItem('novakorax_user_cart', JSON.stringify(cart));
+    setCartItems(cart);
+    window.dispatchEvent(new Event('novakorax_cart_updated'));
 
     toast.success(`✨ IA Market : "${productName}" ajouté au Panier IA (${origin}) !`);
     // Ouvre automatiquement la modale du panier pour redirection temps réel

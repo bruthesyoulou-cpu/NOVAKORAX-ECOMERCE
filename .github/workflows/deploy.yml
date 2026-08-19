@@ -1,0 +1,51 @@
+name: Production CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test_and_build:
+    name: Lint, Test & Build Verification
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (LTS Version)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: novakorax/package-lock.json
+
+      - name: Install Dependencies
+        run: |
+          cd novakorax
+          npm ci
+
+      - name: Run Linter (ESLint)
+        run: |
+          cd novakorax
+          npm run lint
+
+      - name: Build Next.js Application
+        run: |
+          cd novakorax
+          npm run build
+
+      - name: Set up Docker Buildx (DevOps Image Build)
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Local Docker Image (Dry Run Verification)
+        uses: docker/build-push-action@v5
+        with:
+          context: ./novakorax
+          file: ./novakorax/Dockerfile
+          push: false
+          tags: novakorax/app:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

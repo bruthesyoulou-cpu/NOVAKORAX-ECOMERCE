@@ -15,6 +15,7 @@ import MarketReviewsHub from '@/components/market/MarketReviewsHub';
 import ProfileHub from '@/components/ProfileHub';
 import HubVendeurCard from '@/components/HubVendeurCard';
 import KoraxScoreCard from '@/components/korax/KoraxScoreCard';
+import AdvancedMarketHub from '@/components/AdvancedMarketHub';
 
 export default function MainDashboardHub() {
   const router = useRouter();
@@ -448,7 +449,15 @@ export default function MainDashboardHub() {
 
             <div className="p-4 sm:p-8 rounded-3xl bg-[#0A1F44]/90 border border-[#00E5FF]/30 backdrop-blur-2xl space-y-6 shadow-2xl w-full">
               {activeClientTab === 'market' && <MarketCatalog isDarkMode={isDarkMode} />}
-              {activeClientTab === 'social' && <MultimediaFeed isDarkMode={isDarkMode} />}
+              {activeClientTab === 'social' && (
+                <div className="space-y-8 w-full">
+                  <MultimediaFeed isDarkMode={isDarkMode} />
+                  <div className="pt-8 border-t border-white/10 w-full">
+                    <h3 className="text-sm font-black uppercase tracking-wider text-white mb-4">Hub Avancé & Social</h3>
+                    <AdvancedMarketHub isDarkMode={isDarkMode} />
+                  </div>
+                </div>
+              )}
               {activeClientTab === 'foundation' && <FoundationHub isDarkMode={isDarkMode} />}
               {activeClientTab === 'reviews' && <MarketReviewsHub isDarkMode={isDarkMode} />}
             </div>

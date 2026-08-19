@@ -34,24 +34,36 @@ type ShareSmartCartModalProps = {
 };
 
 export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: ShareSmartCartModalProps) {
-  const [cartItems, setCartItems] = useState<CartItem[]>([
-    {
-      id: 'item-1',
-      name: 'Hoodie Oversize Cyberpunk Cyan',
-      price: 95000,
-      quantity: 1,
-      storeOrigin: 'Boutique Officielle NOVAKORAX',
-      category: 'streetwear'
-    },
-    {
-      id: 'item-2',
-      name: 'Casquette Snapback Solar Pro',
-      price: 18500,
-      quantity: 2,
-      storeOrigin: 'Boutique NOVAKORAX PRO',
-      category: 'accessoires'
+  const [cartItems, setCartItems] = useState<CartItem[]>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('novakorax_user_cart');
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error("Erreur de parsing du panier initial", e);
+        }
+      }
     }
-  ]);
+    return [
+      {
+        id: 'item-1',
+        name: 'Hoodie Oversize Cyberpunk Cyan',
+        price: 95000,
+        quantity: 1,
+        storeOrigin: 'Boutique Officielle NOVAKORAX',
+        category: 'streetwear'
+      },
+      {
+        id: 'item-2',
+        name: 'Casquette Snapback Solar Pro',
+        price: 18500,
+        quantity: 2,
+        storeOrigin: 'Boutique NOVAKORAX PRO',
+        category: 'accessoires'
+      }
+    ];
+  });
 
   const [ordersHistory, setOrdersHistory] = useState<OrderRecord[]>([]);
   const [activeTab, setActiveTab] = useState<'cart' | 'history' | 'favorites'>('cart');
@@ -91,6 +103,42 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
       }
     }
 
+    // 🌟 Fonction de chargement du panier depuis le stockage local
+    const loadCart = () => {
+      const savedCart = localStorage.getItem('novakorax_user_cart');
+      if (savedCart) {
+        try {
+          setCartItems(JSON.parse(savedCart));
+        } catch (e) {
+          console.error("Erreur de chargement du panier", e);
+        }
+      } else {
+        const defaultCart: CartItem[] = [
+          {
+            id: 'item-1',
+            name: 'Hoodie Oversize Cyberpunk Cyan',
+            price: 95000,
+            quantity: 1,
+            storeOrigin: 'Boutique Officielle NOVAKORAX',
+            category: 'streetwear'
+          },
+          {
+            id: 'item-2',
+            name: 'Casquette Snapback Solar Pro',
+            price: 18500,
+            quantity: 2,
+            storeOrigin: 'Boutique NOVAKORAX PRO',
+            category: 'accessoires'
+          }
+        ];
+        setCartItems(defaultCart);
+        localStorage.setItem('novakorax_user_cart', JSON.stringify(defaultCart));
+        window.dispatchEvent(new Event('novakorax_cart_updated'));
+      }
+    };
+
+    loadCart();
+
     // 🌟 Fonction de chargement des favoris depuis le stockage local
     const loadFavorites = () => {
       const savedFavs = localStorage.getItem('novakorax_user_favorites');
@@ -117,13 +165,20 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
 
     loadFavorites();
 
-    // 🌟 Écouteurs pour synchroniser les favoris en temps réel depuis n'importe quel composant/catalogue
+    const handleStorageChange = () => {
+      loadCart();
+      loadFavorites();
+    };
+
+    // 🌟 Écouteurs pour synchroniser en temps réel
     window.addEventListener('novakorax_favorites_updated', loadFavorites);
-    window.addEventListener('storage', loadFavorites);
+    window.addEventListener('novakorax_cart_updated', loadCart);
+    window.addEventListener('storage', handleStorageChange);
 
     return () => {
       window.removeEventListener('novakorax_favorites_updated', loadFavorites);
-      window.removeEventListener('storage', loadFavorites);
+      window.removeEventListener('novakorax_cart_updated', loadCart);
+      window.removeEventListener('storage', handleStorageChange);
     };
   }, [isOpen]);
 
@@ -145,17 +200,27 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
   const finalTotal = Math.max(0, rawTotal + deliveryFee + tax + totalFoundationContributions - discount);
 
   const handleUpdateQuantity = (id: string, delta: number) => {
-    setCartItems(prev => prev.map(item => {
-      if (item.id === id) {
-        const newQty = item.quantity + delta;
-        return newQty > 0 ? { ...item, quantity: newQty } : item;
-      }
-      return item;
-    }));
+    setCartItems(prev => {
+      const updated = prev.map(item => {
+        if (item.id === id) {
+          const newQty = item.quantity + delta;
+          return newQty > 0 ? { ...item, quantity: newQty } : item;
+        }
+        return item;
+      });
+      localStorage.setItem('novakorax_user_cart', JSON.stringify(updated));
+      window.dispatchEvent(new Event('novakorax_cart_updated'));
+      return updated;
+    });
   };
 
   const handleRemoveItem = (id: string) => {
-    setCartItems(prev => prev.filter(item => item.id !== id));
+    setCartItems(prev => {
+      const updated = prev.filter(item => item.id !== id);
+      localStorage.setItem('novakorax_user_cart', JSON.stringify(updated));
+      window.dispatchEvent(new Event('novakorax_cart_updated'));
+      return updated;
+    });
     toast.info("Article retiré du panier.");
   };
 
@@ -170,7 +235,12 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
 
   // Transférer un favori vers le Panier Actif
   const handleMoveFavToCart = (item: CartItem) => {
-    setCartItems(prev => [...prev, item]);
+    setCartItems(prev => {
+      const updated = [...prev, item];
+      localStorage.setItem('novakorax_user_cart', JSON.stringify(updated));
+      window.dispatchEvent(new Event('novakorax_cart_updated'));
+      return updated;
+    });
     toast.success(`🛒 "${item.name}" transféré des favoris vers le Panier Actif en 1-clic !`);
   };
 
@@ -233,13 +303,18 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
 
       setSelectedOrder(newOrder);
       setCartItems([]);
+      localStorage.setItem('novakorax_user_cart', JSON.stringify([]));
+      window.dispatchEvent(new Event('novakorax_cart_updated'));
       toast.success(`🎉 Commande ${newOrderId} pré-autorisée et verrouillée avec succès ! (${totalFoundationContributions} FCFA versés à la Fondation FHT)`);
     }, 1500);
   };
 
   const handleExpressCheckout = () => {
     if (cartItems.length === 0) {
-      setCartItems([{ id: 'exp-1', name: 'Hoodie Exclusif Express Novakorax', price: 95000, quantity: 1, storeOrigin: 'Boutique Officielle NOVAKORAX' }]);
+      const expressItems = [{ id: 'exp-1', name: 'Hoodie Exclusif Express Novakorax', price: 95000, quantity: 1, storeOrigin: 'Boutique Officielle NOVAKORAX' }];
+      setCartItems(expressItems);
+      localStorage.setItem('novakorax_user_cart', JSON.stringify(expressItems));
+      window.dispatchEvent(new Event('novakorax_cart_updated'));
     }
     setPaymentMethod('Portefeuille Fidélité (Express 1-Clic)');
     setDeliveryMode('Express (24h)');

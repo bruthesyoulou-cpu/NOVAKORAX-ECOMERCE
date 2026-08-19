@@ -1,8 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { ShoppingBag, Heart, Eye, Sparkles, Star, ShieldCheck, RefreshCw, MessageSquare, Glasses, Check, AlertTriangle } from 'lucide-react';
+import ShareSmartCartModal from '../shared/ShareSmartCartModal';
+import ShopInfoModal from '../shared/ShopInfoModal';
+import SearchMarketBar from '@/components/market/shared/SearchMarketBar';
 
 type Product = {
   id: string;
@@ -31,6 +34,34 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
   const [activeTab, setActiveTab] = useState<'all' | 'official' | 'pro'>('all');
   const [arModalOpen, setArModalOpen] = useState<boolean>(false);
   const [comparisonModal, setComparisonModal] = useState<boolean>(false);
+  const [isSmartCartOpen, setIsSmartCartOpen] = useState<boolean>(false);
+  const [cartItemsCount, setCartItemsCount] = useState<number>(0);
+  const [selectedShopId, setSelectedShopId] = useState<string>('');
+  const [isShopModalOpen, setIsShopModalOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const loadCartCount = () => {
+      const savedCart = localStorage.getItem('novakorax_user_cart');
+      if (savedCart) {
+        try {
+          const parsed = JSON.parse(savedCart);
+          const count = parsed.reduce((acc: number, item: any) => acc + item.quantity, 0);
+          setCartItemsCount(count);
+        } catch (e) {
+          console.error("Erreur de comptage du panier", e);
+        }
+      } else {
+        setCartItemsCount(3); // Mockup initial
+      }
+    };
+
+    loadCartCount();
+
+    window.addEventListener('novakorax_cart_updated', loadCartCount);
+    return () => {
+      window.removeEventListener('novakorax_cart_updated', loadCartCount);
+    };
+  }, []);
 
   // État local pour suivre les vendeurs (Profil Vendeur & Suivi)
   const [followedVendors, setFollowedVendors] = useState<{ [key: string]: boolean }>({});
@@ -110,7 +141,54 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
     if (onAddToCart) {
       onAddToCart({ name: product.name, price: product.price, storeOrigin: product.store });
     } else {
+      const savedCart = localStorage.getItem('novakorax_user_cart');
+      let cart: any[] = [];
+      if (savedCart) {
+        try {
+          cart = JSON.parse(savedCart);
+        } catch (e) {
+          console.error(e);
+        }
+      } else {
+        cart = [
+          {
+            id: 'item-1',
+            name: 'Hoodie Oversize Cyberpunk Cyan',
+            price: 95000,
+            quantity: 1,
+            storeOrigin: 'Boutique Officielle NOVAKORAX',
+            category: 'streetwear'
+          },
+          {
+            id: 'item-2',
+            name: 'Casquette Snapback Solar Pro',
+            price: 18500,
+            quantity: 2,
+            storeOrigin: 'Boutique NOVAKORAX PRO',
+            category: 'accessoires'
+          }
+        ];
+      }
+
+      const existing = cart.find(item => item.name === product.name);
+      if (existing) {
+        existing.quantity += 1;
+      } else {
+        cart.push({
+          id: `cart-${Date.now()}`,
+          name: product.name,
+          price: product.price,
+          quantity: 1,
+          storeOrigin: product.store,
+          category: product.category
+        });
+      }
+
+      localStorage.setItem('novakorax_user_cart', JSON.stringify(cart));
+      window.dispatchEvent(new Event('novakorax_cart_updated'));
+
       toast.success(`✨ "${product.name}" ajouté au Panier IA !`);
+      setIsSmartCartOpen(true);
     }
   };
 
@@ -123,6 +201,13 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
 
   return (
     <div className="w-full space-y-6 animate-fadeIn">
+      <SearchMarketBar 
+        isDarkMode={isDarkMode} 
+        onSelectShop={(shopId) => {
+          setSelectedShopId(shopId);
+          setIsShopModalOpen(true);
+        }} 
+      />
       
       {/* Filtres de catégories / boutiques */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-2 rounded-2xl bg-black/40 border border-white/10">
@@ -205,17 +290,24 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
 
               {/* --- CARTE PROFIL VENDEUR & BOUTON SUIVRE INTÉGRÉS --- */}
               <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 overflow-hidden">
+                <button
+                  onClick={() => {
+                    // Associe un id démo pour le mock ou permet d'interroger Supabase
+                    setSelectedShopId(product.id === 'prod-1' ? 'demo-shop-official' : 'demo-shop-pro');
+                    setIsShopModalOpen(true);
+                  }}
+                  className="flex items-center gap-2.5 overflow-hidden text-left hover:opacity-80 transition-all cursor-pointer"
+                >
                   <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#00E5FF] to-[#FF7A00] flex items-center justify-center text-slate-950 font-black text-xs shrink-0">
                     {product.vendorName.charAt(0)}
                   </div>
                   <div className="truncate">
-                    <p className="text-xs font-bold text-white truncate">{product.vendorName}</p>
+                    <p className="text-xs font-bold text-white hover:underline truncate">{product.vendorName}</p>
                     <div className="flex items-center gap-1 text-[9px] text-slate-400 font-mono">
                       <span>{product.sales}</span>
                     </div>
                   </div>
-                </div>
+                </button>
 
                 {/* Bouton Suivre le vendeur */}
                 <button
@@ -410,6 +502,33 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
         </div>
       )}
 
+      {/* Modale du Panier Intelligent Partagé */}
+      <ShareSmartCartModal 
+        isOpen={isSmartCartOpen} 
+        onClose={() => setIsSmartCartOpen(false)} 
+        isDarkMode={isDarkMode} 
+      />
+
+      {/* Panier Flottant Miniature (Toujours accessible en bas de l'écran) */}
+      <div className="fixed bottom-6 right-6 z-40 animate-bounce">
+        <button
+          onClick={() => setIsSmartCartOpen(true)}
+          className="px-5 py-3.5 rounded-2xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-[0_0_25px_rgba(0,229,255,0.6)] flex items-center gap-3 cursor-pointer hover:scale-105 transition-all border border-white/20"
+        >
+          <ShoppingBag size={18} />
+          <span>Panier IA</span>
+          <span className="px-2 py-0.5 rounded-full bg-slate-950 text-[#00E5FF] text-xs font-mono font-bold">
+            {cartItemsCount}
+          </span>
+        </button>
+      </div>
+
+      {/* FICHE BOUTIQUE DÉTAILLÉE MODALE */}
+      <ShopInfoModal
+        shopId={selectedShopId}
+        isOpen={isShopModalOpen}
+        onClose={() => setIsShopModalOpen(false)}
+      />
     </div>
   );
 }
