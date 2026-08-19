@@ -74,6 +74,11 @@ export default function SyncedMarketCatalog({ isDarkMode }: SyncedMarketCatalogP
           stock,
           description,
           status,
+          sizes,
+          colors,
+          image_url,
+          is_collector,
+          blockchain_hash,
           shops!shop_id (
             id,
             name
@@ -89,9 +94,14 @@ export default function SyncedMarketCatalog({ isDarkMode }: SyncedMarketCatalogP
         price: Number(p.price),
         stock: p.stock,
         description: p.description || 'Produit de qualité supérieure Novakorax.',
-        extraField: p.stock > 0 ? 'Disponible immédiatement' : 'Rupture temporaire',
+        extraField: (p.sizes || p.colors)
+          ? `Tailles : ${p.sizes || 'Unique'} | Couleurs : ${p.colors || 'Unique'}`
+          : (p.stock > 0 ? 'Disponible immédiatement' : 'Rupture temporaire'),
         store: p.shops?.name || 'Novakorax Flagship Store',
-        shopId: p.shops?.id || ''
+        shopId: p.shops?.id || '',
+        imageUrl: p.image_url,
+        isCollector: p.is_collector,
+        blockchainHash: p.blockchain_hash
       }));
 
       setSyncedProducts(formatted);
@@ -200,9 +210,28 @@ export default function SyncedMarketCatalog({ isDarkMode }: SyncedMarketCatalogP
                     Stock : {p.stock}
                   </span>
                 </div>
-                <h4 className="text-base font-black text-white">{p.name}</h4>
+
+                {p.imageUrl && (
+                  <div className="h-32 w-full rounded-2xl overflow-hidden bg-black/20 border border-white/5">
+                    <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover" />
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2">
+                  <h4 className="text-base font-black text-white">{p.name}</h4>
+                  {p.isCollector && (
+                    <span className="px-2 py-0.5 rounded text-[8px] font-mono bg-purple-500/20 text-purple-300 uppercase border border-purple-500/30">
+                      Collector
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-slate-300 line-clamp-3">{p.description}</p>
                 <p className="text-[10px] text-cyan-300 font-mono">⚡ {p.extraField}</p>
+                {p.blockchainHash && (
+                  <p className="text-[9px] text-purple-300 font-mono truncate" title={p.blockchainHash}>
+                    🔗 FHT : {p.blockchainHash}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-3 pt-4 border-t border-white/10">

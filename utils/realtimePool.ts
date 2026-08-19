@@ -1,0 +1,46 @@
+import { RealtimeChannel } from '@supabase/supabase-js';
+import { supabase } from '@/utils/supabaseClient';
+
+/**
+ * ⚡ GESTIONNAIRE DE CANAUX WEBSOCKETS MUTUALISÉS (Zero-Dependency Singleton Pool)
+ * Élimine les connexions WebSockets en doublon et les fuites de mémoire.
+ */
+export class RealtimeSocketPool {
+  private static pool: { [channelName: string]: { channel: RealtimeChannel; refCount: number } } = {};
+
+  /**
+   * Récupère ou crée un canal mutualisé et incrémente son compteur de référence.
+   */
+  public static acquireChannel(channelName: string): RealtimeChannel {
+    if (!this.pool[channelName]) {
+      const channel = supabase.channel(channelName);
+      this.pool[channelName] = {
+        channel,
+        refCount: 1
+      };
+      console.log(`🔌 [SocketPool] Canal créé et connecté : ${channelName}`);
+    } else {
+      this.pool[channelName].refCount += 1;
+      console.log(`🔌 [SocketPool] Canal mutualisé acquis : ${channelName} (Ref Count: ${this.pool[channelName].refCount})`);
+    }
+    return this.pool[channelName].channel;
+  }
+
+  /**
+   * Libère un canal et décrémente son compteur de référence. 
+   * Le canal est physiquement fermé s'il n'y a plus aucun écouteur actif.
+   */
+  public static releaseChannel(channelName: string) {
+    const entry = this.pool[channelName];
+    if (!entry) return;
+
+    entry.refCount -= 1;
+    if (entry.refCount <= 0) {
+      supabase.removeChannel(entry.channel);
+      delete this.pool[channelName];
+      console.log(`🔌 [SocketPool] Canal fermé et libéré : ${channelName}`);
+    } else {
+      console.log(`🔌 [SocketPool] Canal relâché : ${channelName} (Ref Count: ${entry.refCount})`);
+    }
+  }
+}

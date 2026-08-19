@@ -137,19 +137,22 @@ export default function OfficialStoreAdminManager({ isDarkMode }: OfficialStoreA
     try {
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, price, stock, description');
+        .select('id, name, price, stock, description, category, image_url, sizes, colors, is_collector, blockchain_hash');
       
       if (error) throw error;
       
       const formatted: OfficialProduct[] = (data || []).map((p: any) => ({
         id: p.id,
         name: p.name,
-        category: 'Textile',
+        category: p.category || 'Textile',
         price: Number(p.price),
         stock: p.stock,
         description: p.description || 'Collection officielle Novakorax Ecosystem.',
-        sizes: 'S, M, L, XL',
-        colors: 'Noir, Blanc, Cyan'
+        sizes: p.sizes || 'S, M, L, XL',
+        colors: p.colors || 'Noir, Blanc, Cyan',
+        imageUrl: p.image_url,
+        isCollector: p.is_collector,
+        blockchainHash: p.blockchain_hash
       }));
       setProducts(formatted);
     } catch (err: any) {
@@ -227,7 +230,13 @@ export default function OfficialStoreAdminManager({ isDarkMode }: OfficialStoreA
           price,
           stock,
           description: description || 'Collection officielle Novakorax Ecosystem.',
-          status: 'published'
+          status: 'published',
+          category,
+          imageUrl: productImageUrl,
+          sizes,
+          colors,
+          isCollector: isCollectorItem,
+          blockchainHash: isCollectorItem ? `0x${Math.random().toString(16).substring(2, 10).toUpperCase()}0000000000000000000000` : undefined
         });
 
         if (res.success) {

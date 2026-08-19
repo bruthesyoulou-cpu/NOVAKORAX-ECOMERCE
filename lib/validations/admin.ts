@@ -14,6 +14,12 @@ export const productCreationSchema = z.object({
   stock: z.number()
     .int({ message: "Le stock doit être un nombre entier." })
     .nonnegative({ message: "Le stock disponible ne peut pas être négatif." }),
+  category: z.string().optional().or(z.literal('')),
+  imageUrl: z.string().url({ message: "L'image doit être une URL valide." }).optional().or(z.literal('')),
+  sizes: z.string().optional().or(z.literal('')),
+  colors: z.string().optional().or(z.literal('')),
+  isCollector: z.boolean().optional().default(false),
+  blockchainHash: z.string().optional().or(z.literal('')),
 });
 
 // Schéma de validation pour l'inscription d'une nouvelle boutique vendeur

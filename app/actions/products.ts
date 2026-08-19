@@ -15,6 +15,12 @@ export async function publishProduct(productData: {
   stock: number;
   description?: string;
   status?: 'draft' | 'published';
+  category?: string;
+  imageUrl?: string;
+  sizes?: string;
+  colors?: string;
+  isCollector?: boolean;
+  blockchainHash?: string;
 }) {
   try {
     // 1. Validation de sécurité (Accès Admin)
@@ -27,6 +33,12 @@ export async function publishProduct(productData: {
       price: productData.price,
       stock: productData.stock,
       description: productData.description || 'Produit de qualité supérieure Novakorax.',
+      category: productData.category,
+      imageUrl: productData.imageUrl,
+      sizes: productData.sizes,
+      colors: productData.colors,
+      isCollector: productData.isCollector,
+      blockchainHash: productData.blockchainHash,
     });
 
     // 3. Enregistrement dans Supabase
@@ -39,6 +51,12 @@ export async function publishProduct(productData: {
         stock: validated.stock,
         description: validated.description,
         status: productData.status || 'published', // 'published' ou 'draft'
+        category: validated.category || null,
+        image_url: validated.imageUrl || null,
+        sizes: validated.sizes || null,
+        colors: validated.colors || null,
+        is_collector: validated.isCollector || false,
+        blockchain_hash: validated.blockchainHash || null,
       })
       .select()
       .single();

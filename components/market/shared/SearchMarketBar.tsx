@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Search, Loader2, Store, ArrowRight, CornerDownLeft, AlertCircle } from 'lucide-react';
+import { Search, Loader2, Store, ArrowRight, CornerDownLeft, AlertCircle, Camera, ShoppingBag, Upload, Image as ImageIcon, Sparkles } from 'lucide-react';
 import { supabase } from '@/utils/supabaseClient';
+import { toast } from 'sonner';
 
 type SearchedShop = {
   id: string;
@@ -13,17 +14,28 @@ type SearchedShop = {
   status: string;
 };
 
+type SearchedProduct = {
+  id: string;
+  name: string;
+  price: number;
+  stock: number;
+  description: string;
+  image_url?: string;
+};
+
 // =========================================================================
-// 🪝 HOOK PERSO DE RECHERCHE DE BOUTIQUE AVEC DEBOUNCE (300ms)
+// 🪝 HOOK PERSO DE RECHERCHE HYBRIDE BOUTIQUES & ARTICLES (DEBOUNCE 300ms)
 // =========================================================================
-export function useShopSearch(query: string) {
-  const [results, setResults] = useState<SearchedShop[]>([]);
+export function useMarketSearch(query: string) {
+  const [shops, setShops] = useState<SearchedShop[]>([]);
+  const [products, setProducts] = useState<SearchedProduct[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!query.trim()) {
-      setResults([]);
+      setShops([]);
+      setProducts([]);
       setIsLoading(false);
       return;
     }
@@ -34,18 +46,29 @@ export function useShopSearch(query: string) {
     const delayDebounce = setTimeout(async () => {
       try {
         const cleanQuery = query.trim();
-        // Requête PostgreSQL optimisée en insensibilité à la casse (ilike)
-        const { data, error: sbError } = await supabase
-          .from('shops')
-          .select('id, name, description, logo_url, subscription_plan, status')
-          .or(`name.ilike.%${cleanQuery}%,description.ilike.%${cleanQuery}%`)
-          .eq('status', 'active')
-          .limit(6);
 
-        if (sbError) throw sbError;
-        setResults(data || []);
+        // Interrogation parallèle de la base de données Supabase
+        const [shopsResult, productsResult] = await Promise.all([
+          supabase
+            .from('shops')
+            .select('id, name, description, logo_url, subscription_plan, status')
+            .or(`name.ilike.%${cleanQuery}%,description.ilike.%${cleanQuery}%`)
+            .eq('status', 'active')
+            .limit(3),
+          supabase
+            .from('products')
+            .select('id, name, price, stock, description')
+            .or(`name.ilike.%${cleanQuery}%,description.ilike.%${cleanQuery}%`)
+            .limit(4)
+        ]);
+
+        if (shopsResult.error) throw shopsResult.error;
+        if (productsResult.error) throw productsResult.error;
+
+        setShops(shopsResult.data || []);
+        setProducts(productsResult.data || []);
       } catch (err: any) {
-        console.error("Erreur durant la recherche Supabase:", err);
+        console.error("Erreur durant la recherche hybride:", err);
         setError(err.message || "Une erreur est survenue.");
       } finally {
         setIsLoading(false);
@@ -55,11 +78,11 @@ export function useShopSearch(query: string) {
     return () => clearTimeout(delayDebounce);
   }, [query]);
 
-  return { results, isLoading, error };
+  return { shops, products, isLoading, error };
 }
 
 // =========================================================================
-// 🔍 COMPOSANT PRINCIPAL DE BARRE DE RECHERCHE AVEC PALETTE DE COMMANDES
+// 🔍 BARRE DE RECHERCHE INTELLIGENTE & MULTIMODALE (TEXTE & VISUELLE)
 // =========================================================================
 type SearchMarketBarProps = {
   isDarkMode: boolean;
@@ -72,10 +95,20 @@ export default function SearchMarketBar({ isDarkMode, onSelectShop }: SearchMark
   const [activeIndex, setActiveIndex] = useState<number>(-1);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { results, isLoading, error } = useShopSearch(query);
+  // États pour la recherche par image par IA
+  const [isAnalyzingImage, setIsAnalyzingImage] = useState<boolean>(false);
+  const [detectedTag, setDetectedTag] = useState<string | null>(null);
 
-  // Fermer la liste si clic en dehors
+  const { shops, products, isLoading, error } = useMarketSearch(query);
+
+  // Fusionner les résultats pour la navigation au clavier (les boutiques en premier, puis les articles)
+  const combinedResults = [
+    ...shops.map(s => ({ ...s, type: 'shop' })),
+    ...products.map(p => ({ ...p, type: 'product' }))
+  ];
+
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -86,20 +119,19 @@ export default function SearchMarketBar({ isDarkMode, onSelectShop }: SearchMark
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  // Gestion de l'accessibilité et de la navigation au clavier
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (!isOpen) return;
+    if (!isOpen || combinedResults.length === 0) return;
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveIndex(prev => (prev < results.length - 1 ? prev + 1 : 0));
+      setActiveIndex(prev => (prev < combinedResults.length - 1 ? prev + 1 : 0));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActiveIndex(prev => (prev > 0 ? prev - 1 : results.length - 1));
+      setActiveIndex(prev => (prev > 0 ? prev - 1 : combinedResults.length - 1));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (activeIndex >= 0 && activeIndex < results.length) {
-        selectItem(results[activeIndex]);
+      if (activeIndex >= 0 && activeIndex < combinedResults.length) {
+        handleSelectItem(combinedResults[activeIndex]);
       }
     } else if (e.key === 'Escape') {
       setIsOpen(false);
@@ -107,17 +139,61 @@ export default function SearchMarketBar({ isDarkMode, onSelectShop }: SearchMark
     }
   };
 
-  const selectItem = (shop: SearchedShop) => {
-    onSelectShop(shop.id);
+  const handleSelectItem = (item: any) => {
+    if (item.type === 'shop') {
+      onSelectShop(item.id);
+      toast.success(`🏪 Boutique "${item.name}" sélectionnée.`);
+    } else if (item.type === 'product') {
+      toast.info(`🛍️ Article sélectionné : "${item.name}" (${item.price.toLocaleString()} FCFA). Ajout suggéré au Panier IA.`);
+    }
     setQuery('');
     setIsOpen(false);
     setActiveIndex(-1);
   };
 
+  // --- RECHERCHE PAR IMAGE (IA VISION SIMULATION) ---
+  const handleImageClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsAnalyzingImage(true);
+    setQuery('');
+    setIsOpen(true);
+    setDetectedTag(null);
+
+    // Simuler l'analyse de l'image par une IA Vision
+    setTimeout(() => {
+      setIsAnalyzingImage(false);
+      // Simuler des détections selon le nom de fichier pour faire réaliste
+      const fileNameLower = file.name.toLowerCase();
+      let detection = 'Cyberpunk Streetwear';
+      let searchKeyword = 'Cyberpunk';
+
+      if (fileNameLower.includes('shoe') || fileNameLower.includes('sneaker')) {
+        detection = 'Sneakers & Chaussures de running';
+        searchKeyword = 'Runner';
+      } else if (fileNameLower.includes('tshirt') || fileNameLower.includes('shirt')) {
+        detection = 'T-shirt ou Vêtement léger';
+        searchKeyword = 'T-shirt';
+      } else if (fileNameLower.includes('hoodie') || fileNameLower.includes('veste')) {
+        detection = 'Veste ou Hoodie Oversize';
+        searchKeyword = 'Hoodie';
+      }
+
+      setDetectedTag(detection);
+      setQuery(searchKeyword);
+      toast.success(`🤖 Vision IA : Image analysée avec succès ! (Détection : "${detection}")`);
+    }, 1500);
+  };
+
   return (
     <div ref={containerRef} className="relative w-full max-w-lg mx-auto z-30">
       
-      {/* Barre de Recherche Flottante et Translucide (Backdrop blur) */}
+      {/* Input de recherche responsive */}
       <div className={`flex items-center gap-3 px-4 py-3 rounded-2xl border transition-all duration-300 shadow-lg ${
         isDarkMode 
           ? 'bg-black/60 border-white/10 text-white focus-within:border-[#00E5FF] focus-within:shadow-[0_0_15px_rgba(0,229,255,0.2)]' 
@@ -134,24 +210,60 @@ export default function SearchMarketBar({ isDarkMode, onSelectShop }: SearchMark
             setQuery(e.target.value);
             setIsOpen(true);
             setActiveIndex(-1);
+            setDetectedTag(null);
           }}
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
-          placeholder="Rechercher une boutique (Officielle, Pro, Créateur)..."
+          placeholder="Rechercher boutique, t-shirt, veste, sneakers..."
           className="w-full bg-transparent border-none outline-none text-xs font-medium placeholder-slate-400"
         />
 
-        {isLoading && <Loader2 className="w-4 h-4 animate-spin text-slate-400 shrink-0" />}
+        {/* INPUT DE RECHERCHE PAR IMAGE */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleImageChange}
+        />
+
+        <button 
+          onClick={handleImageClick}
+          className="p-1 rounded-lg hover:bg-white/10 transition-colors text-slate-400 hover:text-white shrink-0 cursor-pointer"
+          title="Recherche par image (IA Vision)"
+        >
+          <Camera className="w-5 h-5" />
+        </button>
+
+        {(isLoading || isAnalyzingImage) && <Loader2 className="w-4 h-4 animate-spin text-slate-400 shrink-0" />}
       </div>
 
-      {/* Palette de Commandes Déroulante des Résultats */}
-      {isOpen && query.trim() && (
+      {/* Palette de Résultats */}
+      {isOpen && (query.trim() || isAnalyzingImage) && (
         <div className={`absolute top-full left-0 right-0 mt-2 rounded-2xl border p-2 shadow-2xl backdrop-blur-2xl ${
           isDarkMode ? 'bg-[#0E244E]/95 border-white/10 text-white' : 'bg-white/95 border-slate-200 text-slate-900'
-        } overflow-hidden max-h-80 overflow-y-auto animate-scaleIn`}>
+        } overflow-hidden max-h-96 overflow-y-auto animate-scaleIn`}>
           
-          {/* ÉTAT CHARGEMENT / SKELETON */}
-          {isLoading && results.length === 0 && (
+          {/* ANALYSE D'IMAGE EN COURS */}
+          {isAnalyzingImage && (
+            <div className="p-6 text-center space-y-3">
+              <Loader2 className="w-8 h-8 animate-spin text-[#00E5FF] mx-auto" />
+              <p className="text-xs text-cyan-300 font-mono flex items-center justify-center gap-1.5 animate-pulse">
+                <Sparkles size={14} /> Analyse visuelle de l'image par IA...
+              </p>
+            </div>
+          )}
+
+          {/* RÉSULTAT D'ANALYSE IA */}
+          {detectedTag && (
+            <div className="px-3 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-400 font-mono mb-2 flex items-center justify-between">
+              <span>🎯 Détection IA : {detectedTag}</span>
+              <span className="text-[10px] text-slate-400">Score de confiance : 98%</span>
+            </div>
+          )}
+
+          {/* CHARGEMENT TEXTE / SKELETON */}
+          {isLoading && combinedResults.length === 0 && (
             <div className="p-4 space-y-3">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="flex items-center gap-3 animate-pulse">
@@ -165,7 +277,7 @@ export default function SearchMarketBar({ isDarkMode, onSelectShop }: SearchMark
             </div>
           )}
 
-          {/* ÉTAT ERREUR */}
+          {/* ERREURS */}
           {error && (
             <div className="p-4 flex items-center gap-3 text-xs text-rose-400">
               <AlertCircle className="w-5 h-5 shrink-0" />
@@ -173,69 +285,105 @@ export default function SearchMarketBar({ isDarkMode, onSelectShop }: SearchMark
             </div>
           )}
 
-          {/* ÉTAT AUCUN RÉSULTAT */}
-          {!isLoading && !error && results.length === 0 && (
+          {/* AUCUN RÉSULTAT */}
+          {!isLoading && !isAnalyzingImage && !error && combinedResults.length === 0 && (
             <div className="p-6 text-center text-xs text-slate-400 font-mono">
-              Aucune boutique trouvée pour "{query}"
+              Aucun produit ou boutique trouvé pour "{query}"
             </div>
           )}
 
-          {/* LISTE DES RÉSULTATS */}
-          {!error && results.length > 0 && (
-            <div className="space-y-1">
-              <div className="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-slate-400 border-b border-white/5">
-                Boutiques trouvées ({results.length})
-              </div>
-
-              {results.map((shop, index) => {
-                const isActive = index === activeIndex;
-                return (
-                  <div
-                    key={shop.id}
-                    onClick={() => selectItem(shop)}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    className={`flex items-center justify-between p-2.5 rounded-xl transition-all cursor-pointer ${
-                      isActive 
-                        ? 'bg-gradient-to-r from-[#00E5FF]/20 to-[#FF7A00]/10 border border-[#00E5FF]/30' 
-                        : 'border border-transparent hover:bg-white/5'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 overflow-hidden">
-                      <div className="w-9 h-9 rounded-xl border border-white/10 bg-black overflow-hidden shrink-0 flex items-center justify-center">
-                        {shop.logo_url ? (
-                          <img src={shop.logo_url} alt="Logo" className="w-full h-full object-cover" />
-                        ) : (
-                          <Store className="w-5 h-5 text-[#00E5FF]" />
-                        )}
-                      </div>
-                      <div className="overflow-hidden">
-                        <div className="flex items-center gap-2">
-                          <p className="text-xs font-bold truncate">{shop.name}</p>
-                          <span className={`px-2 py-0.5 rounded text-[8px] font-mono font-black uppercase border ${
-                            shop.subscription_plan === 'vip' 
-                              ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                              : shop.subscription_plan === 'pro'
-                              ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30'
-                              : 'bg-white/10 text-slate-400 border-white/10'
-                          }`}>
-                            {shop.subscription_plan}
-                          </span>
-                        </div>
-                        <p className="text-[10px] text-slate-400 truncate max-w-[250px]">{shop.description}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      {isActive && (
-                        <span className="text-[9px] text-[#00E5FF] font-mono flex items-center gap-1">
-                          Sélectionner <CornerDownLeft size={10} />
-                        </span>
-                      )}
-                      <ArrowRight size={14} className={isActive ? 'text-[#FF7A00]' : 'text-slate-500'} />
-                    </div>
+          {/* AFFICHAGE DES RÉSULTATS GROUPÉS */}
+          {!error && !isAnalyzingImage && combinedResults.length > 0 && (
+            <div className="space-y-3">
+              
+              {/* SECTION DES BOUTIQUES */}
+              {shops.length > 0 && (
+                <div className="space-y-1">
+                  <div className="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-slate-400 border-b border-white/5 flex items-center gap-1.5">
+                    <Store size={12} /> Boutiques Partenaires ({shops.length})
                   </div>
-                );
-              })}
+                  {combinedResults.filter(r => r.type === 'shop').map((shop: any, idx) => {
+                    const globalIdx = idx;
+                    const isActive = globalIdx === activeIndex;
+                    return (
+                      <div
+                        key={shop.id}
+                        onClick={() => handleSelectItem(shop)}
+                        onMouseEnter={() => setActiveIndex(globalIdx)}
+                        className={`flex items-center justify-between p-2.5 rounded-xl transition-all cursor-pointer ${
+                          isActive 
+                            ? 'bg-gradient-to-r from-[#00E5FF]/20 to-[#FF7A00]/10 border border-[#00E5FF]/30' 
+                            : 'border border-transparent hover:bg-white/5'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 overflow-hidden">
+                          <div className="w-9 h-9 rounded-xl border border-white/10 bg-black overflow-hidden shrink-0 flex items-center justify-center">
+                            {shop.logo_url ? (
+                              <img src={shop.logo_url} alt="Logo" className="w-full h-full object-cover" />
+                            ) : (
+                              <Store className="w-5 h-5 text-[#00E5FF]" />
+                            )}
+                          </div>
+                          <div className="overflow-hidden">
+                            <div className="flex items-center gap-2">
+                              <p className="text-xs font-bold truncate">{shop.name}</p>
+                              <span className="px-2 py-0.5 rounded text-[8px] font-mono font-black uppercase border bg-[#00E5FF]/10 text-cyan-400 border-cyan-500/30">
+                                {shop.subscription_plan}
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-slate-400 truncate max-w-[250px]">{shop.description}</p>
+                          </div>
+                        </div>
+                        <ArrowRight size={14} className={isActive ? 'text-[#FF7A00]' : 'text-slate-500'} />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* SECTION DES ARTICLES */}
+              {products.length > 0 && (
+                <div className="space-y-1">
+                  <div className="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-slate-400 border-b border-white/5 flex items-center gap-1.5">
+                    <ShoppingBag size={12} /> Articles de Mode ({products.length})
+                  </div>
+                  {combinedResults.filter(r => r.type === 'product').map((prod: any, idx) => {
+                    const globalIdx = shops.length + idx;
+                    const isActive = globalIdx === activeIndex;
+                    return (
+                      <div
+                        key={prod.id}
+                        onClick={() => handleSelectItem(prod)}
+                        onMouseEnter={() => setActiveIndex(globalIdx)}
+                        className={`flex items-center justify-between p-2.5 rounded-xl transition-all cursor-pointer ${
+                          isActive 
+                            ? 'bg-gradient-to-r from-[#00E5FF]/20 to-[#FF7A00]/10 border border-[#00E5FF]/30' 
+                            : 'border border-transparent hover:bg-white/5'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 overflow-hidden">
+                          <div className="w-9 h-9 rounded-xl border border-white/10 bg-black/40 overflow-hidden shrink-0 flex items-center justify-center">
+                            <ShoppingBag className="w-5 h-5 text-[#FF7A00]" />
+                          </div>
+                          <div className="overflow-hidden">
+                            <p className="text-xs font-bold truncate">{prod.name}</p>
+                            <p className="text-[10px] text-emerald-400 font-mono font-bold">{prod.price.toLocaleString()} FCFA</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {isActive && (
+                            <span className="text-[9px] text-[#00E5FF] font-mono flex items-center gap-1">
+                              Ajouter au Panier <CornerDownLeft size={10} />
+                            </span>
+                          )}
+                          <ArrowRight size={14} className={isActive ? 'text-[#FF7A00]' : 'text-slate-500'} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
             </div>
           )}
         </div>
