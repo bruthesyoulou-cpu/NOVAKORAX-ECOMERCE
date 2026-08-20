@@ -1,29 +1,27 @@
 'use server';
 
 import { supabase } from '@/utils/supabaseClient';
-import crypto from 'crypto';
+import { generateSessionCode } from '@/utils/generateSessionCode';
 
 /**
- * Génère un lien de partage sécurisé pour rendre un panier collectif.
- * @param cartId L'UUID du panier à partager
- * @param hostUserId L'UUID de l'hôte qui demande le partage
+ * Active le mode collaboratif sur un panier existant et génère un code de session.
+ * @param cartId L'UUID du panier
+ * @param hostUserId L'UUID de l'hôte
  */
-export async function generateShareLink(cartId: string, hostUserId: string) {
+export async function createCollabSession(cartId: string, hostUserId: string) {
   try {
     if (!cartId || !hostUserId) {
       return { success: false, error: "Identifiants du panier ou de l'hôte manquants." };
     }
 
-    // 1. Génération d'un token aléatoire sécurisé (32 caractères héxadécimaux)
-    const shareToken = crypto.randomBytes(16).toString('hex');
+    const sessionCode = generateSessionCode();
 
-    // 2. Mise à jour dans Supabase
-    // On passe le panier en mode collectif et on lui attribue le jeton unique
+    // Mise à jour du panier dans Supabase
     const { data, error } = await supabase
       .from('carts')
       .update({
         is_collective: true,
-        share_token: shareToken,
+        share_token: sessionCode,
         status: 'active'
       })
       .eq('id', cartId)
@@ -32,18 +30,56 @@ export async function generateShareLink(cartId: string, hostUserId: string) {
       .single();
 
     if (error) {
-      console.error("Erreur Supabase lors de la génération du lien:", error.message);
+      console.error("Erreur Supabase lors de la création de la session collab:", error.message);
       return { success: false, error: error.message };
     }
 
-    // 3. Retourne le jeton généré et les infos du panier mis à jour
     return {
       success: true,
-      shareToken,
+      sessionCode,
       cart: data
     };
   } catch (err: any) {
-    console.error("Erreur inattendue dans la Server Action generateShareLink:", err);
+    console.error("Erreur inattendue dans createCollabSession:", err);
     return { success: false, error: err.message || "Une erreur interne est survenue." };
   }
+}
+
+/**
+ * Rejoint une session de panier collaboratif existante via son code.
+ * @param sessionCode Le code au format NKX-XXXXX
+ */
+export async function joinCollabSession(sessionCode: string) {
+  try {
+    if (!sessionCode) {
+      return { success: false, error: "Code de session manquant." };
+    }
+
+    const { data, error } = await supabase
+      .from('carts')
+      .select('*')
+      .eq('share_token', sessionCode)
+      .eq('is_collective', true)
+      .single();
+
+    if (error) {
+      console.error("Erreur Supabase lors de la recherche de la session:", error.message);
+      return { success: false, error: "Session introuvable ou inactive." };
+    }
+
+    return {
+      success: true,
+      cart: data
+    };
+  } catch (err: any) {
+    console.error("Erreur inattendue dans joinCollabSession:", err);
+    return { success: false, error: err.message || "Une erreur interne est survenue." };
+  }
+}
+
+/**
+ * Version existante maintenue pour compatibilité ascendante.
+ */
+export async function generateShareLink(cartId: string, hostUserId: string) {
+  return createCollabSession(cartId, hostUserId);
 }

@@ -55,8 +55,10 @@ import MainDashboardHub from '@/components/MainDashboardHub';
 
 // Import du Context Global des Paramètres
 import { useGlobalSettings } from '@/components/profile/settings/GlobalAppSettingsContext';
+import { usePlatformEmergencyLock } from '@/hooks/usePlatformEmergencyLock';
 
 export default function HomePage() {
+  const { isEmergencyLocked } = usePlatformEmergencyLock();
   const globalSettings = useGlobalSettings() as any;
   const isDarkMode = globalSettings?.isDarkMode ?? true;
   const toggleTheme = globalSettings?.toggleDarkMode ?? (() => {});
@@ -134,6 +136,26 @@ export default function HomePage() {
     { id: 'subscriptions', label: 'Souscriptions & Paiements', icon: CreditCard },
     { id: 'settings', label: 'Paramètres Système & Thème', icon: Settings },
   ];
+
+  if (isEmergencyLocked && activeSection !== 'admin' && activeSection !== 'portal') {
+    return (
+      <main className="min-h-screen flex flex-col items-center justify-center p-6 bg-rose-950 text-white text-center space-y-6 animate-fadeIn select-none">
+        <div className="p-5 rounded-3xl bg-rose-500/20 text-rose-400 border border-rose-500/40 animate-bounce shadow-[0_0_30px_rgba(244,63,94,0.3)]">
+          <ShieldAlert size={50} />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-3xl font-black uppercase tracking-wider text-rose-400">ARRÊT D'URGENCE GLOBAL ACTIF</h1>
+          <p className="text-sm font-semibold text-rose-300">PLATFORM TEMPORARILY FROZEN BY SECURITY</p>
+          <p className="text-xs text-slate-400 max-w-md mx-auto">
+            La plateforme {dynamicPlatformName} a été temporairement figée par la sécurité suite à un signal critique (Kill Switch). Les transactions et les accès sont gelés jusqu'à nouvel ordre.
+          </p>
+        </div>
+        <div className="text-[10px] font-mono text-rose-400/70 bg-rose-950/60 px-4 py-2 rounded-xl border border-rose-900/50">
+          Statut : En attente de l'intervention de l'administrateur
+        </div>
+      </main>
+    );
+  }
 
   if (isAppInMaintenance && activeSection !== 'admin' && activeSection !== 'portal') {
     return (

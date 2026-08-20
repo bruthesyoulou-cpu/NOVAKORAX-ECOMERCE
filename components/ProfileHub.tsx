@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeft, Store } from "lucide-react";
 import VisualIdentityCard from '@/components/profile/VisualIdentityCard';
@@ -13,8 +13,14 @@ import AdvancedOptionsHub from '@/components/profile/AdvancedOptionsHub';
 import ActivityHub from '@/components/profile/ActivityHub';
 import AIIKathHub from '@/components/profile/AIIKathHub';
 
+// Import du hook utilisateur Supabase / S3
+import { useUserProfile } from '@/hooks/useUserProfile';
+
 // Import de la Card Hub Vendeur pour lier le profil au statut vendeur
 import HubVendeurCard from '@/components/HubVendeurCard';
+
+// Import du badge de confiance Korax & Karma
+import KoraxKarmaBadge from '@/components/market/shared/KoraxKarmaBadge';
 
 type ProfileHubProps = {
   isDarkMode: boolean;
@@ -27,12 +33,69 @@ export default function ProfileHub({ isDarkMode, onBack }: ProfileHubProps) {
   // État ajouté pour gérer l'affichage de la vue Hub Vendeur depuis le profil
   const [showVendorPortal, setShowVendorPortal] = useState<boolean>(false);
 
+  // Hook Profil Utilisateur
+  const { profile, updateProfile, uploadFileToS3, loading } = useUserProfile();
+
   // États partagés et synchronisés pour toute l'application
   const [sharedPhone, setSharedPhone] = useState<string>('+221 77 000 00 00');
   const [sharedEmail, setSharedEmail] = useState<string>('bruthes.myguel@novakorax.com');
   const [firstName, setFirstName] = useState<string>('Bruthes');
   const [lastName, setLastName] = useState<string>('Myguel');
   const [profileType, setProfileType] = useState<'client' | 'vendeur'>('client');
+
+  // Nouveaux états synchronisés avec l'identité visuelle
+  const [nickname, setNickname] = useState('Novakorax Prime');
+  const [signature, setSignature] = useState('Construire l’empire du streetwear de luxe.');
+  const [statusText, setStatusText] = useState<'En ligne' | 'Occupé' | 'Hors ligne'>('En ligne');
+  const [coverType, setCoverType] = useState<'image' | 'video'>('image');
+  const [avatarMode, setAvatarMode] = useState<'photo' | '3d'>('photo');
+  const [coverImage, setCoverImage] = useState<string | null>(null);
+  const [avatarImage, setAvatarImage] = useState<string | null>(null);
+
+  // Synchronisation des états lorsque le profil Supabase est chargé
+  useEffect(() => {
+    if (profile) {
+      if (profile.first_name) setFirstName(profile.first_name);
+      if (profile.last_name) setLastName(profile.last_name);
+      if (profile.email) setSharedEmail(profile.email);
+      if (profile.phone) setSharedPhone(profile.phone);
+      if (profile.profile_type) setProfileType(profile.profile_type);
+      if (profile.nickname) setNickname(profile.nickname);
+      if (profile.signature) setSignature(profile.signature);
+      if (profile.status_text) setStatusText(profile.status_text as any);
+      if (profile.cover_type) setCoverType(profile.cover_type);
+      if (profile.avatar_mode) setAvatarMode(profile.avatar_mode);
+      if (profile.cover_image) setCoverImage(profile.cover_image);
+      if (profile.avatar_image) setAvatarImage(profile.avatar_image);
+    }
+  }, [profile]);
+
+  // Fonction globale d'enregistrement du profil
+  const handleSaveProfile = async () => {
+    const res = await updateProfile({
+      first_name: firstName,
+      last_name: lastName,
+      email: sharedEmail,
+      phone: sharedPhone,
+      profile_type: profileType,
+      nickname: nickname,
+      signature: signature,
+      status_text: statusText,
+      cover_type: coverType,
+      avatar_mode: avatarMode
+    });
+    if (res.success) {
+      toast.success("Modifications enregistrées en base de données.");
+    }
+  };
+
+  const handleUploadCover = async (file: File) => {
+    return await uploadFileToS3(file, 'covers');
+  };
+
+  const handleUploadAvatar = async (file: File) => {
+    return await uploadFileToS3(file, 'avatars');
+  };
 
   const profileSections = [
     { id: 1, title: '1. Identité Visuelle', icon: '🎨', desc: 'Avatar, bannières et personnalisation visuelle du compte.' },
@@ -88,6 +151,44 @@ export default function ProfileHub({ isDarkMode, onBack }: ProfileHubProps) {
             </button>
           </header>
 
+          {/* Fiche de réputation résumée avec le Badge de confiance Korax */}
+          <div className={`p-6 rounded-3xl border mb-6 flex flex-col md:flex-row items-center justify-between gap-6 backdrop-blur-xl ${
+            isDarkMode ? 'bg-[#0E244E]/80 border-[#00E5FF]/20 text-white' : 'bg-white border-slate-200 text-slate-950 shadow-sm'
+          }`}>
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-[#00E5FF] to-[#FF7A00] p-0.5 animate-pulse shadow-md">
+                <div className="w-full h-full rounded-full bg-slate-950 flex items-center justify-center overflow-hidden">
+                  {avatarImage ? (
+                    <div className="w-full h-full bg-cover bg-center" style={{ backgroundImage: `url(${avatarImage})` }} />
+                  ) : (
+                    <span className="text-xl font-bold text-[#00E5FF]">{firstName.charAt(0)}{lastName.charAt(0)}</span>
+                  )}
+                </div>
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-lg font-black tracking-wide">{nickname}</h2>
+                  <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border ${
+                    profileType === 'vendeur' ? 'bg-[#FF7A00]/20 text-[#FF7A00] border-[#FF7A00]/30' : 'bg-[#00E5FF]/20 text-[#00E5FF] border-[#00E5FF]/30'
+                  }`}>
+                    {profileType === 'vendeur' ? 'Vendeur Pro' : 'Acheteur VIP'}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 font-medium">{firstName} {lastName} • {sharedEmail}</p>
+                <p className="text-[11px] text-slate-300 italic">"{signature}"</p>
+              </div>
+            </div>
+            
+            <div className="flex-shrink-0 bg-black/30 p-2 rounded-2xl border border-white/5">
+              <KoraxKarmaBadge 
+                koraxScore={profile?.korax_score ?? 785} 
+                karmaPoints={profile?.karma_solidaire ?? 285} 
+                size={120} 
+                interactive={true} 
+              />
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {profileSections.map((section) => (
               <div
@@ -130,6 +231,23 @@ export default function ProfileHub({ isDarkMode, onBack }: ProfileHubProps) {
           setLastName={setLastName}
           profileType={profileType}
           setProfileType={setProfileType}
+          coverImage={coverImage}
+          setCoverImage={setCoverImage}
+          avatarImage={avatarImage}
+          setAvatarImage={setAvatarImage}
+          onUploadCover={handleUploadCover}
+          onUploadAvatar={handleUploadAvatar}
+          nickname={nickname}
+          setNickname={setNickname}
+          signature={signature}
+          setSignature={setSignature}
+          statusText={statusText}
+          setStatusText={setStatusText}
+          coverType={coverType}
+          setCoverType={setCoverType}
+          avatarMode={avatarMode}
+          setAvatarMode={setAvatarMode}
+          onSave={handleSaveProfile}
         />
       )}
 

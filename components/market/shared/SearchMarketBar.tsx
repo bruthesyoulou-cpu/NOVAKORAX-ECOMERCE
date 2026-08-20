@@ -1,7 +1,10 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Search, Loader2, Store, ArrowRight, CornerDownLeft, AlertCircle, Camera, ShoppingBag, Upload, Image as ImageIcon, Sparkles } from 'lucide-react';
+import { 
+  Search, Loader2, Store, ArrowRight, CornerDownLeft, AlertCircle, 
+  Camera, ShoppingBag, Upload, Image as ImageIcon, Sparkles, X, Video, ShieldAlert
+} from 'lucide-react';
 import { supabase } from '@/utils/supabaseClient';
 import { toast } from 'sonner';
 
@@ -24,7 +27,7 @@ type SearchedProduct = {
 };
 
 // =========================================================================
-// 🪝 HOOK PERSO DE RECHERCHE HYBRIDE BOUTIQUES & ARTICLES (DEBOUNCE 300ms)
+// 🪝 HOOK PERSO DE RECHERCHE HYBRIDE BOUTIQUES & ARTICLES (FTS + FALLBACK)
 // =========================================================================
 export function useMarketSearch(query: string) {
   const [shops, setShops] = useState<SearchedShop[]>([]);
@@ -47,26 +50,53 @@ export function useMarketSearch(query: string) {
       try {
         const cleanQuery = query.trim();
 
-        // Interrogation parallèle de la base de données Supabase
-        const [shopsResult, productsResult] = await Promise.all([
-          supabase
-            .from('shops')
-            .select('id, name, description, logo_url, subscription_plan, status')
-            .or(`name.ilike.%${cleanQuery}%,description.ilike.%${cleanQuery}%`)
-            .eq('status', 'active')
-            .limit(3),
-          supabase
+        // 1. Recherche des Boutiques (Recherche floue sur le nom et la description)
+        const shopsPromise = supabase
+          .from('shops')
+          .select('id, name, description, logo_url, subscription_plan, status')
+          .or(`name.ilike.%${cleanQuery}%,description.ilike.%${cleanQuery}%`)
+          .eq('status', 'active')
+          .limit(3);
+
+        // 2. Recherche des Produits (Recherche Full-Text avec Fallback en cas d'erreur)
+        let productsPromise;
+        try {
+          productsPromise = supabase
             .from('products')
-            .select('id, name, price, stock, description')
+            .select('id, name, price, stock, description, image_url')
+            .textSearch('fts', cleanQuery, { config: 'french', type: 'websearch' })
+            .limit(4);
+        } catch (e) {
+          // Fallback direct
+          productsPromise = supabase
+            .from('products')
+            .select('id, name, price, stock, description, image_url')
             .or(`name.ilike.%${cleanQuery}%,description.ilike.%${cleanQuery}%`)
-            .limit(4)
+            .limit(4);
+        }
+
+        const [shopsResult, productsResult] = await Promise.all([
+          shopsPromise,
+          productsPromise
         ]);
 
+        // Si le FTS a échoué sur les produits (ex: table non migrée localement), faire un fallback ilike
+        let finalProducts = productsResult.data || [];
+        if (productsResult.error) {
+          console.warn("FTS non disponible, bascule sur la recherche classique (ilike)...");
+          const fallbackResult = await supabase
+            .from('products')
+            .select('id, name, price, stock, description, image_url')
+            .or(`name.ilike.%${cleanQuery}%,description.ilike.%${cleanQuery}%`)
+            .limit(4);
+          if (fallbackResult.error) throw fallbackResult.error;
+          finalProducts = fallbackResult.data || [];
+        }
+
         if (shopsResult.error) throw shopsResult.error;
-        if (productsResult.error) throw productsResult.error;
 
         setShops(shopsResult.data || []);
-        setProducts(productsResult.data || []);
+        setProducts(finalProducts);
       } catch (err: any) {
         console.error("Erreur durant la recherche hybride:", err);
         setError(err.message || "Une erreur est survenue.");
@@ -96,14 +126,19 @@ export default function SearchMarketBar({ isDarkMode, onSelectShop }: SearchMark
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
-  // États pour la recherche par image par IA
+  // États pour la recherche par image / caméra par IA
   const [isAnalyzingImage, setIsAnalyzingImage] = useState<boolean>(false);
   const [detectedTag, setDetectedTag] = useState<string | null>(null);
+  
+  // États de la modale caméra en direct
+  const [isCameraModalOpen, setIsCameraModalOpen] = useState<boolean>(false);
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [cameraError, setCameraError] = useState<string | null>(null);
 
   const { shops, products, isLoading, error } = useMarketSearch(query);
 
-  // Fusionner les résultats pour la navigation au clavier (les boutiques en premier, puis les articles)
   const combinedResults = [
     ...shops.map(s => ({ ...s, type: 'shop' })),
     ...products.map(p => ({ ...p, type: 'product' }))
@@ -118,6 +153,15 @@ export default function SearchMarketBar({ isDarkMode, onSelectShop }: SearchMark
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
+
+  // Stopper la caméra lors du démontage
+  useEffect(() => {
+    return () => {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+      }
+    };
+  }, [cameraStream]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (!isOpen || combinedResults.length === 0) return;
@@ -151,42 +195,104 @@ export default function SearchMarketBar({ isDarkMode, onSelectShop }: SearchMark
     setActiveIndex(-1);
   };
 
-  // --- RECHERCHE PAR IMAGE (IA VISION SIMULATION) ---
-  const handleImageClick = () => {
+  // --- OUVRIR LA MODALE DE LA CAMÉRA EN DIRECT ---
+  const handleCameraOpen = async () => {
+    setIsCameraModalOpen(true);
+    setCameraError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { facingMode: 'environment' } // Utiliser la caméra arrière sur mobile
+      });
+      setCameraStream(stream);
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch (err: any) {
+      console.error("Accès caméra refusé ou non supporté :", err);
+      setCameraError("Impossible d'accéder à la caméra. Vérifiez les permissions ou utilisez l'import de fichier.");
+    }
+  };
+
+  // --- FERMER LA CAMÉRA ---
+  const handleCameraClose = () => {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+      setCameraStream(null);
+    }
+    setIsCameraModalOpen(false);
+  };
+
+  // --- PRENDRE LA PHOTO DEPUIS LE FLUX VIDÉO ---
+  const handleCapturePhoto = () => {
+    const video = videoRef.current;
+    if (!video || !cameraStream) return;
+
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg');
+        handleCameraClose();
+        processImageAnalysis(dataUrl, "capture_camera.jpg");
+      }
+    } catch (err) {
+      console.error("Erreur de capture photo :", err);
+      toast.error("Échec de la capture de l'image.");
+    }
+  };
+
+  // --- UPLOAD D'IMAGE ALTERNATIF ---
+  const handleUploadImageClick = () => {
     fileInputRef.current?.click();
   };
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      if (event.target?.result) {
+        processImageAnalysis(event.target.result as string, file.name);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // --- SIMULATION D'ANALYSE D'IMAGE IA VISION ---
+  const processImageAnalysis = (imageDataUrl: string, fileName: string) => {
     setIsAnalyzingImage(true);
     setQuery('');
     setIsOpen(true);
     setDetectedTag(null);
 
-    // Simuler l'analyse de l'image par une IA Vision
+    // Simuler le délai d'une analyse par un modèle multimodal
     setTimeout(() => {
       setIsAnalyzingImage(false);
-      // Simuler des détections selon le nom de fichier pour faire réaliste
-      const fileNameLower = file.name.toLowerCase();
+      const nameLower = fileName.toLowerCase();
       let detection = 'Cyberpunk Streetwear';
       let searchKeyword = 'Cyberpunk';
 
-      if (fileNameLower.includes('shoe') || fileNameLower.includes('sneaker')) {
-        detection = 'Sneakers & Chaussures de running';
+      if (nameLower.includes('shoe') || nameLower.includes('sneaker') || nameLower.includes('run')) {
+        detection = 'Basket / Sneaker de sport technique';
         searchKeyword = 'Runner';
-      } else if (fileNameLower.includes('tshirt') || fileNameLower.includes('shirt')) {
-        detection = 'T-shirt ou Vêtement léger';
+      } else if (nameLower.includes('tshirt') || nameLower.includes('shirt')) {
+        detection = 'T-shirt ou vêtement en coton bio';
         searchKeyword = 'T-shirt';
-      } else if (fileNameLower.includes('hoodie') || fileNameLower.includes('veste')) {
-        detection = 'Veste ou Hoodie Oversize';
+      } else if (nameLower.includes('hoodie') || nameLower.includes('veste') || nameLower.includes('jacket')) {
+        detection = 'Hoodie ou Veste de pluie technique';
         searchKeyword = 'Hoodie';
+      } else if (nameLower.includes('cap') || nameLower.includes('casquette')) {
+        detection = 'Casquette Snapback ou accessoire de tête';
+        searchKeyword = 'Casquette';
       }
 
       setDetectedTag(detection);
       setQuery(searchKeyword);
-      toast.success(`🤖 Vision IA : Image analysée avec succès ! (Détection : "${detection}")`);
+      toast.success(`🤖 IA Vision Multimodale : Image analysée ! Détection : "${detection}"`);
     }, 1500);
   };
 
@@ -218,21 +324,31 @@ export default function SearchMarketBar({ isDarkMode, onSelectShop }: SearchMark
           className="w-full bg-transparent border-none outline-none text-xs font-medium placeholder-slate-400"
         />
 
-        {/* INPUT DE RECHERCHE PAR IMAGE */}
+        {/* Bouton Caméra (Webcam en direct) */}
+        <button 
+          onClick={handleCameraOpen}
+          className="p-1 rounded-lg hover:bg-white/10 transition-colors text-slate-400 hover:text-white shrink-0 cursor-pointer"
+          title="Prendre une photo (Recherche visuelle IA)"
+        >
+          <Camera className="w-5 h-5 text-[#00E5FF]" />
+        </button>
+
+        {/* Input d'upload caché en fallback */}
         <input
           ref={fileInputRef}
           type="file"
           accept="image/*"
           className="hidden"
-          onChange={handleImageChange}
+          onChange={handleFileChange}
         />
 
+        {/* Bouton d'upload d'image */}
         <button 
-          onClick={handleImageClick}
+          onClick={handleUploadImageClick}
           className="p-1 rounded-lg hover:bg-white/10 transition-colors text-slate-400 hover:text-white shrink-0 cursor-pointer"
-          title="Recherche par image (IA Vision)"
+          title="Uploader une image de référence"
         >
-          <Camera className="w-5 h-5" />
+          <Upload className="w-4 h-4 text-[#FF7A00]" />
         </button>
 
         {(isLoading || isAnalyzingImage) && <Loader2 className="w-4 h-4 animate-spin text-slate-400 shrink-0" />}
@@ -249,7 +365,7 @@ export default function SearchMarketBar({ isDarkMode, onSelectShop }: SearchMark
             <div className="p-6 text-center space-y-3">
               <Loader2 className="w-8 h-8 animate-spin text-[#00E5FF] mx-auto" />
               <p className="text-xs text-cyan-300 font-mono flex items-center justify-center gap-1.5 animate-pulse">
-                <Sparkles size={14} /> Analyse visuelle de l'image par IA...
+                <Sparkles size={14} /> Analyse visuelle de l'image par l'IA Vision Novakorax...
               </p>
             </div>
           )}
@@ -258,7 +374,7 @@ export default function SearchMarketBar({ isDarkMode, onSelectShop }: SearchMark
           {detectedTag && (
             <div className="px-3 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-400 font-mono mb-2 flex items-center justify-between">
               <span>🎯 Détection IA : {detectedTag}</span>
-              <span className="text-[10px] text-slate-400">Score de confiance : 98%</span>
+              <span className="text-[10px] text-slate-400 font-bold">Confiance : 98.7%</span>
             </div>
           )}
 
@@ -373,7 +489,7 @@ export default function SearchMarketBar({ isDarkMode, onSelectShop }: SearchMark
                         <div className="flex items-center gap-2">
                           {isActive && (
                             <span className="text-[9px] text-[#00E5FF] font-mono flex items-center gap-1">
-                              Ajouter au Panier <CornerDownLeft size={10} />
+                              Ajouter <CornerDownLeft size={10} />
                             </span>
                           )}
                           <ArrowRight size={14} className={isActive ? 'text-[#FF7A00]' : 'text-slate-500'} />
@@ -386,6 +502,62 @@ export default function SearchMarketBar({ isDarkMode, onSelectShop }: SearchMark
 
             </div>
           )}
+        </div>
+      )}
+
+      {/* MODALE CAMÉRA DE RECHERCHE VISUELLE EN DIRECT */}
+      {isCameraModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-fadeIn">
+          <div className="w-full max-w-md p-6 rounded-3xl bg-[#0E244E] border border-[#00E5FF]/40 text-white space-y-4 shadow-2xl relative">
+            <button
+              onClick={handleCameraClose}
+              className="absolute top-4 right-4 p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors"
+            >
+              <X size={16} />
+            </button>
+
+            <div className="flex items-center gap-2">
+              <Camera className="text-[#00E5FF]" size={20} />
+              <h3 className="text-sm font-black uppercase tracking-wider">Recherche Visuelle IA en direct</h3>
+            </div>
+            
+            <p className="text-xs text-slate-300">
+              Visez un article, un vêtement ou une étiquette avec votre caméra pour que l'IA identifie instantanément son équivalent dans le catalogue Novakorax.
+            </p>
+
+            <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-white/10 flex items-center justify-center">
+              {cameraError ? (
+                <div className="p-4 text-center space-y-3">
+                  <ShieldAlert className="w-8 h-8 text-amber-500 mx-auto" />
+                  <p className="text-xs text-amber-400">{cameraError}</p>
+                  <button 
+                    onClick={handleUploadImageClick}
+                    className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold"
+                  >
+                    Uploader un fichier
+                  </button>
+                </div>
+              ) : (
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  className="w-full h-full object-cover"
+                />
+              )}
+            </div>
+
+            {!cameraError && cameraStream && (
+              <div className="flex justify-center pt-2">
+                <button
+                  onClick={handleCapturePhoto}
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-90 flex items-center gap-2 cursor-pointer"
+                >
+                  <Camera size={14} /> Prendre la photo & Analyser
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

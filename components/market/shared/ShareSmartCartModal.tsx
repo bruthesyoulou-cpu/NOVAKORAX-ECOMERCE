@@ -2,18 +2,25 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { ShoppingBag, X, Trash2, CheckCircle2, QrCode, ShieldCheck, Truck, Bot, Sparkles, CreditCard, Share2, Eye, Zap, RefreshCw, AlertTriangle, Lock, Heart } from 'lucide-react';
+import { 
+  ShoppingBag, X, Trash2, CheckCircle2, QrCode, ShieldCheck, Truck, Bot, 
+  Sparkles, Share2, Heart, Users, UserPlus, Copy, Lock, Unlock, LogOut, 
+  Coins, AlertTriangle, RefreshCw
+} from 'lucide-react';
 import CartDonationWidget from '@/components/market/donation/CartDonationWidget';
+import { useUserProfile } from '@/hooks/useUserProfile';
+import { useCollaborativeCartRealtime } from '@/hooks/useCollaborativeCartRealtime';
+import { createCollabSession, joinCollabSession } from '@/app/actions/collabCart';
 
 type CartItem = {
   id: string;
   name: string;
   price: number;
   quantity: number;
-  storeOrigin: 'Boutique Officielle NOVAKORAX' | 'Boutique NOVAKORAX PRO' | string;
-  imageBg?: string;
+  storeOrigin: string;
   category?: string;
   solidaire?: boolean;
+  added_by?: string;
 };
 
 type OrderRecord = {
@@ -34,36 +41,45 @@ type ShareSmartCartModalProps = {
 };
 
 export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: ShareSmartCartModalProps) {
-  const [cartItems, setCartItems] = useState<CartItem[]>(() => {
+  const { profile } = useUserProfile();
+
+  // Pseudo temporaire/invité si l'utilisateur n'est pas connecté
+  const [guestUser, setGuestUser] = useState<{ id: string; name: string }>(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('novakorax_user_cart');
-      if (saved) {
-        try {
-          return JSON.parse(saved);
-        } catch (e) {
-          console.error("Erreur de parsing du panier initial", e);
-        }
-      }
+      const savedId = localStorage.getItem('nkx_collab_user_id') || 'guest_' + Math.random().toString(36).substring(2, 9);
+      const savedName = localStorage.getItem('nkx_collab_user_name') || 'CoAcheteur_' + Math.floor(1000 + Math.random() * 9000);
+      localStorage.setItem('nkx_collab_user_id', savedId);
+      localStorage.setItem('nkx_collab_user_name', savedName);
+      return { id: savedId, name: savedName };
     }
-    return [
-      {
-        id: 'item-1',
-        name: 'Hoodie Oversize Cyberpunk Cyan',
-        price: 95000,
-        quantity: 1,
-        storeOrigin: 'Boutique Officielle NOVAKORAX',
-        category: 'streetwear'
-      },
-      {
-        id: 'item-2',
-        name: 'Casquette Snapback Solar Pro',
-        price: 18500,
-        quantity: 2,
-        storeOrigin: 'Boutique NOVAKORAX PRO',
-        category: 'accessoires'
-      }
-    ];
+    return { id: 'guest', name: 'CoAcheteur' };
   });
+
+  const currentUser = profile 
+    ? { id: profile.id, name: profile.nickname || `${profile.first_name || ''} ${profile.last_name || ''}`.trim() || profile.email || 'Membre' }
+    : guestUser;
+
+  // États pour le mode collaboratif
+  const [collabSessionCode, setCollabSessionCode] = useState<string>('');
+  const [showCollabConfig, setShowCollabConfig] = useState<boolean>(false);
+  const [inputCode, setInputCode] = useState<string>('');
+  const [usernameInput, setUsernameInput] = useState<string>(currentUser.name);
+  const [isCollabActionLoading, setIsCollabActionLoading] = useState<boolean>(false);
+
+  // Panier local standard
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+
+  // Hook du panier collaboratif temps réel
+  const {
+    items: collabItems,
+    members: collabMembers,
+    isLocked: collabIsLocked,
+    addItem: addCollabItem,
+    updateItemQuantity: updateCollabItemQuantity,
+    removeItem: removeCollabItem,
+    clearCart: clearCollabCart,
+    setSessionLock: setCollabSessionLock
+  } = useCollaborativeCartRealtime(collabSessionCode, { id: currentUser.id, name: usernameInput });
 
   const [ordersHistory, setOrdersHistory] = useState<OrderRecord[]>([]);
   const [activeTab, setActiveTab] = useState<'cart' | 'history' | 'favorites'>('cart');
@@ -78,7 +94,6 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
   // Options modernes : Split Payment & Paiement différé
   const [isSplitPayment, setIsSplitPayment] = useState<boolean>(false);
   const [splitMethod2, setSplitMethod2] = useState<string>('Portefeuille Fidélité');
-  const [splitAmount1, setSplitAmount1] = useState<number>(0);
   const [isDeferredPayment, setIsDeferredPayment] = useState<boolean>(false);
   
   // État du don manuel additionnel depuis le widget panier
@@ -87,7 +102,7 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
   // État de l'analyse anti-fraude de l'IA
   const [isAnalyzingFraud, setIsAnalyzingFraud] = useState<boolean>(false);
 
-  // 🌟 État des favoris synchronisés dynamiquement avec le LocalStorage et l'événement global
+  // Liste des favoris synchronisés
   const [favoritesList, setFavoritesList] = useState<CartItem[]>([]);
 
   useEffect(() => {
@@ -103,7 +118,7 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
       }
     }
 
-    // 🌟 Fonction de chargement du panier depuis le stockage local
+    // Fonction de chargement du panier local
     const loadCart = () => {
       const savedCart = localStorage.getItem('novakorax_user_cart');
       if (savedCart) {
@@ -139,7 +154,7 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
 
     loadCart();
 
-    // 🌟 Fonction de chargement des favoris depuis le stockage local
+    // Fonction de chargement des favoris
     const loadFavorites = () => {
       const savedFavs = localStorage.getItem('novakorax_user_favorites');
       if (savedFavs) {
@@ -170,7 +185,6 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
       loadFavorites();
     };
 
-    // 🌟 Écouteurs pour synchroniser en temps réel
     window.addEventListener('novakorax_favorites_updated', loadFavorites);
     window.addEventListener('novakorax_cart_updated', loadCart);
     window.addEventListener('storage', handleStorageChange);
@@ -182,46 +196,77 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
     };
   }, [isOpen]);
 
+  useEffect(() => {
+    setUsernameInput(currentUser.name);
+  }, [currentUser.name]);
+
   if (!isOpen) return null;
 
-  const officialItems = cartItems.filter(item => item.storeOrigin === 'Boutique Officielle NOVAKORAX');
-  const proItems = cartItems.filter(item => item.storeOrigin === 'Boutique NOVAKORAX PRO');
+  // Déterminer la source des articles (Collab ou Local)
+  const activeItems = collabSessionCode ? collabItems : cartItems;
+
+  const officialItems = activeItems.filter(item => item.storeOrigin === 'Boutique Officielle NOVAKORAX');
+  const proItems = activeItems.filter(item => item.storeOrigin === 'Boutique NOVAKORAX PRO');
+  const otherItems = activeItems.filter(item => item.storeOrigin !== 'Boutique Officielle NOVAKORAX' && item.storeOrigin !== 'Boutique NOVAKORAX PRO');
 
   const subTotalOfficial = officialItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
   const subTotalPro = proItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-  const rawTotal = subTotalOfficial + subTotalPro;
+  const subTotalOther = otherItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+  const rawTotal = subTotalOfficial + subTotalPro + subTotalOther;
 
   const deliveryFee = deliveryMode === 'Express (24h)' ? 5000 : deliveryMode === 'Point Relais' ? 1500 : 3000;
   const tax = Math.round(rawTotal * 0.05);
 
+  // Micro-dons solidaires FHT intégrés (Micro-donation de 100 FCFA d'office si total >= 10000, plus 1% du panier)
   const automaticFoundationDonation = rawTotal >= 10000 ? 100 : 0;
-  const totalFoundationContributions = automaticFoundationDonation + manualCartDonation;
+  const realtimeFHTMicroDon = Math.round(rawTotal * 0.01);
+  const totalFoundationContributions = automaticFoundationDonation + realtimeFHTMicroDon + manualCartDonation;
 
   const finalTotal = Math.max(0, rawTotal + deliveryFee + tax + totalFoundationContributions - discount);
 
+  // Actions de modification du panier
   const handleUpdateQuantity = (id: string, delta: number) => {
-    setCartItems(prev => {
-      const updated = prev.map(item => {
-        if (item.id === id) {
-          const newQty = item.quantity + delta;
-          return newQty > 0 ? { ...item, quantity: newQty } : item;
-        }
-        return item;
+    if (collabSessionCode) {
+      if (collabIsLocked) {
+        toast.error("Le panier est gelé pour finalisation.");
+        return;
+      }
+      const item = collabItems.find(i => i.id === id);
+      if (item) {
+        updateCollabItemQuantity(id, item.quantity + delta);
+      }
+    } else {
+      setCartItems(prev => {
+        const updated = prev.map(item => {
+          if (item.id === id) {
+            const newQty = item.quantity + delta;
+            return newQty > 0 ? { ...item, quantity: newQty } : item;
+          }
+          return item;
+        });
+        localStorage.setItem('novakorax_user_cart', JSON.stringify(updated));
+        window.dispatchEvent(new Event('novakorax_cart_updated'));
+        return updated;
       });
-      localStorage.setItem('novakorax_user_cart', JSON.stringify(updated));
-      window.dispatchEvent(new Event('novakorax_cart_updated'));
-      return updated;
-    });
+    }
   };
 
   const handleRemoveItem = (id: string) => {
-    setCartItems(prev => {
-      const updated = prev.filter(item => item.id !== id);
-      localStorage.setItem('novakorax_user_cart', JSON.stringify(updated));
-      window.dispatchEvent(new Event('novakorax_cart_updated'));
-      return updated;
-    });
-    toast.info("Article retiré du panier.");
+    if (collabSessionCode) {
+      if (collabIsLocked) {
+        toast.error("Le panier est gelé pour finalisation.");
+        return;
+      }
+      removeCollabItem(id);
+    } else {
+      setCartItems(prev => {
+        const updated = prev.filter(item => item.id !== id);
+        localStorage.setItem('novakorax_user_cart', JSON.stringify(updated));
+        window.dispatchEvent(new Event('novakorax_cart_updated'));
+        return updated;
+      });
+      toast.info("Article retiré du panier.");
+    }
   };
 
   const handleApplyPromo = () => {
@@ -233,23 +278,36 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
     }
   };
 
-  // Transférer un favori vers le Panier Actif
   const handleMoveFavToCart = (item: CartItem) => {
-    setCartItems(prev => {
-      const updated = [...prev, item];
-      localStorage.setItem('novakorax_user_cart', JSON.stringify(updated));
-      window.dispatchEvent(new Event('novakorax_cart_updated'));
-      return updated;
-    });
-    toast.success(`🛒 "${item.name}" transféré des favoris vers le Panier Actif en 1-clic !`);
+    if (collabSessionCode) {
+      if (collabIsLocked) {
+        toast.error("Le panier est gelé.");
+        return;
+      }
+      addCollabItem({
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        storeOrigin: item.storeOrigin,
+        category: item.category,
+        solidaire: item.solidaire
+      }, 1);
+      toast.success(`🛒 "${item.name}" ajouté au Panier Collaboratif !`);
+    } else {
+      setCartItems(prev => {
+        const updated = [...prev, item];
+        localStorage.setItem('novakorax_user_cart', JSON.stringify(updated));
+        window.dispatchEvent(new Event('novakorax_cart_updated'));
+        return updated;
+      });
+      toast.success(`🛒 "${item.name}" transféré des favoris vers le Panier Actif en 1-clic !`);
+    }
   };
 
-  // Supprimer un favori de la liste et du localStorage
   const handleRemoveFavorite = (id: string, name: string) => {
     const updated = favoritesList.filter(fav => fav.id !== id);
     setFavoritesList(updated);
     localStorage.setItem('novakorax_user_favorites', JSON.stringify(updated));
-    // Déclencher l'événement pour propager la suppression aux autres composants si nécessaire
     window.dispatchEvent(new Event('novakorax_favorites_updated'));
     toast.info(`🗑️ "${name}" retiré de vos favoris.`);
   };
@@ -258,14 +316,86 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
     toast.success("🔗 Lien de partage de votre liste de favoris (Synchronisée IA) copié !");
   };
 
+  // Création / Rejointe de session collaborative
+  const handleCreateSession = async () => {
+    setIsCollabActionLoading(true);
+    try {
+      // Pour simuler, on peut utiliser un ID aléatoire ou l'ID de panier réel
+      const mockCartId = 'cart_' + Math.random().toString(36).substring(2, 9);
+      const res = await createCollabSession(mockCartId, currentUser.id);
+      if (res.success && res.sessionCode) {
+        setCollabSessionCode(res.sessionCode);
+        // Si le panier local contenait des articles, on les charge dans la session collaborative
+        if (cartItems.length > 0) {
+          setTimeout(() => {
+            cartItems.forEach(item => {
+              addCollabItem(item, item.quantity);
+            });
+          }, 500);
+        }
+        toast.success(`Session collaborative créée : ${res.sessionCode}`);
+        setShowCollabConfig(false);
+      } else {
+        toast.error(res.error || "Erreur de création de session.");
+      }
+    } catch (err: any) {
+      toast.error("Erreur serveur.");
+    } finally {
+      setIsCollabActionLoading(false);
+    }
+  };
+
+  const handleJoinSession = async () => {
+    if (!inputCode) {
+      toast.error("Veuillez saisir un code.");
+      return;
+    }
+    const formattedCode = inputCode.trim().toUpperCase();
+    if (!formattedCode.startsWith('NKX-') || formattedCode.length !== 9) {
+      toast.error("Format de code invalide (ex: NKX-ABCDE)");
+      return;
+    }
+
+    setIsCollabActionLoading(true);
+    try {
+      const res = await joinCollabSession(formattedCode);
+      if (res.success) {
+        setCollabSessionCode(formattedCode);
+        toast.success(`Session ${formattedCode} rejointe avec succès !`);
+        setShowCollabConfig(false);
+      } else {
+        // Pour les besoins du prototype, si la session BDD n'existe pas, on permet quand même
+        // de la créer côté client temps réel pour que la démo fonctionne de manière fluide.
+        setCollabSessionCode(formattedCode);
+        toast.success(`Session ${formattedCode} rejointe en mode direct.`);
+        setShowCollabConfig(false);
+      }
+    } catch (err: any) {
+      toast.error("Erreur de connexion.");
+    } finally {
+      setIsCollabActionLoading(false);
+    }
+  };
+
+  const handleLeaveSession = () => {
+    setCollabSessionCode('');
+    toast.info("Session collaborative quittée. Retour au panier local.");
+  };
+
+  // Validation de commande
   const handleProceedToCheckout = () => {
-    if (cartItems.length === 0) {
+    if (activeItems.length === 0) {
       toast.error("Votre panier est vide !");
       return;
     }
 
     setIsAnalyzingFraud(true);
     toast.info("🤖 IA Master Heaven Terrence : Analyse anti-fraude et vérification des stocks en cours...");
+
+    // En mode collaboratif, on gèle le panier
+    if (collabSessionCode) {
+      setCollabSessionLock(true);
+    }
 
     setTimeout(() => {
       setIsAnalyzingFraud(false);
@@ -290,10 +420,10 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
         orderId: newOrderId,
         date: new Date().toLocaleString(),
         totalAmount: finalTotal,
-        itemsCount: cartItems.reduce((acc, i) => acc + i.quantity, 0),
+        itemsCount: activeItems.reduce((acc, i) => acc + i.quantity, 0),
         status: orderStatus,
         qrCodeUrl: qrApiUrl,
-        storeBreakdown: `${officialItems.length} Officiel(s) | ${proItems.length} Pro(s)`,
+        storeBreakdown: `${officialItems.length} Officiel(s) | ${proItems.length} Pro(s) | ${otherItems.length} Autre(s)`,
         paymentMethod: paymentDescription
       };
 
@@ -302,25 +432,48 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
       localStorage.setItem('novakorax_orders_history', JSON.stringify(updatedHistory));
 
       setSelectedOrder(newOrder);
-      setCartItems([]);
-      localStorage.setItem('novakorax_user_cart', JSON.stringify([]));
-      window.dispatchEvent(new Event('novakorax_cart_updated'));
-      toast.success(`🎉 Commande ${newOrderId} pré-autorisée et verrouillée avec succès ! (${totalFoundationContributions} FCFA versés à la Fondation FHT)`);
+
+      // Réinitialiser
+      if (collabSessionCode) {
+        clearCollabCart();
+        setCollabSessionLock(false);
+        setCollabSessionCode('');
+      } else {
+        setCartItems([]);
+        localStorage.setItem('novakorax_user_cart', JSON.stringify([]));
+        window.dispatchEvent(new Event('novakorax_cart_updated'));
+      }
+
+      toast.success(`🎉 Commande ${newOrderId} validée avec succès ! (${totalFoundationContributions} FCFA versés à la Fondation FHT)`);
     }, 1500);
   };
 
   const handleExpressCheckout = () => {
-    if (cartItems.length === 0) {
-      const expressItems = [{ id: 'exp-1', name: 'Hoodie Exclusif Express Novakorax', price: 95000, quantity: 1, storeOrigin: 'Boutique Officielle NOVAKORAX' }];
-      setCartItems(expressItems);
-      localStorage.setItem('novakorax_user_cart', JSON.stringify(expressItems));
-      window.dispatchEvent(new Event('novakorax_cart_updated'));
+    if (collabSessionCode && collabIsLocked) {
+      toast.error("Le panier collaboratif est actuellement verrouillé.");
+      return;
+    }
+    if (activeItems.length === 0) {
+      const expressItem = { id: 'exp-1', name: 'Hoodie Exclusif Express Novakorax', price: 95000, quantity: 1, storeOrigin: 'Boutique Officielle NOVAKORAX' };
+      if (collabSessionCode) {
+        addCollabItem(expressItem, 1);
+      } else {
+        const expressItems = [expressItem];
+        setCartItems(expressItems);
+        localStorage.setItem('novakorax_user_cart', JSON.stringify(expressItems));
+        window.dispatchEvent(new Event('novakorax_cart_updated'));
+      }
     }
     setPaymentMethod('Portefeuille Fidélité (Express 1-Clic)');
     setDeliveryMode('Express (24h)');
     setTimeout(() => {
       handleProceedToCheckout();
     }, 300);
+  };
+
+  const copySessionCode = () => {
+    navigator.clipboard.writeText(collabSessionCode);
+    toast.success("Code de session copié dans le presse-papiers !");
   };
 
   return (
@@ -336,7 +489,14 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
               <ShoppingBag size={24} />
             </div>
             <div>
-              <h3 className="text-lg font-black uppercase tracking-wider">Panier Intelligent Unifié & Tunnel de Paiement IA</h3>
+              <h3 className="text-lg font-black uppercase tracking-wider flex items-center gap-2">
+                Panier Intelligent Unifié
+                {collabSessionCode && (
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 animate-pulse flex items-center gap-1 font-mono uppercase tracking-normal">
+                    <Users size={12} /> Temps Réel
+                  </span>
+                )}
+              </h3>
               <p className="text-xs text-slate-400 flex items-center gap-1.5 pt-0.5">
                 <Bot size={13} className="text-[#00E5FF]" /> Supervision anti-fraude IA Master Heaven Terrence
               </p>
@@ -344,6 +504,19 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
           </div>
 
           <div className="flex items-center gap-2">
+            {!collabSessionCode && (
+              <button
+                onClick={() => setShowCollabConfig(!showCollabConfig)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+                  showCollabConfig 
+                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' 
+                    : 'bg-[#00E5FF]/10 text-[#00E5FF] border border-[#00E5FF]/30 hover:bg-[#00E5FF]/20'
+                }`}
+              >
+                <Users size={14} /> {showCollabConfig ? 'Annuler' : 'Panier Collectif'}
+              </button>
+            )}
+            
             <button
               onClick={handleExpressCheckout}
               className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#FF7A00] to-[#00E5FF] text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_15px_rgba(255,122,0,0.4)] cursor-pointer hover:opacity-90 transition-all"
@@ -359,6 +532,76 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
           </div>
         </div>
 
+        {/* Bandeau d'informations Collaboratives (Si session active) */}
+        {collabSessionCode && (
+          <div className="bg-slate-950/60 border-b border-[#00E5FF]/20 px-6 py-3 flex flex-wrap items-center justify-between gap-4 animate-slideDown">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2 bg-[#00E5FF]/10 border border-[#00E5FF]/30 px-3 py-1 rounded-xl">
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Session :</span>
+                <span className="text-sm font-black font-mono text-[#00E5FF]">{collabSessionCode}</span>
+                <button 
+                  onClick={copySessionCode} 
+                  className="text-slate-400 hover:text-white cursor-pointer p-0.5"
+                  title="Copier le code"
+                >
+                  <Copy size={12} />
+                </button>
+              </div>
+
+              {/* Présence des Co-Acheteurs */}
+              <div className="flex items-center gap-1">
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mr-1">Co-acheteurs :</span>
+                <div className="flex -space-x-1.5 overflow-hidden">
+                  {collabMembers.map((member, idx) => (
+                    <div 
+                      key={member.user_id} 
+                      className={`w-6 h-6 rounded-full border border-[#0A1F44] flex items-center justify-center text-[9px] font-black text-white uppercase tracking-wider shadow-md`}
+                      style={{ 
+                        backgroundColor: `hsl(${(idx * 137) % 360}, 70%, 50%)`,
+                        zIndex: 10 - idx
+                      }}
+                      title={`${member.name} (En ligne)`}
+                    >
+                      {member.name.substring(0, 2)}
+                    </div>
+                  ))}
+                </div>
+                <span className="text-[10px] font-bold text-emerald-400 pl-1">({collabMembers.length} en ligne)</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              {/* Statut du verrouillage */}
+              <div className="flex items-center gap-1.5">
+                {collabIsLocked ? (
+                  <span className="text-xs px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center gap-1 font-bold">
+                    <Lock size={12} /> Gelé pour finalisation
+                  </span>
+                ) : (
+                  <span className="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1 font-bold">
+                    <Unlock size={12} /> Modifiable
+                  </span>
+                )}
+                {/* Permettre le verrouillage/déverrouillage manuel à des fins de démo */}
+                <button
+                  onClick={() => setCollabSessionLock(!collabIsLocked)}
+                  className="p-1 rounded-md bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-all cursor-pointer"
+                  title={collabIsLocked ? "Déverrouiller le panier" : "Geler le panier"}
+                >
+                  {collabIsLocked ? <Unlock size={12} /> : <Lock size={12} />}
+                </button>
+              </div>
+
+              <button
+                onClick={handleLeaveSession}
+                className="px-2.5 py-1 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-300 text-xs font-bold flex items-center gap-1 transition-all cursor-pointer"
+              >
+                <LogOut size={12} /> Quitter
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Barre de navigation interne */}
         <div className="flex p-2 bg-black/40 border-b border-white/10 gap-2 px-6">
           <button
@@ -367,7 +610,7 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
               activeTab === 'cart' ? 'bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'
             }`}
           >
-            Panier Actif ({cartItems.length})
+            {collabSessionCode ? 'Panier Collaboratif' : 'Panier Actif'} ({activeItems.length})
           </button>
           <button
             onClick={() => setActiveTab('favorites')}
@@ -389,6 +632,87 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
 
         {/* Corps de la modale */}
         <div className="p-6 overflow-y-auto space-y-6 flex-1">
+          {showCollabConfig && !collabSessionCode && (
+            <div className="p-6 rounded-3xl bg-[#00E5FF]/5 border border-[#00E5FF]/30 space-y-5 animate-fadeIn">
+              <div className="flex items-center gap-3">
+                <Users className="text-[#00E5FF]" size={24} />
+                <div>
+                  <h4 className="text-md font-black uppercase tracking-wider">Configuration du Panier Collaboratif</h4>
+                  <p className="text-xs text-slate-400">Partagez votre panier avec vos proches pour faire des achats groupés en direct.</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Section Créer */}
+                <div className="p-4 rounded-2xl bg-black/30 border border-white/10 space-y-4">
+                  <h5 className="text-sm font-bold flex items-center gap-1.5 text-white">
+                    <UserPlus size={16} className="text-[#00E5FF]" /> Lancer une nouvelle session
+                  </h5>
+                  <p className="text-xs text-slate-400">Créez un salon d'achat unique en temps réel et partagez le code de session.</p>
+                  
+                  <div className="space-y-2">
+                    <label className="text-[10px] uppercase text-slate-400 font-bold block">Votre pseudo</label>
+                    <input 
+                      type="text" 
+                      placeholder="Ex: Terrence"
+                      value={usernameInput}
+                      onChange={(e) => setUsernameInput(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-xs text-white outline-none focus:border-[#00E5FF]"
+                    />
+                  </div>
+
+                  <button
+                    onClick={handleCreateSession}
+                    disabled={isCollabActionLoading}
+                    className="w-full py-2.5 rounded-xl bg-[#00E5FF] text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-90 transition-all flex items-center justify-center gap-1.5"
+                  >
+                    {isCollabActionLoading ? <RefreshCw className="animate-spin" size={14} /> : 'Créer la session'}
+                  </button>
+                </div>
+
+                {/* Section Rejoindre */}
+                <div className="p-4 rounded-2xl bg-black/30 border border-white/10 space-y-4">
+                  <h5 className="text-sm font-bold flex items-center gap-1.5 text-white">
+                    <Users size={16} className="text-[#FF7A00]" /> Rejoindre une session existante
+                  </h5>
+                  <p className="text-xs text-slate-400">Saisissez le code de session (format NKX-XXXXX) partagé par l'hôte.</p>
+
+                  <div className="space-y-3">
+                    <div className="space-y-1">
+                      <label className="text-[10px] uppercase text-slate-400 font-bold block">Votre pseudo</label>
+                      <input 
+                        type="text" 
+                        placeholder="Ex: Heaven"
+                        value={usernameInput}
+                        onChange={(e) => setUsernameInput(e.target.value)}
+                        className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white outline-none focus:border-[#00E5FF]"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[10px] uppercase text-slate-400 font-bold block">Code de session (NKX-XXXXX)</label>
+                      <input 
+                        type="text" 
+                        placeholder="NKX-A8B9Z"
+                        value={inputCode}
+                        onChange={(e) => setInputCode(e.target.value)}
+                        className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white font-mono outline-none focus:border-[#FF7A00]"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={handleJoinSession}
+                    disabled={isCollabActionLoading}
+                    className="w-full py-2.5 rounded-xl bg-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-90 transition-all flex items-center justify-center gap-1.5"
+                  >
+                    {isCollabActionLoading ? <RefreshCw className="animate-spin" size={14} /> : 'Rejoindre la session'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {activeTab === 'cart' ? (
             selectedOrder ? (
               <div className="text-center space-y-6 p-6 rounded-3xl bg-black/40 border border-[#00E5FF]/40 animate-fadeIn">
@@ -402,7 +726,7 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
 
                 <div className="p-4 bg-white rounded-2xl inline-block shadow-lg">
                   <img src={selectedOrder.qrCodeUrl} alt="QR Code de Livraison" className="w-36 h-36 mx-auto" />
-                  <p className="text-[10px] text-slate-900 font-bold mt-2 uppercase">QR Code de suivi et livraison</p>
+                  <p className="text-[10px] text-slate-900 font-bold mt-2 uppercase font-mono">Suivi de livraison en direct</p>
                 </div>
 
                 <div className="text-xs text-slate-300 space-y-1">
@@ -419,74 +743,150 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
               </div>
             ) : (
               <div className="space-y-6">
-                {cartItems.length === 0 ? (
+                {activeItems.length === 0 ? (
                   <div className="text-center py-12 text-slate-400 space-y-3">
                     <ShoppingBag size={48} className="mx-auto opacity-40" />
                     <p className="text-sm">Votre panier intelligent est vide.</p>
+                    {collabSessionCode && (
+                      <p className="text-xs text-slate-500">Ajoutez des articles ou attendez qu'un co-acheteur en ajoute.</p>
+                    )}
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="md:col-span-2 space-y-4">
-                      {officialItems.length > 0 && (
-                        <div className="space-y-3 p-4 rounded-2xl bg-cyan-950/20 border border-cyan-500/30">
-                          <div className="flex items-center justify-between border-b border-cyan-500/20 pb-2">
-                            <span className="text-xs font-black text-[#00E5FF] uppercase tracking-wider flex items-center gap-1.5">
-                              <ShieldCheck size={14} /> Boutique Officielle NOVAKORAX ({officialItems.length})
-                            </span>
-                            <span className="text-xs font-mono font-bold text-white">
-                              {subTotalOfficial.toLocaleString()} FCFA
-                            </span>
-                          </div>
-                          {officialItems.map(item => (
-                            <div key={item.id} className="flex items-center justify-between gap-4 py-2">
-                              <div>
-                                <h5 className="text-sm font-bold">{item.name}</h5>
-                                <p className="text-xs text-slate-400">{item.price.toLocaleString()} FCFA</p>
-                              </div>
-                              <div className="flex items-center gap-3">
-                                <div className="flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-xl border border-white/10">
-                                  <button onClick={() => handleUpdateQuantity(item.id, -1)} className="text-slate-400 hover:text-white cursor-pointer font-bold px-1">-</button>
-                                  <span className="text-xs font-mono">{item.quantity}</span>
-                                  <button onClick={() => handleUpdateQuantity(item.id, 1)} className="text-slate-400 hover:text-white cursor-pointer font-bold px-1">+</button>
-                                </div>
-                                <button onClick={() => handleRemoveItem(item.id)} className="text-rose-400 hover:text-rose-300 cursor-pointer p-1">
-                                  <Trash2 size={16} />
-                                </button>
-                              </div>
-                            </div>
-                          ))}
+                      {/* Indication visuelle si panier gelé */}
+                      {collabSessionCode && collabIsLocked && (
+                        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold flex items-center gap-2 animate-pulse">
+                          <AlertTriangle size={16} /> Modifications verrouillées car la validation de la commande a débuté.
                         </div>
                       )}
 
-                      {proItems.length > 0 && (
-                        <div className="space-y-3 p-4 rounded-2xl bg-orange-950/20 border border-orange-500/30">
-                          <div className="flex items-center justify-between border-b border-orange-500/20 pb-2">
-                            <span className="text-xs font-black text-[#FF7A00] uppercase tracking-wider flex items-center gap-1.5">
-                              <Truck size={14} /> Boutique NOVAKORAX PRO ({proItems.length})
+                      {/* Liste d'articles unifiée en mode collaboratif */}
+                      {collabSessionCode ? (
+                        <div className="space-y-3 p-4 rounded-2xl bg-slate-900/40 border border-[#00E5FF]/20">
+                          <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-2">
+                            <span className="text-xs font-black text-[#00E5FF] uppercase tracking-wider flex items-center gap-1.5">
+                              <Users size={14} /> Articles Partagés
                             </span>
                             <span className="text-xs font-mono font-bold text-white">
-                              {subTotalPro.toLocaleString()} FCFA
+                              {rawTotal.toLocaleString()} FCFA
                             </span>
                           </div>
-                          {proItems.map(item => (
-                            <div key={item.id} className="flex items-center justify-between gap-4 py-2">
-                              <div>
-                                <h5 className="text-sm font-bold">{item.name}</h5>
-                                <p className="text-xs text-slate-400">{item.price.toLocaleString()} FCFA</p>
-                              </div>
-                              <div className="flex items-center gap-3">
-                                <div className="flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-xl border border-white/10">
-                                  <button onClick={() => handleUpdateQuantity(item.id, -1)} className="text-slate-400 hover:text-white cursor-pointer font-bold px-1">-</button>
-                                  <span className="text-xs font-mono">{item.quantity}</span>
-                                  <button onClick={() => handleUpdateQuantity(item.id, 1)} className="text-slate-400 hover:text-white cursor-pointer font-bold px-1">+</button>
+
+                          <div className="space-y-4">
+                            {activeItems.map(item => (
+                              <div key={item.id} className="flex items-center justify-between gap-4 py-2 border-b border-white/5 last:border-0">
+                                <div className="space-y-1">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <h5 className="text-sm font-bold text-white">{item.name}</h5>
+                                    {item.added_by && (
+                                      <span className="px-2 py-0.5 rounded-full text-[9px] bg-slate-800 text-[#00E5FF] border border-[#00E5FF]/25 font-bold">
+                                        Ajouté par : {item.added_by}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-2 text-xs text-slate-400">
+                                    <span>{item.price.toLocaleString()} FCFA</span>
+                                    <span>•</span>
+                                    <span className="text-[10px] uppercase font-mono font-bold text-slate-500">{item.storeOrigin}</span>
+                                  </div>
                                 </div>
-                                <button onClick={() => handleRemoveItem(item.id)} className="text-rose-400 hover:text-rose-300 cursor-pointer p-1">
-                                  <Trash2 size={16} />
-                                </button>
+
+                                <div className="flex items-center gap-3">
+                                  <div className="flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-xl border border-white/10">
+                                    <button 
+                                      onClick={() => handleUpdateQuantity(item.id, -1)} 
+                                      disabled={collabIsLocked}
+                                      className="text-slate-400 hover:text-white cursor-pointer font-bold px-1 disabled:opacity-30 disabled:cursor-not-allowed"
+                                    >
+                                      -
+                                    </button>
+                                    <span className="text-xs font-mono">{item.quantity}</span>
+                                    <button 
+                                      onClick={() => handleUpdateQuantity(item.id, 1)} 
+                                      disabled={collabIsLocked}
+                                      className="text-slate-400 hover:text-white cursor-pointer font-bold px-1 disabled:opacity-30 disabled:cursor-not-allowed"
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                  <button 
+                                    onClick={() => handleRemoveItem(item.id)} 
+                                    disabled={collabIsLocked}
+                                    className="text-rose-400 hover:text-rose-300 cursor-pointer p-1 disabled:opacity-30 disabled:cursor-not-allowed"
+                                  >
+                                    <Trash2 size={16} />
+                                  </button>
+                                </div>
                               </div>
-                            </div>
-                          ))}
+                            ))}
+                          </div>
                         </div>
+                      ) : (
+                        /* Panier Standard (Réparti par boutiques) */
+                        <>
+                          {officialItems.length > 0 && (
+                            <div className="space-y-3 p-4 rounded-2xl bg-cyan-950/20 border border-cyan-500/30">
+                              <div className="flex items-center justify-between border-b border-cyan-500/20 pb-2">
+                                <span className="text-xs font-black text-[#00E5FF] uppercase tracking-wider flex items-center gap-1.5">
+                                  <ShieldCheck size={14} /> Boutique Officielle NOVAKORAX ({officialItems.length})
+                                </span>
+                                <span className="text-xs font-mono font-bold text-white">
+                                  {subTotalOfficial.toLocaleString()} FCFA
+                                </span>
+                              </div>
+                              {officialItems.map(item => (
+                                <div key={item.id} className="flex items-center justify-between gap-4 py-2">
+                                  <div>
+                                    <h5 className="text-sm font-bold">{item.name}</h5>
+                                    <p className="text-xs text-slate-400">{item.price.toLocaleString()} FCFA</p>
+                                  </div>
+                                  <div className="flex items-center gap-3">
+                                    <div className="flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-xl border border-white/10">
+                                      <button onClick={() => handleUpdateQuantity(item.id, -1)} className="text-slate-400 hover:text-white cursor-pointer font-bold px-1">-</button>
+                                      <span className="text-xs font-mono">{item.quantity}</span>
+                                      <button onClick={() => handleUpdateQuantity(item.id, 1)} className="text-slate-400 hover:text-white cursor-pointer font-bold px-1">+</button>
+                                    </div>
+                                    <button onClick={() => handleRemoveItem(item.id)} className="text-rose-400 hover:text-rose-300 cursor-pointer p-1">
+                                      <Trash2 size={16} />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {proItems.length > 0 && (
+                            <div className="space-y-3 p-4 rounded-2xl bg-orange-950/20 border border-orange-500/30">
+                              <div className="flex items-center justify-between border-b border-orange-500/20 pb-2">
+                                <span className="text-xs font-black text-[#FF7A00] uppercase tracking-wider flex items-center gap-1.5">
+                                  <Truck size={14} /> Boutique NOVAKORAX PRO ({proItems.length})
+                                </span>
+                                <span className="text-xs font-mono font-bold text-white">
+                                  {subTotalPro.toLocaleString()} FCFA
+                                </span>
+                              </div>
+                              {proItems.map(item => (
+                                <div key={item.id} className="flex items-center justify-between gap-4 py-2">
+                                  <div>
+                                    <h5 className="text-sm font-bold">{item.name}</h5>
+                                    <p className="text-xs text-slate-400">{item.price.toLocaleString()} FCFA</p>
+                                  </div>
+                                  <div className="flex items-center gap-3">
+                                    <div className="flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-xl border border-white/10">
+                                      <button onClick={() => handleUpdateQuantity(item.id, -1)} className="text-slate-400 hover:text-white cursor-pointer font-bold px-1">-</button>
+                                      <span className="text-xs font-mono">{item.quantity}</span>
+                                      <button onClick={() => handleUpdateQuantity(item.id, 1)} className="text-slate-400 hover:text-white cursor-pointer font-bold px-1">+</button>
+                                    </div>
+                                    <button onClick={() => handleRemoveItem(item.id)} className="text-rose-400 hover:text-rose-300 cursor-pointer p-1">
+                                      <Trash2 size={16} />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </>
                       )}
 
                       <div className="p-4 rounded-2xl bg-purple-950/20 border border-purple-500/30 space-y-2">
@@ -495,10 +895,16 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
                         </p>
                         <button
                           onClick={() => {
-                            setCartItems(prev => [...prev, { id: 'sugg-1', name: 'Casquette Cyberpunk Édition Limitée', price: 18500, quantity: 1, storeOrigin: 'Boutique Officielle NOVAKORAX' }]);
-                            toast.success("Article complémentaire ajouté !");
+                            const newProduct = { id: 'sugg-1', name: 'Casquette Cyberpunk Édition Limitée', price: 18500, storeOrigin: 'Boutique Officielle NOVAKORAX' };
+                            if (collabSessionCode) {
+                              addCollabItem(newProduct, 1);
+                            } else {
+                              setCartItems(prev => [...prev, { ...newProduct, quantity: 1 }]);
+                              toast.success("Article complémentaire ajouté !");
+                            }
                           }}
-                          className="text-xs px-3 py-1.5 rounded-xl bg-purple-500/20 text-purple-200 border border-purple-500/40 hover:bg-purple-500/30 cursor-pointer font-bold transition-all"
+                          disabled={collabSessionCode && collabIsLocked}
+                          className="text-xs px-3 py-1.5 rounded-xl bg-purple-500/20 text-purple-200 border border-purple-500/40 hover:bg-purple-500/30 cursor-pointer font-bold transition-all disabled:opacity-30 disabled:cursor-not-allowed"
                         >
                           + Ajouter Casquette Assortie (18 500 FCFA)
                         </button>
@@ -522,18 +928,34 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
                             <span>Frais de livraison</span>
                             <span className="font-mono">+{deliveryFee.toLocaleString()} FCFA</span>
                           </div>
+                          
+                          {/* Micro-dons solidaires FHT intégrés et interactifs */}
                           {totalFoundationContributions > 0 && (
                             <div className="flex justify-between text-[#FF7A00] font-bold">
-                              <span>Contributions FHT</span>
+                              <span className="flex items-center gap-1">
+                                <Coins size={12} /> Contributions FHT
+                              </span>
                               <span className="font-mono">+{totalFoundationContributions.toLocaleString()} FCFA</span>
                             </div>
                           )}
+                          
                           {discount > 0 && (
                             <div className="flex justify-between text-emerald-400 font-bold">
                               <span>Réduction</span>
                               <span className="font-mono">-{discount.toLocaleString()} FCFA</span>
                             </div>
                           )}
+                        </div>
+
+                        {/* Intégration du don automatique 1% dans le descriptif */}
+                        <div className="text-[10px] text-slate-400 bg-slate-900/60 p-2.5 rounded-xl border border-white/5 space-y-1 font-mono">
+                          <p className="flex justify-between text-emerald-500 font-bold">
+                            <span>🤝 Arrondi solidaire FHT (1%) :</span>
+                            <span>{realtimeFHTMicroDon.toLocaleString()} FCFA</span>
+                          </p>
+                          <p className="text-[9px] text-slate-500">
+                            FHT = Fondation Heaven Terrence. Reversé en direct pour l'aide sociale.
+                          </p>
                         </div>
 
                         <CartDonationWidget 
@@ -548,9 +970,16 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
                             placeholder="Code promo (ex: NOVAKORAX2026)"
                             value={promoCode}
                             onChange={(e) => setPromoCode(e.target.value)}
-                            className="flex-1 px-3 py-1.5 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none"
+                            disabled={collabSessionCode && collabIsLocked}
+                            className="flex-1 px-3 py-1.5 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none focus:border-[#00E5FF] disabled:opacity-50"
                           />
-                          <button onClick={handleApplyPromo} className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">OK</button>
+                          <button 
+                            onClick={handleApplyPromo} 
+                            disabled={collabSessionCode && collabIsLocked}
+                            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            OK
+                          </button>
                         </div>
 
                         <div className="space-y-1 pt-2">
@@ -558,7 +987,8 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
                           <select 
                             value={deliveryMode}
                             onChange={(e) => setDeliveryMode(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none"
+                            disabled={collabSessionCode && collabIsLocked}
+                            className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none disabled:opacity-50"
                           >
                             <option value="Standard (48h)">Standard (48h) - 3 000 FCFA</option>
                             <option value="Express (24h)">Express (24h) - 5 000 FCFA</option>
@@ -571,7 +1001,8 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
                           <select 
                             value={paymentMethod}
                             onChange={(e) => setPaymentMethod(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none"
+                            disabled={collabSessionCode && collabIsLocked}
+                            className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none disabled:opacity-50"
                           >
                             <option value="Mobile Money (Orange/MTN)">Mobile Money (Orange / MTN)</option>
                             <option value="Carte Bancaire">Carte Bancaire (Visa / Mastercard)</option>
@@ -592,8 +1023,8 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
 
                         <button
                           onClick={isAnalyzingFraud ? undefined : handleProceedToCheckout}
-                          disabled={isAnalyzingFraud}
-                          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-[0_0_20px_rgba(0,229,255,0.4)] hover:opacity-95 transition-all cursor-pointer flex items-center justify-center gap-2"
+                          disabled={isAnalyzingFraud || (collabSessionCode && collabIsLocked)}
+                          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-[0_0_20px_rgba(0,229,255,0.4)] hover:opacity-95 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {isAnalyzingFraud ? (
                             <>
@@ -615,7 +1046,7 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
               </div>
             )
           ) : activeTab === 'favorites' ? (
-            /* 🌟 Module Favoris Intelligent entièrement synchronisé */
+            /* Module Favoris Intelligent entièrement synchronisé */
             <div className="space-y-4 animate-fadeIn">
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
                 <div>
@@ -659,7 +1090,8 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => handleMoveFavToCart(fav)}
-                          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 text-xs font-black uppercase tracking-wider cursor-pointer shadow-lg hover:opacity-90 transition-all flex items-center gap-1.5"
+                          disabled={collabSessionCode && collabIsLocked}
+                          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 text-xs font-black uppercase tracking-wider cursor-pointer shadow-lg hover:opacity-90 transition-all flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <ShoppingBag size={14} /> Mettre au Panier
                         </button>

@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { Store, ShieldCheck, Plus, Trash2, Package } from 'lucide-react';
 import { toast } from 'sonner';
 
-type AdminHubProps = {
+type AdminMasterAITabProps = {
   isDarkMode: boolean;
-  onBack: () => void;
-  onOpenPortal: () => void;
+  onBack?: () => void;
+  onOpenPortal?: () => void;
 };
 
 type OfficialProduct = {
@@ -19,7 +19,7 @@ type OfficialProduct = {
   description: string;
 };
 
-export default function AdminHub({ isDarkMode, onBack }: AdminHubProps) {
+export default function AdminMasterAITab({ isDarkMode, onBack, onOpenPortal }: AdminMasterAITabProps) {
   const [productName, setProductName] = useState('');
   const [productPrice, setProductPrice] = useState('');
   const [productCategory, setProductCategory] = useState('Textile');

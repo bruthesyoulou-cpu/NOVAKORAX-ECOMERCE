@@ -4,12 +4,15 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ShieldCheck, Sparkles, Trophy, Heart, ShoppingBag, Video, Bot, Award, ArrowUpRight } from 'lucide-react';
 
+import KoraxKarmaBadge from '@/components/market/shared/KoraxKarmaBadge';
+
 type KoraxScoreCardProps = {
   isDarkMode: boolean;
 };
 
 export default function KoraxScoreCard({ isDarkMode }: KoraxScoreCardProps) {
   const [userScore, setUserScore] = useState<number>(785);
+  const [userKarma, setUserKarma] = useState<number>(285);
   const [userLevel, setUserLevel] = useState<string>('Ambassadeur Solidaire Or 🌟');
   const [isBoosting, setIsBoosting] = useState<boolean>(false);
 
@@ -19,8 +22,20 @@ export default function KoraxScoreCard({ isDarkMode }: KoraxScoreCardProps) {
 
     setTimeout(() => {
       setIsBoosting(false);
-      const newScore = userScore + 35;
+      const newScore = Math.min(1000, userScore + 35);
+      const newKarma = userKarma + 15;
       setUserScore(newScore);
+      setUserKarma(newKarma);
+      
+      // Ajustement dynamique du niveau
+      if (newScore >= 900) {
+        setUserLevel('Guardian de la Cité 🛡️');
+      } else if (newScore >= 700) {
+        setUserLevel('Élite Platinum 💎');
+      } else {
+        setUserLevel('Ambassadeur Solidaire Or 🌟');
+      }
+
       toast.success(`✨ Score Korax mis à jour : +35 points ! (Total : ${newScore} pts) - Privilèges VIP débloqués !`);
     }, 1200);
   };
@@ -58,16 +73,10 @@ export default function KoraxScoreCard({ isDarkMode }: KoraxScoreCardProps) {
       {/* Affichage Principal du Score */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
         
-        {/* Cercle / Badge de Score */}
-        <div className="p-6 rounded-3xl bg-black/40 border border-[#00E5FF]/30 text-center space-y-2 shadow-inner">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Indice Global Korax</p>
-          <h4 className="text-5xl font-black font-mono text-transparent bg-clip-text bg-gradient-to-r from-[#00E5FF] via-white to-[#FF7A00]">
-            {userScore}
-            <span className="text-xs font-sans text-slate-400 font-normal"> /1000 pts</span>
-          </h4>
-          <p className="text-[11px] text-emerald-400 font-bold flex items-center justify-center gap-1 pt-1">
-            <ArrowUpRight size={14} /> Top 5% de la communauté NOVAKORAX
-          </p>
+        {/* Cercle / Badge de Score (Intégration du composant KoraxKarmaBadge) */}
+        <div className="p-4 rounded-3xl bg-black/40 border border-[#00E5FF]/30 flex flex-col items-center justify-center shadow-inner">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Indice Global Korax</p>
+          <KoraxKarmaBadge koraxScore={userScore} karmaPoints={userKarma} size={130} interactive={true} />
         </div>
 
         {/* Détail des Piliers contributeurs au Score */}

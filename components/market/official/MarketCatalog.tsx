@@ -238,8 +238,19 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
           </button>
         </div>
 
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-bold">
-          <ShieldCheck size={14} /> IA Master & IA Market Actives
+        <div className="flex items-center gap-3">
+          {/* Bouton Panier Collaboratif ultra-visible */}
+          <button
+            onClick={() => setIsSmartCartOpen(true)}
+            className="px-4 py-2.5 rounded-xl text-xs font-black uppercase bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 flex items-center gap-2 cursor-pointer shadow-[0_0_15px_rgba(0,229,255,0.3)] hover:scale-105 transition-all border border-white/10"
+          >
+            <ShoppingBag size={14} />
+            <span>Panier Collaboratif ({cartItemsCount})</span>
+          </button>
+
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-bold">
+            <ShieldCheck size={14} /> IA Master & IA Market Actives
+          </div>
         </div>
       </div>
 

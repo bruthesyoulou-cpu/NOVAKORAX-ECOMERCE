@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { ShoppingBag, Store, Video, Heart, ArrowLeft, Bot, Sparkles, Radio, Glasses, Search, Camera, Bell } from 'lucide-react';
 import StoreFrontView from './official/StoreFrontView';
 import VendorDashboard from './pro/VendorDashboard';
-import MultimediaFeed from './media/MultimediaFeed';
+import MultimediaFeed from './social/MultimediaFeed';
 import FavoritesView from './shared/FavoritesView';
 
 // Import du module de recherche visuelle par photo (IA) pour les clients du Market

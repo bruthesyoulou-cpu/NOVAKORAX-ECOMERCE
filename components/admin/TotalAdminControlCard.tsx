@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { ShieldAlert, Zap, Lock, Users, Store, Activity, CheckCircle2 } from 'lucide-react';
+import { supabase } from '@/utils/supabaseClient';
+import { RealtimeSocketPool } from '@/utils/realtimePool';
 
 type TotalAdminControlCardProps = {
   isDarkMode: boolean;
@@ -11,10 +13,58 @@ type TotalAdminControlCardProps = {
 export default function TotalAdminControlCard({ isDarkMode }: TotalAdminControlCardProps) {
   const [globalLockdown, setGlobalLockdown] = useState(false);
   const [aiAutoModeration, setAiAutoModeration] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleTriggerLockdown = () => {
-    setGlobalLockdown(!globalLockdown);
-    toast.warning(!globalLockdown ? "🚨 Verrouillage total de sécurité activé par l'Admin !" : "✅ Système déverrouillé et opérationnel.");
+  useEffect(() => {
+    const fetchLockState = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('platform_system_state')
+          .select('emergency_lock')
+          .eq('id', 1)
+          .single();
+        if (!error && data) {
+          setGlobalLockdown(data.emergency_lock);
+        }
+      } catch (err) {
+        console.error("Impossible de récupérer l'état système", err);
+      }
+    };
+    fetchLockState();
+  }, []);
+
+  const handleTriggerLockdown = async () => {
+    setIsLoading(true);
+    const newLockState = !globalLockdown;
+    try {
+      // 1. Mettre à jour l'état dans PostgreSQL
+      const { error } = await supabase
+        .from('platform_system_state')
+        .update({ emergency_lock: newLockState })
+        .eq('id', 1);
+
+      if (error) throw error;
+
+      // 2. Émettre le broadcast temps réel sur system:emergency_lock
+      const channel = RealtimeSocketPool.acquireChannel('system:emergency_lock');
+      await channel.send({
+        type: 'broadcast',
+        event: 'lock_trigger',
+        payload: { locked: newLockState }
+      });
+      RealtimeSocketPool.releaseChannel('system:emergency_lock');
+
+      setGlobalLockdown(newLockState);
+      toast.warning(newLockState 
+        ? "🚨 Verrouillage total de sécurité de la plateforme activé !" 
+        : "✅ Système déverrouillé et opérationnel."
+      );
+    } catch (err: any) {
+      console.error("Erreur de modification du verrou d'urgence", err);
+      toast.error(`Erreur d'exécution : ${err.message}`);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleToggleAiModeration = () => {
@@ -62,14 +112,15 @@ export default function TotalAdminControlCard({ isDarkMode }: TotalAdminControlC
       <div className="flex flex-wrap gap-4 pt-2">
         <button
           onClick={handleTriggerLockdown}
+          disabled={isLoading}
           className={`flex-1 py-3 px-4 rounded-2xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 ${
             globalLockdown
               ? 'bg-rose-500 text-white shadow-[0_0_20px_rgba(244,63,94,0.5)]'
               : 'bg-rose-500/10 border border-rose-500/30 text-rose-400 hover:bg-rose-500/20'
-          }`}
+          } ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
         >
           <ShieldAlert size={16} />
-          <span>{globalLockdown ? '🔓 Désactiver le Verrouillage Total' : '🚨 Verrouillage d\'Urgence (Lockdown)'}</span>
+          <span>{isLoading ? 'Opération...' : globalLockdown ? '🔓 Désactiver le Verrouillage Total' : '🚨 Verrouillage d\'Urgence (Lockdown)'}</span>
         </button>
 
         <button

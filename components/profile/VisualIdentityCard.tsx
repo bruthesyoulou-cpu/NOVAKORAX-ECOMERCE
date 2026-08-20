@@ -17,6 +17,23 @@ type VisualIdentityProps = {
   setLastName: (val: string) => void;
   profileType: 'client' | 'vendeur';
   setProfileType: (val: 'client' | 'vendeur') => void;
+  coverImage?: string | null;
+  setCoverImage?: (val: string | null) => void;
+  avatarImage?: string | null;
+  setAvatarImage?: (val: string | null) => void;
+  onUploadCover?: (file: File) => Promise<{ success: boolean; fileUrl?: string }>;
+  onUploadAvatar?: (file: File) => Promise<{ success: boolean; fileUrl?: string }>;
+  nickname?: string;
+  setNickname?: (val: string) => void;
+  signature?: string;
+  setSignature?: (val: string) => void;
+  statusText?: 'En ligne' | 'Occupé' | 'Hors ligne';
+  setStatusText?: (val: 'En ligne' | 'Occupé' | 'Hors ligne') => void;
+  coverType?: 'image' | 'video';
+  setCoverType?: (val: 'image' | 'video') => void;
+  avatarMode?: 'photo' | '3d';
+  setAvatarMode?: (val: 'photo' | '3d') => void;
+  onSave?: () => void;
 };
 
 export default function VisualIdentityCard({ 
@@ -31,47 +48,100 @@ export default function VisualIdentityCard({
   lastName, 
   setLastName, 
   profileType, 
-  setProfileType 
+  setProfileType,
+  coverImage: externalCoverImage,
+  setCoverImage: externalSetCoverImage,
+  avatarImage: externalAvatarImage,
+  setAvatarImage: externalSetAvatarImage,
+  onUploadCover,
+  onUploadAvatar,
+  nickname: externalNickname,
+  setNickname: externalSetNickname,
+  signature: externalSignature,
+  setSignature: externalSetSignature,
+  statusText: externalStatusText,
+  setStatusText: externalSetStatusText,
+  coverType: externalCoverType,
+  setCoverType: externalSetCoverType,
+  avatarMode: externalAvatarMode,
+  setAvatarMode: externalSetAvatarMode,
+  onSave
 }: VisualIdentityProps) {
   // État de verrouillage global (true par défaut : verrouillé)
   const [isLocked, setIsLocked] = useState<boolean>(true);
 
-  const [nickname, setNickname] = useState('Novakorax Prime');
-  const [statusText, setStatusText] = useState<'En ligne' | 'Occupé' | 'Hors ligne'>('En ligne');
-  const [signature, setSignature] = useState('Construire l’empire du streetwear de luxe.');
-  const [coverType, setCoverType] = useState<'image' | 'video'>('image');
-  const [avatarMode, setAvatarMode] = useState<'photo' | '3d'>('photo');
+  // Fallback states
+  const [localNickname, localSetNickname] = useState('Novakorax Prime');
+  const [localStatusText, localSetStatusText] = useState<'En ligne' | 'Occupé' | 'Hors ligne'>('En ligne');
+  const [localSignature, localSetSignature] = useState('Construire l’empire du streetwear de luxe.');
+  const [localCoverType, localSetCoverType] = useState<'image' | 'video'>('image');
+  const [localAvatarMode, localSetAvatarMode] = useState<'photo' | '3d'>('photo');
+  const [localCoverImage, localSetCoverImage] = useState<string | null>(null);
+  const [localAvatarImage, localSetAvatarImage] = useState<string | null>(null);
 
-  // États pour les fichiers uploadés (prévisualisation)
-  const [coverImage, setCoverImage] = useState<string | null>(null);
-  const [avatarImage, setAvatarImage] = useState<string | null>(null);
+  // Résolution des states (externes ou locaux)
+  const nickname = externalNickname !== undefined ? externalNickname : localNickname;
+  const setNickname = externalSetNickname || localSetNickname;
+  const statusText = externalStatusText !== undefined ? externalStatusText : localStatusText;
+  const setStatusText = externalSetStatusText || localSetStatusText;
+  const signature = externalSignature !== undefined ? externalSignature : localSignature;
+  const setSignature = externalSetSignature || localSetSignature;
+  const coverType = externalCoverType !== undefined ? externalCoverType : localCoverType;
+  const setCoverType = externalSetCoverType || localSetCoverType;
+  const avatarMode = externalAvatarMode !== undefined ? externalAvatarMode : localAvatarMode;
+  const setAvatarMode = externalSetAvatarMode || localSetAvatarMode;
+
+  const coverImage = externalCoverImage !== undefined ? externalCoverImage : localCoverImage;
+  const setCoverImage = externalSetCoverImage || localSetCoverImage;
+  const avatarImage = externalAvatarImage !== undefined ? externalAvatarImage : localAvatarImage;
+  const setAvatarImage = externalSetAvatarImage || localSetAvatarImage;
 
   const coverInputRef = useRef<HTMLInputElement>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
-  const handleCoverUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (isLocked) return;
     const file = e.target.files?.[0];
     if (file) {
-      const url = URL.createObjectURL(file);
-      setCoverImage(url);
-      toast.success("Photo de couverture chargée avec succès !");
+      if (onUploadCover) {
+        toast.loading("Téléversement de la couverture vers S3...");
+        const result = await onUploadCover(file);
+        if (result.success && result.fileUrl) {
+          setCoverImage(result.fileUrl);
+        }
+      } else {
+        const url = URL.createObjectURL(file);
+        setCoverImage(url);
+        toast.success("Photo de couverture chargée avec succès !");
+      }
     }
   };
 
-  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (isLocked) return;
     const file = e.target.files?.[0];
     if (file) {
-      const url = URL.createObjectURL(file);
-      setAvatarImage(url);
-      toast.success("Photo de profil mise à jour avec succès !");
+      if (onUploadAvatar) {
+        toast.loading("Téléversement de l'avatar vers S3...");
+        const result = await onUploadAvatar(file);
+        if (result.success && result.fileUrl) {
+          setAvatarImage(result.fileUrl);
+        }
+      } else {
+        const url = URL.createObjectURL(file);
+        setAvatarImage(url);
+        toast.success("Photo de profil mise à jour avec succès !");
+      }
     }
   };
 
   const handleSaveIdentity = () => {
     setIsLocked(true); // Verrouillage automatique après enregistrement
-    toast.success("Identité visuelle enregistrée et synchronisée avec succès !");
+    if (onSave) {
+      onSave();
+    } else {
+      toast.success("Identité visuelle enregistrée et synchronisée avec succès !");
+    }
   };
 
   return (
