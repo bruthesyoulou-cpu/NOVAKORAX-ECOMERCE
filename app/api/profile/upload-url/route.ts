@@ -2,6 +2,19 @@ import { NextResponse } from 'next/server';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createClient } from '@supabase/supabase-js';
+import { z } from 'zod';
+import { sanitize } from '@/utils/sanitizer';
+
+const uploadUrlSchema = z.object({
+  filename: z.string()
+    .min(1, { message: "Le nom du fichier est requis." })
+    .max(255, { message: "Le nom du fichier est trop long." })
+    .trim(),
+  contentType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime'], {
+    errorMap: () => ({ message: "Type de fichier non supporté (JPEG, PNG, WEBP, MP4)." })
+  }),
+  folder: z.enum(['avatars', 'banners', 'products']).default('avatars'),
+});
 
 // Initialisation du client Supabase pour vérifier l'authentification côté serveur
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://dpaeniiphdzxombuqwzp.supabase.co';
@@ -34,19 +47,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Utilisateur non authentifié ou token invalide.' }, { status: 401 });
     }
 
-    // 2. Récupération et validation des paramètres
+    // 2. Récupération, sanitisation et validation des paramètres
     const body = await req.json();
-    const { filename, contentType, folder = 'avatars' } = body;
+    const sanitizedBody = sanitize(body);
 
-    if (!filename || !contentType) {
-      return NextResponse.json({ error: 'Les champs filename et contentType sont requis.' }, { status: 400 });
+    const validationResult = uploadUrlSchema.safeParse(sanitizedBody);
+    if (!validationResult.success) {
+      return NextResponse.json({ error: validationResult.error.errors[0].message }, { status: 400 });
     }
 
-    // Restriction des types de fichiers autorisés
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime'];
-    if (!allowedTypes.includes(contentType)) {
-      return NextResponse.json({ error: 'Type de fichier non supporté (Uniquement JPEG, PNG, WEBP, MP4).' }, { status: 400 });
-    }
+    const { filename, contentType, folder } = validationResult.data;
 
     // 3. Génération de la clé S3 unique
     const cleanFilename = filename.replace(/[^a-zA-Z0-9.-]/g, '_');

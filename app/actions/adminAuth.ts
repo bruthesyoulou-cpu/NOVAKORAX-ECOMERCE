@@ -2,6 +2,9 @@
 
 import crypto from 'crypto';
 import { cookies } from 'next/headers';
+import { z } from 'zod';
+
+const adminPasswordSchema = z.string().min(1, { message: "Le mot de passe est obligatoire." });
 
 /**
  * Vérifie de manière sécurisée (côté serveur) le mot de passe administrateur.
@@ -10,9 +13,8 @@ import { cookies } from 'next/headers';
  */
 export async function verifyAdminPassword(passwordInput: string): Promise<{ success: boolean }> {
   try {
-    if (!passwordInput) {
-      return { success: false };
-    }
+    // Validation Zod de l'entrée critique
+    const validatedPassword = adminPasswordSchema.parse(passwordInput);
 
     // Récupérer la liste des mots de passe depuis les variables d'environnement
     const passwordsStr = process.env.ADMIN_PASSWORDS || 'novakorax2026,novakorax_secure_admin_2026';

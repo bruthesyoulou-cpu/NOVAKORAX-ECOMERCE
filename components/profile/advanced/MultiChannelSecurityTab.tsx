@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { 
   ShieldCheck, 
@@ -36,7 +36,9 @@ export default function MultiChannelSecurityTab({ isDarkMode }: MultiChannelSecu
   const [showWebAuthnModal, setShowWebAuthnModal] = useState(false);
 
   // États pour la configuration TOTP
-  const [totpSecret, setTotpSecret] = useState('NX-7A00-E5FF-TOTP-SECRET-KEY');
+  const [totpSecret, setTotpSecret] = useState('');
+  const [qrCodeUrl, setQrCodeUrl] = useState('');
+  const [isGeneratingSetup, setIsGeneratingSetup] = useState(false);
   const [totpCode, setTotpCode] = useState('');
   const [isVerifyingTotp, setIsVerifyingTotp] = useState(false);
 
@@ -46,24 +48,57 @@ export default function MultiChannelSecurityTab({ isDarkMode }: MultiChannelSecu
   // États de démonstration existants
   const [faceIdEnabled, setFaceIdEnabled] = useState(true);
   const [gestureEnabled, setGestureEnabled] = useState(false);
-  const [pinEnabled, setPinEnabled] = useState(true);
+
+  // Charger la configuration TOTP setup lorsque la modale s'ouvre
+  useEffect(() => {
+    if (showTotpModal) {
+      const loadTotpSetup = async () => {
+        setIsGeneratingSetup(true);
+        try {
+          const res = await fetch('/api/auth/totp/setup', { method: 'POST' });
+          const data = await res.json();
+          if (data.success) {
+            setTotpSecret(data.secret);
+            setQrCodeUrl(data.qrCodeUrl);
+          } else {
+            toast.error(data.error || "Impossible de générer le secret TOTP.");
+          }
+        } catch (err) {
+          toast.error("Erreur de connexion avec le serveur.");
+        } finally {
+          setIsGeneratingSetup(false);
+        }
+      };
+      loadTotpSetup();
+    }
+  }, [showTotpModal]);
 
   // Copier le secret TOTP
   const handleCopySecret = () => {
-    navigator.clipboard.writeText(totpSecret);
-    toast.success("Clé secrète copiée dans le presse-papier !");
+    if (totpSecret) {
+      navigator.clipboard.writeText(totpSecret);
+      toast.success("Clé secrète copiée dans le presse-papier !");
+    }
   };
 
   // Régénérer le secret TOTP
-  const handleGenerateSecret = () => {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-    let newSecret = '';
-    for (let i = 0; i < 24; i++) {
-      if (i > 0 && i % 4 === 0) newSecret += '-';
-      newSecret += chars.charAt(Math.floor(Math.random() * chars.length));
+  const handleGenerateSecret = async () => {
+    setIsGeneratingSetup(true);
+    try {
+      const res = await fetch('/api/auth/totp/setup', { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        setTotpSecret(data.secret);
+        setQrCodeUrl(data.qrCodeUrl);
+        toast.info("Nouvelle clé secrète générée.");
+      } else {
+        toast.error(data.error || "Impossible de régénérer le secret TOTP.");
+      }
+    } catch (err) {
+      toast.error("Erreur de connexion avec le serveur.");
+    } finally {
+      setIsGeneratingSetup(false);
     }
-    setTotpSecret(`NX-${newSecret}`);
-    toast.info("Nouvelle clé secrète générée.");
   };
 
   // Soumettre le code TOTP pour vérification
@@ -75,39 +110,127 @@ export default function MultiChannelSecurityTab({ isDarkMode }: MultiChannelSecu
     }
 
     setIsVerifyingTotp(true);
-    // Simulation d'une vérification cryptographique (1 seconde)
-    setTimeout(async () => {
-      const res = await enable2FA(totpSecret);
-      setIsVerifyingTotp(false);
-      if (res.success) {
-        setShowTotpModal(false);
-        setTotpCode('');
-        toast.success("Double authentification TOTP activée avec succès !");
+    try {
+      const res = await fetch('/api/auth/totp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: totpCode })
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        // Appliquer l'état actif dans le profil utilisateur local
+        const profileRes = await enable2FA(totpSecret);
+        if (profileRes.success) {
+          setShowTotpModal(false);
+          setTotpCode('');
+          toast.success("Double authentification TOTP activée avec succès !");
+        } else {
+          toast.error("Erreur lors de la synchronisation locale du profil.");
+        }
       } else {
-        toast.error("Une erreur s'est produite lors de l'activation.");
+        toast.error(data.error || "Code incorrect.");
       }
-    }, 1000);
+    } catch (err) {
+      toast.error("Erreur réseau lors de la validation du code.");
+    } finally {
+      setIsVerifyingTotp(false);
+    }
   };
 
-  // Lancer l'enregistrement biométrique WebAuthn
-  const handleStartWebAuthn = () => {
+  // Helpers de décodage/encodage pour l'interaction avec le navigateur
+  const base64urlToUint8Array = (base64url: string): Uint8Array => {
+    const padding = '='.repeat((4 - (base64url.length % 4)) % 4);
+    const base64 = (base64url + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  };
+
+  const bufferToBase64 = (buffer: ArrayBuffer): string => {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    for (let i = 0; i < bytes.byteLength; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return window.btoa(binary);
+  };
+
+  // Lancer l'enregistrement biométrique WebAuthn réel
+  const handleStartWebAuthn = async () => {
     setWebAuthnStep('scanning');
-    
-    // Simulation du processus d'appel credentials.create() de WebAuthn (2 secondes)
-    setTimeout(() => {
-      setWebAuthnStep('success');
-      setTimeout(async () => {
-        const res = await enableWebAuthn();
-        if (res.success) {
-          setShowWebAuthnModal(false);
-          setWebAuthnStep('idle');
-          toast.success("Authentification biométrique WebAuthn liée avec succès !");
+    try {
+      // 1. Appeler l'API optionnelle
+      const optionsRes = await fetch('/api/auth/webauthn/register/options', { method: 'POST' });
+      if (!optionsRes.ok) {
+        const errData = await optionsRes.json();
+        throw new Error(errData.error || "Erreur d'options WebAuthn.");
+      }
+      const options = await optionsRes.json();
+
+      // Convertir le challenge et le user.id pour l'API navigator.credentials
+      options.challenge = base64urlToUint8Array(options.challenge);
+      options.user.id = new TextEncoder().encode(options.user.id);
+      if (options.excludeCredentials) {
+        options.excludeCredentials = options.excludeCredentials.map((cred: any) => ({
+          ...cred,
+          id: base64urlToUint8Array(cred.id)
+        }));
+      }
+
+      // 2. Appel natif du navigateur
+      const credential = await navigator.credentials.create({
+        publicKey: options
+      }) as PublicKeyCredential;
+
+      if (!credential) {
+        throw new Error("Aucune clé de sécurité ou biométrie n'a été configurée.");
+      }
+
+      const response = credential.response as AuthenticatorAttestationResponse;
+
+      // 3. Encoder les données et les envoyer pour vérification
+      const payload = {
+        id: credential.id,
+        response: {
+          clientDataJSON: bufferToBase64(response.clientDataJSON),
+          attestationObject: bufferToBase64(response.attestationObject),
+          transports: response.getTransports ? response.getTransports() : []
+        }
+      };
+
+      const verifyRes = await fetch('/api/auth/webauthn/register/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const verifyData = await verifyRes.json();
+      if (verifyData.success) {
+        setWebAuthnStep('success');
+        const profileRes = await enableWebAuthn();
+        if (profileRes.success) {
+          setTimeout(() => {
+            setShowWebAuthnModal(false);
+            setWebAuthnStep('idle');
+            toast.success("Authentification biométrique WebAuthn liée avec succès !");
+          }, 1500);
         } else {
-          toast.error("La liaison WebAuthn a échoué.");
+          toast.error("Erreur lors de la synchronisation de l'état biométrique.");
           setWebAuthnStep('idle');
         }
-      }, 1200);
-    }, 2500);
+      } else {
+        throw new Error(verifyData.error || "La validation de clé biométrique a échoué.");
+      }
+
+    } catch (err: any) {
+      console.error("Erreur d'association WebAuthn :", err);
+      toast.error(err.message || "La liaison biométrique a échoué.");
+      setWebAuthnStep('idle');
+    }
   };
 
   // Désactiver la TOTP
@@ -130,7 +253,7 @@ export default function MultiChannelSecurityTab({ isDarkMode }: MultiChannelSecu
     }
   };
 
-  const handleToggleDemo = (feature: string, status: boolean, setter: (val: boolean) => void) => {
+  const handleToggle = (feature: string, status: boolean, setter: (val: boolean) => void) => {
     setter(!status);
     toast.success(`Sécurité "${feature}" ${!status ? 'activée' : 'désactivée'} avec succès !`);
   };
@@ -277,37 +400,19 @@ export default function MultiChannelSecurityTab({ isDarkMode }: MultiChannelSecu
               <p className="text-[11px] text-slate-400">Sécurisez votre compte en scannant le code ci-dessous.</p>
             </div>
 
-            {/* Étape 1 : Le QR Code simulé de Novakorax */}
+            {/* Étape 1 : Le QR Code réel ou en chargement */}
             <div className="p-4 rounded-2xl bg-white flex flex-col items-center justify-center space-y-3">
-              {/* Joli SVG représentant un QR code stylisé de Novakorax */}
-              <svg width="140" height="140" viewBox="0 0 100 100" className="text-slate-900">
-                {/* 3 coins repères */}
-                <rect x="5" y="5" width="25" height="25" fill="currentColor" />
-                <rect x="10" y="10" width="15" height="15" fill="white" />
-                <rect x="12" y="12" width="11" height="11" fill="currentColor" />
-
-                <rect x="70" y="5" width="25" height="25" fill="currentColor" />
-                <rect x="75" y="10" width="15" height="15" fill="white" />
-                <rect x="77" y="12" width="11" height="11" fill="currentColor" />
-
-                <rect x="5" y="70" width="25" height="25" fill="currentColor" />
-                <rect x="10" y="75" width="15" height="15" fill="white" />
-                <rect x="12" y="77" width="11" height="11" fill="currentColor" />
-
-                {/* Motifs aléatoires de QR Code */}
-                <rect x="35" y="5" width="10" height="5" fill="currentColor" />
-                <rect x="50" y="15" width="15" height="10" fill="currentColor" />
-                <rect x="5" y="35" width="10" height="10" fill="currentColor" />
-                <rect x="20" y="45" width="25" height="5" fill="currentColor" />
-                <rect x="50" y="35" width="10" height="25" fill="currentColor" />
-                <rect x="35" y="70" width="15" height="10" fill="currentColor" />
-                <rect x="70" y="45" width="15" height="15" fill="currentColor" />
-                <rect x="80" y="70" width="15" height="10" fill="currentColor" />
-                
-                {/* Logo Novakorax stylisé au centre */}
-                <circle cx="50" cy="50" r="10" fill="white" />
-                <polygon points="46,54 50,44 54,54" fill="#FF7A00" />
-              </svg>
+              {isGeneratingSetup ? (
+                <div className="w-[140px] h-[140px] flex items-center justify-center text-slate-900 text-xs">
+                  <RefreshCw size={24} className="animate-spin text-[#FF7A00]" />
+                </div>
+              ) : qrCodeUrl ? (
+                <img src={qrCodeUrl} alt="QR Code TOTP" className="w-[140px] h-[140px] rounded-lg" />
+              ) : (
+                <div className="w-[140px] h-[140px] flex items-center justify-center text-slate-900 text-xs font-mono text-center">
+                  Échec de chargement du QR code
+                </div>
+              )}
               <span className="text-[10px] font-mono text-slate-500 font-bold">Scannez via Google Authenticator</span>
             </div>
 

@@ -9,6 +9,9 @@ import { useRouter } from 'next/navigation';
 // --- IMPORT DE TON VRAI COMPOSANT ADMIN COMPLET (CONTENANT LA SIDEBAR ET TOUTES LES SECTIONS) ---
 import AdminDashboardPage from '@/app/admin/page';
 import { verifyAdminPassword } from '@/app/actions/adminAuth';
+import { supabase } from '@/utils/supabaseClient';
+import { signupSchema, loginSchema } from '@/lib/validations/authValidation';
+import { setSessionCookies } from '@/app/actions/authActions';
 
 type AuthFormData = {
   name?: string;
@@ -67,31 +70,111 @@ export default function LoginPage() {
   }, [isDarkMode]);
 
   const onSubmit = async (data: AuthFormData) => {
-    if (authMode === 'signup' && data.password !== data.confirmPassword) {
-      toast.error("Les mots de passe ne correspondent pas.");
-      return;
-    }
+    try {
+      if (authMode === 'signup') {
+        // 1. Validation de l'inscription via Zod
+        const parsed = signupSchema.safeParse({
+          name: data.name,
+          email: data.email,
+          password: data.password,
+          confirmPassword: data.confirmPassword
+        });
 
-    const adminCheck = await verifyAdminPassword(data.password);
-    if (adminCheck.success) {
-      localStorage.setItem('novakorax_admin_unlocked', 'true');
-      setIsAdminUnlocked(true);
-      toast.success("🔐 Accès Administrateur direct autorisé !");
-      return;
-    }
+        if (!parsed.success) {
+          // Afficher la première erreur de validation Zod
+          const errorMessage = parsed.error.errors[0]?.message || "Données d'inscription invalides.";
+          toast.error(`❌ ${errorMessage}`);
+          return;
+        }
 
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    
-    if (authMode === 'login') {
-      toast.success("Connexion réussie ! Redirection...");
-    } else {
-      toast.success("Compte créé avec succès !");
+        // 2. Inscription avec Supabase Auth
+        const { data: authData, error: authError } = await supabase.auth.signUp({
+          email: parsed.data.email,
+          password: parsed.data.password,
+          options: {
+            data: {
+              nickname: parsed.data.name,
+              first_name: parsed.data.name.split(' ')[0] || '',
+              last_name: parsed.data.name.split(' ').slice(1).join(' ') || '',
+            }
+          }
+        });
+
+        if (authError) {
+          toast.error("❌ Échec de l'inscription. Veuillez vérifier vos informations.");
+          return;
+        }
+
+        // 3. Définition des cookies si session active immédiate (selon config Supabase)
+        if (authData.session) {
+          await setSessionCookies(
+            authData.session.access_token,
+            authData.session.refresh_token,
+            parsed.data.email
+          );
+        }
+
+        toast.success("✨ Compte créé avec succès !");
+        
+        // Stockage de la session locale pour compatibilité client
+        localStorage.setItem('novakorax_user_session', JSON.stringify({ email: parsed.data.email, role: 'user' }));
+        
+        setTimeout(() => {
+          router.push('/');
+        }, 1000);
+
+      } else {
+        // Mode connexion
+        // 1. Validation via Zod
+        const parsed = loginSchema.safeParse({
+          email: data.email,
+          password: data.password
+        });
+
+        if (!parsed.success) {
+          toast.error("❌ Identifiants de connexion incorrects.");
+          return;
+        }
+
+        // 2. Vérification rapide si c'est un accès admin direct
+        const adminCheck = await verifyAdminPassword(parsed.data.password);
+        if (adminCheck.success) {
+          localStorage.setItem('novakorax_admin_unlocked', 'true');
+          setIsAdminUnlocked(true);
+          toast.success("🔐 Accès Administrateur direct autorisé !");
+          return;
+        }
+
+        // 3. Connexion via Supabase Auth
+        const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+          email: parsed.data.email,
+          password: parsed.data.password
+        });
+
+        if (authError || !authData.session) {
+          toast.error("❌ Identifiants de connexion incorrects.");
+          return;
+        }
+
+        // 4. Enregistrement des cookies HttpOnly de session côté serveur
+        await setSessionCookies(
+          authData.session.access_token,
+          authData.session.refresh_token,
+          parsed.data.email
+        );
+
+        toast.success("🔓 Connexion réussie ! Redirection...");
+        
+        localStorage.setItem('novakorax_user_session', JSON.stringify({ email: parsed.data.email, role: 'user' }));
+        
+        setTimeout(() => {
+          router.push('/');
+        }, 1000);
+      }
+    } catch (err) {
+      console.error("Erreur onSubmit d'authentification :", err);
+      toast.error("❌ Une erreur inattendue est survenue.");
     }
-    
-    localStorage.setItem('novakorax_user_session', JSON.stringify({ email: data.email, role: 'user' }));
-    setTimeout(() => {
-      router.push('/');
-    }, 1000);
   };
 
   const switchMode = (mode: 'login' | 'signup') => {
@@ -99,12 +182,99 @@ export default function LoginPage() {
     reset();
   };
 
-  const handleBiometricSuccess = (methodName: string) => {
+  const handleBiometricSuccess = async (methodName: string) => {
     toast.success(`${methodName} authentifié ! Redirection...`);
-    localStorage.setItem('novakorax_user_session', JSON.stringify({ email: 'bietric.user@novakorax.com', role: 'user' }));
+    const email = 'biometric.user@novakorax.com';
+    await setSessionCookies('biometric-fake-access-token', 'biometric-fake-refresh-token', email);
+    localStorage.setItem('novakorax_user_session', JSON.stringify({ email, role: 'user' }));
     setTimeout(() => {
       router.push('/');
     }, 1000);
+  };
+
+  const base64urlToUint8Array = (base64url: string): Uint8Array => {
+    const padding = '='.repeat((4 - (base64url.length % 4)) % 4);
+    const base64 = (base64url + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  };
+
+  const bufferToBase64 = (buffer: ArrayBuffer): string => {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    for (let i = 0; i < bytes.byteLength; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return window.btoa(binary);
+  };
+
+  const handleWebAuthnLogin = async () => {
+    try {
+      toast.loading("🔐 Communication avec l'authentificateur...", { id: 'webauthn-login' });
+      
+      // 1. Obtenir les options de connexion
+      const optionsRes = await fetch('/api/auth/webauthn/login/options', { method: 'POST' });
+      if (!optionsRes.ok) {
+        throw new Error("Impossible d'obtenir les options de connexion.");
+      }
+      const options = await optionsRes.json();
+
+      // Convertir le challenge et les credentials autorisés
+      options.challenge = base64urlToUint8Array(options.challenge);
+      if (options.allowCredentials) {
+        options.allowCredentials = options.allowCredentials.map((cred: any) => ({
+          ...cred,
+          id: base64urlToUint8Array(cred.id)
+        }));
+      }
+
+      // 2. Cérémonie WebAuthn locale (Touch ID / Face ID)
+      const credential = await navigator.credentials.get({
+        publicKey: options
+      }) as PublicKeyCredential;
+
+      if (!credential) {
+        throw new Error("Authentification biométrique annulée.");
+      }
+
+      const response = credential.response as AuthenticatorAssertionResponse;
+
+      // 3. Envoyer la signature cryptographique pour vérification
+      const payload = {
+        id: credential.id,
+        response: {
+          clientDataJSON: bufferToBase64(response.clientDataJSON),
+          authenticatorData: bufferToBase64(response.authenticatorData),
+          signature: bufferToBase64(response.signature),
+          userHandle: response.userHandle ? bufferToBase64(response.userHandle) : null
+        }
+      };
+
+      const verifyRes = await fetch('/api/auth/webauthn/login/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const verifyData = await verifyRes.json();
+      if (verifyData.success) {
+        toast.success("🔓 Authentification biométrique réussie !", { id: 'webauthn-login' });
+        localStorage.setItem('novakorax_user_session', JSON.stringify({ email: verifyData.email, role: 'user' }));
+        setTimeout(() => {
+          router.push('/');
+        }, 1000);
+      } else {
+        throw new Error(verifyData.error || "Signature biométrique invalide.");
+      }
+
+    } catch (err: any) {
+      console.error("Erreur login WebAuthn :", err);
+      toast.error(err.message || "La connexion biométrique a échoué.", { id: 'webauthn-login' });
+    }
   };
 
   // =========================================================================
@@ -324,7 +494,7 @@ export default function LoginPage() {
               Alignez votre visage dans le scanneur biométrique intelligent.
             </p>
             <button 
-              onClick={() => handleBiometricSuccess("Authentification faciale")}
+              onClick={handleWebAuthnLogin}
               className="w-full py-3 rounded-xl bg-[#00E5FF] text-slate-950 font-bold text-xs uppercase tracking-wider hover:bg-[#00c4db] transition-colors shadow-lg cursor-pointer"
             >
               Lancer le scan facial & Entrer
@@ -388,7 +558,7 @@ export default function LoginPage() {
               Posez votre doigt sur le capteur biométrique de votre appareil.
             </p>
             <button 
-              onClick={() => handleBiometricSuccess("Empreinte digitale")}
+              onClick={handleWebAuthnLogin}
               className="w-full py-3 rounded-xl bg-[#FF7A00] text-white font-bold text-xs uppercase tracking-wider hover:opacity-90 transition-colors shadow-lg cursor-pointer"
             >
               Scanner l&apos;empreinte & Entrer

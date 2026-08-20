@@ -2,6 +2,21 @@
 
 import { supabase } from '@/utils/supabaseClient';
 import { generateSessionCode } from '@/utils/generateSessionCode';
+import { z } from 'zod';
+import { sanitize } from '@/utils/sanitizer';
+
+const collabSessionSchema = z.object({
+  cartId: z.string().uuid({ message: "Le panier doit avoir un UUID valide." }),
+  hostUserId: z.string().uuid({ message: "L'hôte doit avoir un UUID valide." }),
+});
+
+const joinSessionSchema = z.object({
+  sessionCode: z.string()
+    .min(5, { message: "Le code de session est trop court." })
+    .max(20, { message: "Le code de session est trop long." })
+    .regex(/^NKX-[A-Z0-9]+$/, { message: "Le format du code de session est invalide." })
+    .trim(),
+});
 
 /**
  * Active le mode collaboratif sur un panier existant et génère un code de session.
@@ -10,9 +25,16 @@ import { generateSessionCode } from '@/utils/generateSessionCode';
  */
 export async function createCollabSession(cartId: string, hostUserId: string) {
   try {
-    if (!cartId || !hostUserId) {
-      return { success: false, error: "Identifiants du panier ou de l'hôte manquants." };
-    }
+    // 1. Sanitisation des entrées
+    const sanitizedCartId = sanitize(cartId);
+    const sanitizedHostUserId = sanitize(hostUserId);
+
+    // 2. Validation de schéma Zod
+    const { cartId: validatedCartId, hostUserId: validatedHostUserId } = collabSessionSchema.parse({
+      cartId: sanitizedCartId,
+      hostUserId: sanitizedHostUserId,
+    });
+
 
     const sessionCode = generateSessionCode();
 
@@ -24,8 +46,8 @@ export async function createCollabSession(cartId: string, hostUserId: string) {
         share_token: sessionCode,
         status: 'active'
       })
-      .eq('id', cartId)
-      .eq('host_user_id', hostUserId)
+      .eq('id', validatedCartId)
+      .eq('host_user_id', validatedHostUserId)
       .select()
       .single();
 
@@ -51,14 +73,14 @@ export async function createCollabSession(cartId: string, hostUserId: string) {
  */
 export async function joinCollabSession(sessionCode: string) {
   try {
-    if (!sessionCode) {
-      return { success: false, error: "Code de session manquant." };
-    }
+    // 1. Sanitisation et validation
+    const sanitizedCode = sanitize(sessionCode);
+    const { sessionCode: validatedCode } = joinSessionSchema.parse({ sessionCode: sanitizedCode });
 
     const { data, error } = await supabase
       .from('carts')
       .select('*')
-      .eq('share_token', sessionCode)
+      .eq('share_token', validatedCode)
       .eq('is_collective', true)
       .single();
 

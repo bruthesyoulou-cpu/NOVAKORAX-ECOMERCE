@@ -3,6 +3,7 @@
 import { supabase } from '@/utils/supabaseClient';
 import { productCreationSchema } from '@/lib/validations/admin';
 import { assertAdmin } from './guard';
+import { sanitize } from '@/utils/sanitizer';
 
 /**
  * Crée et publie un produit de manière sécurisée dans la base de données Supabase.
@@ -26,19 +27,22 @@ export async function publishProduct(productData: {
     // 1. Validation de sécurité (Accès Admin)
     await assertAdmin();
 
-    // 2. Validation Zod des paramètres requis
+    // 2. Sanitisation récursive des entrées
+    const sanitizedData = sanitize(productData);
+
+    // 3. Validation Zod des paramètres requis
     const validated = productCreationSchema.parse({
-      shopId: productData.shopId,
-      name: productData.name,
-      price: productData.price,
-      stock: productData.stock,
-      description: productData.description || 'Produit de qualité supérieure Novakorax.',
-      category: productData.category,
-      imageUrl: productData.imageUrl,
-      sizes: productData.sizes,
-      colors: productData.colors,
-      isCollector: productData.isCollector,
-      blockchainHash: productData.blockchainHash,
+      shopId: sanitizedData.shopId,
+      name: sanitizedData.name,
+      price: sanitizedData.price,
+      stock: sanitizedData.stock,
+      description: sanitizedData.description || 'Produit de qualité supérieure Novakorax.',
+      category: sanitizedData.category,
+      imageUrl: sanitizedData.imageUrl,
+      sizes: sanitizedData.sizes,
+      colors: sanitizedData.colors,
+      isCollector: sanitizedData.isCollector,
+      blockchainHash: sanitizedData.blockchainHash,
     });
 
     // 3. Enregistrement dans Supabase
