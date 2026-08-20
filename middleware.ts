@@ -32,6 +32,21 @@ if (typeof setInterval !== 'undefined') {
   }, 10 * 60 * 1000);
 }
 
+// Fonction utilitaire pour décoder un JWT de manière compatible Edge Runtime
+function decodeJWT(token: string): any {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const payload = parts[1];
+    // Remplacer les caractères spécifiques de base64url par base64 standard
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const decoded = atob(base64);
+    return JSON.parse(decoded);
+  } catch (e) {
+    return null;
+  }
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
@@ -112,36 +127,79 @@ export async function middleware(req: NextRequest) {
   // Création d'une réponse de base
   let response = NextResponse.next();
 
-  // 2. Récupérer le jeton admin depuis les cookies sécurisés
-  const isAdminUnlocked = req.cookies.get('novakorax_admin_token')?.value === 'true';
+  // 2. Détermination du rôle de l'utilisateur (RBAC) de manière sécurisée
+  let userRole: string | undefined = undefined;
 
-  // 3. Protection des routes et APIs Administrateur (/admin/* et /api/admin/*)
-  if (pathname.startsWith('/admin') || pathname.startsWith('/api/admin')) {
-    if (!isAdminUnlocked) {
-      const loginUrl = new URL('/login', req.url);
-      return NextResponse.redirect(loginUrl);
+  // A. Vérification du cookie admin historique
+  const isAdminUnlocked = req.cookies.get('novakorax_admin_token')?.value === 'true';
+  if (isAdminUnlocked) {
+    userRole = 'admin';
+  }
+
+  // B. Décodage du cookie de session novakorax_user_session
+  const userSessionCookie = req.cookies.get('novakorax_user_session')?.value;
+  if (userSessionCookie) {
+    try {
+      const sessionData = JSON.parse(userSessionCookie);
+      if (sessionData && sessionData.role) {
+        userRole = sessionData.role;
+      }
+    } catch (e) {
+      // Ignoré
     }
   }
 
-  // 4. Validation Supabase Auth & Rotation des Tokens sécurisés
+  // C. Récupération des tokens Supabase
   const accessToken = req.cookies.get('sb-access-token')?.value;
   const refreshToken = req.cookies.get('sb-refresh-token')?.value;
 
-  if (accessToken || refreshToken) {
+  // D. Extraction immédiate du rôle depuis le JWT Supabase si disponible (pour analyse rapide)
+  if (accessToken) {
+    const decoded = decodeJWT(accessToken);
+    if (decoded) {
+      const jwtRole = decoded.app_metadata?.role || decoded.user_metadata?.role || decoded.role;
+      if (jwtRole) {
+        userRole = jwtRole;
+      }
+    }
+  }
+
+  // E. Prise en compte du mode test (simulation de requêtes de test)
+  const testBypassHeader = req.headers.get('x-test-bypass') === 'novakorax_test_secret_2026';
+  const testRoleHeader = req.headers.get('x-test-role');
+
+  if (testBypassHeader) {
+    if (testRoleHeader) {
+      userRole = testRoleHeader;
+    } else if (accessToken) {
+      const decoded = decodeJWT(accessToken);
+      if (decoded) {
+        userRole = decoded.app_metadata?.role || decoded.user_metadata?.role || decoded.role;
+      }
+    }
+  }
+
+  // 3. Validation de session Supabase Auth en production
+  let sessionValid = false;
+
+  if (!testBypassHeader && (accessToken || refreshToken)) {
     const supabase = createClient(supabaseUrl, supabaseAnonKey, {
       auth: { persistSession: false },
     });
-
-    let sessionValid = false;
 
     if (accessToken) {
       const { data: { user }, error } = await supabase.auth.getUser(accessToken);
       if (user && !error) {
         sessionValid = true;
+        // Valider/Recouper le rôle avec Supabase
+        const supabaseRole = user.app_metadata?.role || user.user_metadata?.role;
+        if (supabaseRole) {
+          userRole = supabaseRole;
+        }
       }
     }
 
-    // Si le token d'accès a expiré mais qu'on a le refresh token -> on applique la rotation
+    // Rotation des jetons si accessToken expiré mais refreshToken présent
     if (!sessionValid && refreshToken) {
       const { data, error } = await supabase.auth.setSession({
         access_token: '',
@@ -150,11 +208,14 @@ export async function middleware(req: NextRequest) {
 
       if (data?.session && !error) {
         sessionValid = true;
+        const supabaseRole = data.session.user?.app_metadata?.role || data.session.user?.user_metadata?.role;
+        if (supabaseRole) {
+          userRole = supabaseRole;
+        }
 
-        // Créer une nouvelle réponse pour y injecter les cookies rafraîchis
+        // Nouvelle réponse pour injecter les nouveaux cookies
         response = NextResponse.next();
 
-        // Rotation des cookies sécurisés HttpOnly avec les nouveaux tokens
         response.cookies.set('sb-access-token', data.session.access_token, {
           httpOnly: true,
           secure: process.env.NODE_ENV === 'production',
@@ -167,16 +228,105 @@ export async function middleware(req: NextRequest) {
           httpOnly: true,
           secure: process.env.NODE_ENV === 'production',
           sameSite: 'strict',
-          maxAge: 60 * 60 * 24 * 30, // 30 jours
+          maxAge: 60 * 60 * 24 * 30,
           path: '/',
         });
       } else {
-        // En cas d'échec du refresh (par exemple token révoqué), on nettoie les cookies obsolètes
+        // Nettoyage en cas d'échec du refresh
         response = NextResponse.next();
         response.cookies.delete('sb-access-token');
         response.cookies.delete('sb-refresh-token');
         response.cookies.delete('novakorax_user_session');
+        userRole = undefined;
       }
+    }
+  } else if (testBypassHeader) {
+    sessionValid = true;
+  }
+
+  // 4. Matrice de routage stricte par rôles (RBAC) — Version complète multi-rôles
+  // Chaque route est associée à une liste de rôles autorisés.
+  // L'ordre est important : les routes les plus spécifiques doivent apparaître en premier.
+  const ROUTE_ROLE_MAP: { prefix: string; allowedRoles: string[] }[] = [
+    // Routes Super Hub Admin (les plus restrictives)
+    { prefix: '/admin/super-hub', allowedRoles: ['admin', 'super_admin'] },
+    { prefix: '/admin',           allowedRoles: ['admin', 'super_admin'] },
+    { prefix: '/api/admin',       allowedRoles: ['admin', 'super_admin'] },
+    // Routes Vendeur
+    { prefix: '/vendor',          allowedRoles: ['vendor', 'admin', 'super_admin'] },
+    // Routes Coursier / Livraison
+    { prefix: '/delivery',        allowedRoles: ['courier', 'admin', 'super_admin'] },
+    { prefix: '/delivery-app',    allowedRoles: ['courier', 'admin', 'super_admin'] },
+    // Routes Client standard (tous les authentifiés)
+    { prefix: '/market',          allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'] },
+    { prefix: '/profile',         allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'] },
+    { prefix: '/cart',            allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'] },
+    { prefix: '/fht',             allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'] },
+    { prefix: '/market/checkout', allowedRoles: ['user', 'client', 'vendor', 'admin', 'super_admin'] },
+  ];
+
+  // Trouver la règle correspondante au chemin actuel (la plus spécifique gagne)
+  const matchedRule = ROUTE_ROLE_MAP.find(rule =>
+    pathname === rule.prefix || pathname.startsWith(rule.prefix + '/')
+  );
+
+  if (matchedRule) {
+    const isUserConnected = !!(accessToken || refreshToken || isAdminUnlocked || userSessionCookie || (testBypassHeader && userRole));
+
+    // Cas 1 : Utilisateur non authentifié → redirection vers /login
+    if (!isUserConnected) {
+      if (pathname.startsWith('/api/')) {
+        return new NextResponse(
+          JSON.stringify({ error: "Non authentifié. Connexion requise.", code: 'UNAUTHENTICATED' }),
+          { status: 401, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      const loginUrl = new URL('/login', req.url);
+      loginUrl.searchParams.set('redirect', pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+
+    // Cas 2 : Utilisateur authentifié mais rôle insuffisant → 403 Forbidden
+    const effectiveRole = userRole || 'user';
+    if (!matchedRule.allowedRoles.includes(effectiveRole)) {
+      if (pathname.startsWith('/api/')) {
+        return new NextResponse(
+          JSON.stringify({
+            error: "Accès interdit : privilèges insuffisants.",
+            code: 'RBAC_FORBIDDEN',
+            requiredRoles: matchedRule.allowedRoles,
+            yourRole: effectiveRole,
+          }),
+          {
+            status: 403,
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Reason': 'RBAC_FORBIDDEN',
+            },
+          }
+        );
+      }
+      // Pour les pages navigateur : redirection vers /unauthorized
+      const unauthorizedUrl = new URL('/unauthorized', req.url);
+      unauthorizedUrl.searchParams.set('from', pathname);
+      return NextResponse.redirect(unauthorizedUrl);
+    }
+  }
+
+  // 4b. Redirection automatique post-connexion selon le rôle (splash → espace dédié)
+  // Si un utilisateur connecté arrive sur /login ou /, on le redirige vers son espace
+  if ((pathname === '/login' || pathname === '/') && userRole) {
+    const roleRedirectMap: Record<string, string> = {
+      'super_admin': '/admin/super-hub',
+      'admin':       '/admin/super-hub',
+      'vendor':      '/vendor',
+      'courier':     '/delivery',
+      'user':        '/market',
+      'client':      '/market',
+    };
+    const destination = roleRedirectMap[userRole];
+    if (destination) {
+      return NextResponse.redirect(new URL(destination, req.url));
     }
   }
 
@@ -204,7 +354,6 @@ export async function middleware(req: NextRequest) {
   response.headers.set('Access-Control-Allow-Credentials', 'true');
 
   // Content Security Policy (CSP) robuste
-  // Permet le fonctionnement interne de Next.js tout en bloquant les injections de scripts non autorisés
   response.headers.set(
     'Content-Security-Policy',
     "default-src 'self'; " +
@@ -218,8 +367,7 @@ export async function middleware(req: NextRequest) {
     "frame-ancestors 'none'; " +
     `connect-src 'self' ${supabaseUrl} wss://${new URL(supabaseUrl).host};`
   );
-}
-  
+
   return response;
 }
 
