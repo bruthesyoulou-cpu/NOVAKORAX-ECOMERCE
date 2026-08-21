@@ -55,6 +55,17 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
     loginWithBiometric
   } = useMultiAuth();
 
+  // Configurer le comportement du clavier virtuel pour qu'il n'obstrue pas les boutons du bas (Overlays Content)
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'virtualKeyboard' in navigator) {
+      try {
+        (navigator as any).virtualKeyboard.overlaysContent = true;
+      } catch (e) {
+        console.warn("VirtualKeyboard API overlaysContent non supporté.");
+      }
+    }
+  }, []);
+
   // --- États pour l'authentification classique ---
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
@@ -289,6 +300,7 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
                     <Phone className="absolute left-3.5 top-3.5 text-slate-400" size={16} />
                     <input
                       type="tel"
+                      inputMode="tel"
                       required
                       value={phoneInput}
                       onChange={(e) => setPhoneInput(e.target.value)}
@@ -341,6 +353,8 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
                   </label>
                   <input
                     type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     required
                     maxLength={6}
                     value={otpCode}

@@ -182,4 +182,67 @@ button, a, [role="button"] {
   display: none;
 }
 
+/* ═══════════════════════════════════════════════════════
+   PRINT STYLES (@media print)
+   Formats supportés :
+   - .print-card : Carte de visite vendeur (85x55mm)
+   - .print-invoice : Facture & Certificat A4
+   - .print-receipt : Ticket de caisse (80mm/58mm)
+═══════════════════════════════════════════════════════ */
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  
+  /* Masquer tous les éléments d'interface non imprimables */
+  .no-print, 
+  header, 
+  footer, 
+  nav, 
+  button, 
+  .fixed, 
+  .absolute {
+    display: none !important;
+  }
+
+  /* Format Carte de visite (85x55mm) */
+  @page {
+    margin: 0;
+  }
+  
+  .print-card {
+    width: 85mm;
+    height: 55mm;
+    padding: 5mm;
+    box-sizing: border-box;
+    page-break-inside: avoid;
+    overflow: hidden;
+  }
+
+  /* Format Facture / Certificat A4 */
+  .print-invoice {
+    width: 100%;
+    max-width: 210mm;
+    height: auto;
+    box-sizing: border-box;
+    page-break-inside: avoid;
+    padding: 10mm;
+  }
+
+  /* Format Ticket de Caisse (80mm) */
+  .print-receipt {
+    width: 80mm;
+    padding: 4mm;
+    box-sizing: border-box;
+    font-family: monospace;
+    font-size: 9pt;
+    line-height: 1.3;
+    page-break-inside: avoid;
+  }
+}
+
+
 

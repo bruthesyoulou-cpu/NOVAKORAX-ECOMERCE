@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { Zap, X, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/utils/supabaseClient';
-import { triggerHaptic } from '@/utils/haptic';
+import { triggerHaptic, triggerHapticSuccess, triggerHapticError, triggerHapticClick } from '@/utils/haptic';
 
 type OneClickBuyButtonProps = {
   productId: string;
@@ -27,7 +27,7 @@ export default function OneClickBuyButton({ productId, size, color, price, isDar
   }, []);
 
   const handleStartPurchase = () => {
-    triggerHaptic(50);
+    triggerHapticClick();
     setCountdown(2); // Délai de 2 secondes pour annulation rapide
     setIsPending(true);
 
@@ -51,7 +51,7 @@ export default function OneClickBuyButton({ productId, size, color, price, isDar
     setIsPending(false);
     setCountdown(0);
     toast.error("Achat annulé !");
-    triggerHaptic(10);
+    triggerHapticClick();
   };
 
   const executePurchase = async () => {
@@ -60,6 +60,7 @@ export default function OneClickBuyButton({ productId, size, color, price, isDar
       if (!session) {
         toast.error("Veuillez vous connecter pour utiliser l'Achat 1-Clic.");
         setIsPending(false);
+        triggerHapticError();
         return;
       }
 
@@ -87,7 +88,7 @@ export default function OneClickBuyButton({ productId, size, color, price, isDar
         throw new Error(resData.error || "Une erreur est survenue lors de l'achat.");
       }
 
-      triggerHaptic(100);
+      triggerHapticSuccess();
       toast.success(
         <div className="space-y-1">
           <p className="font-bold text-emerald-400">🚀 Achat 1-Clic Confirmé !</p>
@@ -101,6 +102,7 @@ export default function OneClickBuyButton({ productId, size, color, price, isDar
       if (onSuccess) onSuccess();
     } catch (err: any) {
       toast.error(err.message || "Impossible de finaliser l'achat.");
+      triggerHapticError();
       setIsPending(false);
     }
   };

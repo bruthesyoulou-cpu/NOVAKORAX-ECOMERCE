@@ -13,7 +13,11 @@ import DeliveryAdminSyncPanel from './DeliveryAdminSyncPanel';
 import DeliverySidebar from './DeliverySidebar';
 import { DeliveryOfflineManager } from '@/utils/deliveryOfflineSync';
 import { supabase } from '@/utils/supabaseClient';
-import { useLegalGeolocation } from '@/hooks/useLegalGeolocation';
+import { useRobustGeolocation } from '@/hooks/useRobustGeolocation';
+import { useScreenWakeLock } from '@/hooks/useScreenWakeLock';
+import { useUniversalPrinter } from '@/hooks/useUniversalPrinter';
+import { Printer } from 'lucide-react';
+import { triggerHapticClick, triggerHapticSuccess, triggerHapticWarning, triggerHapticError } from '@/utils/haptic';
 
 type DeliveryAppHubProps = {
   isDarkMode: boolean;
@@ -79,17 +83,24 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
   ]);
   const [inputMessage, setInputMessage] = useState('');
 
-  // --- SUIVI GPS LÉGAL & GÉOLOCALISATION CERTIFIÉE ---
-  const { startTracking, stopTracking, gpsCoords } = useLegalGeolocation();
+  // --- SUIVI GPS DE SECOURS ET IMPRESSION UNIVERSELLE ---
+  const { startGpsTracking, stopGpsTracking, coords: gpsCoords } = useRobustGeolocation();
+  const { requestWakeLock, releaseWakeLock } = useScreenWakeLock();
+  const { printSystemElement, connectBluetoothPrinter, disconnectBluetoothPrinter, printBluetoothReceipt, bluetoothConnected, deviceName } = useUniversalPrinter();
 
-  // Démarrage/Arrêt du suivi automatique lorsque le livreur est sur son tableau de bord
+  // Démarrage/Arrêt du suivi automatique et verrou d'écran lorsque le livreur est sur son tableau de bord
   useEffect(() => {
     if (authStep === 'dashboard') {
-      startTracking();
+      startGpsTracking();
+      requestWakeLock();
     } else {
-      stopTracking();
+      stopGpsTracking();
+      releaseWakeLock();
     }
-    return () => stopTracking();
+    return () => {
+      stopGpsTracking();
+      releaseWakeLock();
+    };
   }, [authStep]);
 
   // Diffusion WebSocket (Supabase Realtime) toutes les 10 secondes pour chaque commande assignée
@@ -288,6 +299,7 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
   const handleSignatureSaved = (signatureBase64: string) => {
     setCapturedSignature(signatureBase64);
     setActiveModal('photo');
+    triggerHapticClick();
     toast.success("Signature digitale enregistrée ! Veuillez prendre la photo de confirmation.");
   };
 
@@ -295,6 +307,7 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
     setClientIsAbsent(true);
     setCapturedSignature(null);
     setActiveModal('photo');
+    triggerHapticWarning();
     toast.warning("Client absent : La photo du colis sera envoyée au serveur et au client.");
   };
 
@@ -317,12 +330,14 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
     };
 
     if (isOnline) {
+      triggerHapticSuccess();
       if (clientIsAbsent) {
         toast.success(`Commande ${selectedOrder.id} validée (Client absent). Photo transmise au client et au Panel Admin ! (Redevance FHT : 1 000 FCFA)`);
       } else {
         toast.success(`Commande ${selectedOrder.id} validée avec succès ! (Redevance solidaire de 1 000 FCFA versée & Certifié Blockchain)`);
       }
     } else {
+      triggerHapticWarning();
       DeliveryOfflineManager.saveOfflineProof(proof);
       toast.warning("Mode hors-ligne : Preuve enregistrée en local. Synchro automatique au retour du réseau.");
     }
@@ -418,6 +433,18 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
                   )}
                 </button>
 
+                <button
+                  onClick={bluetoothConnected ? disconnectBluetoothPrinter : connectBluetoothPrinter}
+                  className={`px-3 py-1 text-xs font-bold uppercase rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 ${
+                    bluetoothConnected 
+                      ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30 shadow-[0_0_10px_rgba(16,185,129,0.25)]'
+                      : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+                  }`}
+                  title={bluetoothConnected ? "Déconnecter l'imprimante Bluetooth" : "Connecter une imprimante thermique Bluetooth"}
+                >
+                  <Printer size={13} /> {bluetoothConnected ? `Prêt` : 'Bluetooth'}
+                </button>
+
                 {isOnline ? (
                   <span className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/20 text-emerald-400 text-xs font-mono font-bold border border-emerald-500/30">
                     <Wifi size={14} /> En ligne
@@ -478,12 +505,59 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
                       >
                         <FileText size={16} />
                       </button>
+
+                      {/* Impression standard */}
+                      <button
+                        onClick={() => printSystemElement(`order-print-${order.id}`, 'receipt')}
+                        className="p-2.5 rounded-xl bg-white/5 text-slate-300 hover:bg-cyan-500/20 hover:text-cyan-400 hover:border-cyan-500/40 border border-transparent transition-all cursor-pointer"
+                        title="Imprimer le Ticket (Système)"
+                      >
+                        <Printer size={16} />
+                      </button>
+
+                      {/* Impression Bluetooth thermique */}
+                      {bluetoothConnected && (
+                        <button
+                          onClick={() => printBluetoothReceipt(
+                            `NOVAKORAX STREETWEAR\n----------------\nRECU DE LIVRAISON SÉCURISÉ\n----------------\nCommande: ${order.id}\nClient: ${order.client}\nArticles: ${order.items}\nTotal: ${order.amount}\n----------------\nMerci (2% reversés FHT)`
+                          )}
+                          className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 transition-all cursor-pointer animate-pulse"
+                          title="Imprimer via Bluetooth (ESC/POS)"
+                        >
+                          🖨️
+                        </button>
+                      )}
+
                       <button
                         onClick={() => handleStartValidation(order)}
                         className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 transition-all cursor-pointer flex items-center justify-center gap-2"
                       >
                         <QrCode size={14} /> Valider la livraison
                       </button>
+
+                      {/* Élément caché en dehors de l'impression physique pour le ticket système */}
+                      <div id={`order-print-${order.id}`} className="hidden print-receipt text-black bg-white p-4 font-mono text-[10px] leading-tight">
+                        <div className="text-center font-bold text-sm mb-1">NOVAKORAX</div>
+                        <div className="text-center text-[8px] mb-2 uppercase tracking-wider">Streetwear de Luxe & Solidaire</div>
+                        <div className="border-t border-b border-black border-dashed py-1 my-1.5 space-y-0.5">
+                          <div>CMD : {order.id}</div>
+                          <div>DATE : {new Date().toLocaleString('fr-FR')}</div>
+                          <div>CLIENT : {order.client}</div>
+                          <div>TEL : {order.clientPhone}</div>
+                        </div>
+                        <div className="space-y-1 mb-2">
+                          <div className="font-bold">Articles :</div>
+                          <div>{order.items}</div>
+                          <div className="text-[8px] italic">Redevance FHT : 1 000 FCFA</div>
+                        </div>
+                        <div className="border-t border-black border-dashed pt-1.5 flex justify-between font-bold text-xs">
+                          <span>MONTANT TOTAL :</span>
+                          <span>{order.amount}</span>
+                        </div>
+                        <div className="text-center text-[7px] mt-4">
+                          * 2% de micro-dons reversés à la fondation FHT *
+                        </div>
+                      </div>
                     </div>
                   </div>
                 ))}
