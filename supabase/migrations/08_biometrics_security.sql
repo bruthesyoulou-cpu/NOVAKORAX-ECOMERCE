@@ -22,9 +22,12 @@ CREATE INDEX IF NOT EXISTS idx_user_authenticators_credential_id ON public.user_
 -- Enable RLS for user_authenticators
 ALTER TABLE public.user_authenticators ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Allow public select for authenticators verification" 
-ON public.user_authenticators FOR SELECT 
-USING (true);
+-- CORRECTIF SÉCURITÉ : La politique SELECT publique était trop permissive.
+-- Les credentials WebAuthn ne doivent être lisibles que par leur propriétaire.
+-- La vérification d'assertion côté serveur se fait via service_role (bypass RLS).
+CREATE POLICY "Users can view their own authenticators"
+ON public.user_authenticators FOR SELECT
+USING (auth.uid() = user_id);
 
 CREATE POLICY "Users can insert their own authenticators" 
 ON public.user_authenticators FOR INSERT 

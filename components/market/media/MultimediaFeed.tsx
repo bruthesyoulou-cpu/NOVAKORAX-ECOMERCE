@@ -4,6 +4,9 @@ import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Video, Image as ImageIcon, Heart, Share2, Sparkles, Bot, Plus, Trash2, ShoppingBag, Eye, Radio, Glasses, MessageSquare, Flame, Send, ShieldCheck, Zap } from 'lucide-react';
 import ShareSmartCartModal from '../shared/ShareSmartCartModal';
+import { supabase } from '@/utils/supabaseClient';
+import ViewerRestrictionBanner from '../shared/ViewerRestrictionBanner';
+
 
 type CommentItem = {
   id: string;
@@ -43,6 +46,29 @@ type MultimediaFeedProps = {
 };
 
 export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
+  const [profileType, setProfileType] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchProfileType = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('profile_type')
+            .eq('id', user.id)
+            .maybeSingle();
+          if (profile) {
+            setProfileType(profile.profile_type);
+          }
+        }
+      } catch (err) {
+        console.error("Erreur lors de la recuperation du profil :", err);
+      }
+    };
+    fetchProfileType();
+  }, []);
+
   const [posts, setPosts] = useState<MediaPost[]>([
     {
       id: 'post-1',
@@ -304,12 +330,21 @@ export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
         </div>
 
         <button
-          onClick={() => setShowNewPostModal(true)}
+          onClick={() => {
+            if (profileType === 'client' || profileType === 'user' || profileType === 'spectateur') {
+              toast.error("🚨 Mode Spectateur Actif : La publication est reservee aux marchands certifies !");
+            } else {
+              setShowNewPostModal(true);
+            }
+          }}
           className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(0,229,255,0.3)] flex items-center gap-2 cursor-pointer hover:opacity-90 transition-all"
         >
           <Plus size={16} /> Publier un Média / Live
         </button>
       </div>
+
+      {/* Bandeau de restriction d'accès Spectateur */}
+      <ViewerRestrictionBanner />
 
       {/* Modale de publication */}
       {showNewPostModal && (

@@ -253,16 +253,17 @@ export async function middleware(req: NextRequest) {
     { prefix: '/admin',           allowedRoles: ['admin', 'super_admin'] },
     { prefix: '/api/admin',       allowedRoles: ['admin', 'super_admin'] },
     // Routes Vendeur
+    { prefix: '/vendor/apply',    allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'] },
     { prefix: '/vendor',          allowedRoles: ['vendor', 'admin', 'super_admin'] },
     // Routes Coursier / Livraison
     { prefix: '/delivery',        allowedRoles: ['courier', 'admin', 'super_admin'] },
     { prefix: '/delivery-app',    allowedRoles: ['courier', 'admin', 'super_admin'] },
     // Routes Client standard (tous les authentifiés)
-    { prefix: '/market',          allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'] },
+    { prefix: '/market/checkout', allowedRoles: ['user', 'client', 'super_admin'] },
+    { prefix: '/market',          allowedRoles: ['user', 'client', 'super_admin'] },
+    { prefix: '/cart',            allowedRoles: ['user', 'client', 'super_admin'] },
     { prefix: '/profile',         allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'] },
-    { prefix: '/cart',            allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'] },
     { prefix: '/fht',             allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'] },
-    { prefix: '/market/checkout', allowedRoles: ['user', 'client', 'vendor', 'admin', 'super_admin'] },
   ];
 
   // Trouver la règle correspondante au chemin actuel (la plus spécifique gagne)
@@ -306,7 +307,12 @@ export async function middleware(req: NextRequest) {
           }
         );
       }
-      // Pour les pages navigateur : redirection vers /unauthorized
+      // Pour les pages de vendeur (non autorisées) : redirection vers /vendor/apply
+      if (pathname.startsWith('/vendor')) {
+        const applyUrl = new URL('/vendor/apply', req.url);
+        return NextResponse.redirect(applyUrl);
+      }
+      // Pour les autres pages navigateur : redirection vers /unauthorized
       const unauthorizedUrl = new URL('/unauthorized', req.url);
       unauthorizedUrl.searchParams.set('from', pathname);
       return NextResponse.redirect(unauthorizedUrl);

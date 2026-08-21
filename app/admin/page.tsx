@@ -1,5 +1,4 @@
 'use client';
-import FavoritesView from './shared/FavoritesView';
 import MarketHub from '@/components/market/MarketHub';
 import { useState, useEffect } from 'react';
 import { Toaster, toast } from 'sonner';
@@ -70,6 +69,26 @@ export default function HomePage() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [showPasswordModal, setShowPasswordModal] = useState<boolean>(false);
   const [adminPassword, setAdminPassword] = useState<string>('');
+  const [clickCount, setClickCount] = useState<number>(0);
+
+  const handleAdminTitleClick = () => {
+    setClickCount((prev) => {
+      const next = prev + 1;
+      if (next === 3) {
+        setShowPasswordModal(true);
+        toast.info("🔑 Combinaison secrète détectée ! Saisie du mot de passe requise...");
+        return 0;
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (clickCount > 0) {
+      const timer = setTimeout(() => setClickCount(0), 600); // 600ms pour réaliser le triple clic
+      return () => clearTimeout(timer);
+    }
+  }, [clickCount]);
 
   const [marketTab, setMarketTab] = useState<'official' | 'pro' | 'media' | 'donation' | 'reviews'>('official');
   const [selectedStore, setSelectedStore] = useState<{ name: string; isOfficial: boolean } | null>(null);
@@ -305,10 +324,10 @@ export default function HomePage() {
 
           <div className="relative z-10 text-center space-y-2 mt-4 mb-8">
             <h1 
-              onDoubleClick={() => setShowPasswordModal(true)}
+              onClick={handleAdminTitleClick}
               style={{ color: accentColorHex }}
               className="text-5xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-[#00E5FF] via-[#FF7A00] to-[#0A1F44] animate-pulse cursor-pointer select-none"
-              title="Double-cliquez ici pour l'accès admin rapide"
+              title="Cliquez trois fois ici pour l'accès admin rapide"
             >
               {dynamicPlatformName}
             </h1>

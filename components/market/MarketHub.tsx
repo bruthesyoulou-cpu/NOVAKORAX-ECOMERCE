@@ -7,7 +7,7 @@ import SmartSearchBar from './ai-features/SmartSearchBar';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ShoppingBag, Store, Video, Heart, ArrowLeft, Bot, Sparkles, Radio, Glasses, Search, Camera, Bell } from 'lucide-react';
-import StoreFrontView from './official/StoreFrontView';
+import StoreFrontView from './StoreFrontView';
 import VendorDashboard from './pro/VendorDashboard';
 import MultimediaFeed from './social/MultimediaFeed';
 import FavoritesView from './shared/FavoritesView';

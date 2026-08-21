@@ -211,7 +211,9 @@ BEGIN
         nickname, 
         email, 
         phone, 
-        profile_type
+        profile_type,
+        korax_score,
+        karma_solidaire
     ) VALUES (
         NEW.id,
         COALESCE(NEW.raw_user_meta_data->>'first_name', ''),
@@ -219,8 +221,11 @@ BEGIN
         COALESCE(NEW.raw_user_meta_data->>'nickname', split_part(NEW.email, '@', 1)),
         NEW.email,
         NEW.phone,
-        'client'
-    );
+        'client',
+        500,  -- Score de bienvenue Korax (conform aux spécifications produit)
+        0     -- Karma Solidaire initial
+    )
+    ON CONFLICT (id) DO NOTHING; -- Idempotence : éviter les doublons en cas de retry
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;

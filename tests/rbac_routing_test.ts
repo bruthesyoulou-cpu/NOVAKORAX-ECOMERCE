@@ -157,6 +157,61 @@ const TEST_CASES: TestCase[] = [
   }
 ];
 
+async function runTest(tc: TestCase): Promise<{ passed: boolean; actual: number; reason: string }> {
+  try {
+    // Préparation de la requête avec en-têtes/cookies de test
+    const headers = new Headers();
+    headers.set('x-test-bypass', 'novakorax_test_secret_2026');
+    
+    if (tc.role) {
+      headers.set('x-test-role', tc.role);
+      
+      // Simuler également le cookie de session sb-access-token
+      const fakeJWT = generateTestJWT(tc.role);
+      headers.set('Cookie', `sb-access-token=${fakeJWT}`);
+    }
+
+    const req = new NextRequest(tc.url, {
+      method: tc.method,
+      headers: headers
+    });
+
+    // Simulation du cookie de façon explicite (NextRequest le résout du header Cookie)
+    if (tc.role) {
+      const fakeJWT = generateTestJWT(tc.role);
+      req.cookies.set('sb-access-token', fakeJWT);
+    }
+
+    // Appel direct de la fonction middleware
+    const response = await middleware(req);
+    const status = response ? response.status : 200;
+
+    let pass = false;
+    let reason = "";
+
+    if (tc.expectedStatus === 200) {
+      // NextResponse.next() retourne généralement un statut 200 (ou null selon les cas, mais en Next.js c'est 200)
+      pass = (status === 200);
+      reason = `Obtenu: ${status}, Attendu: 200`;
+    } else if (tc.expectedStatus === 307 || tc.expectedStatus === 302) {
+      // Redirection
+      const isRedirect = status === 307 || status === 302;
+      const redirectUrl = response ? response.headers.get('location') : '';
+      const matchRedirect = tc.expectedRedirectTo ? redirectUrl?.includes(tc.expectedRedirectTo) : true;
+      pass = isRedirect && matchRedirect;
+      reason = `Obtenu: Redirection ${status} vers ${redirectUrl}, Attendu: Redirection vers ${tc.expectedRedirectTo}`;
+    } else {
+      // Rejet 401 ou 403
+      pass = (status === tc.expectedStatus);
+      reason = `Obtenu: ${status}, Attendu: ${tc.expectedStatus}`;
+    }
+
+    return { passed: pass, actual: status, reason };
+  } catch (error: any) {
+    return { passed: false, actual: -1, reason: `Erreur: ${error.message}` };
+  }
+}
+
 async function runTests() {
   console.log("==================================================");
   console.log("DÉBUT DES TESTS RBAC DE ROUTAGE ET MIDDLEWARE");
@@ -166,66 +221,14 @@ async function runTests() {
   let failureCount = 0;
 
   for (const tc of TEST_CASES) {
-    try {
-      // Préparation de la requête avec en-têtes/cookies de test
-      const headers = new Headers();
-      headers.set('x-test-bypass', 'novakorax_test_secret_2026');
-      
-      if (tc.role) {
-        headers.set('x-test-role', tc.role);
-        
-        // Simuler également le cookie de session sb-access-token
-        const fakeJWT = generateTestJWT(tc.role);
-        headers.set('Cookie', `sb-access-token=${fakeJWT}`);
-      }
-
-      const req = new NextRequest(tc.url, {
-        method: tc.method,
-        headers: headers
-      });
-
-      // Simulation du cookie de façon explicite (NextRequest le résout du header Cookie)
-      if (tc.role) {
-        const fakeJWT = generateTestJWT(tc.role);
-        req.cookies.set('sb-access-token', fakeJWT);
-      }
-
-      // Appel direct de la fonction middleware
-      const response = await middleware(req);
-      const status = response ? response.status : 200;
-
-      let pass = false;
-      let reason = "";
-
-      if (tc.expectedStatus === 200) {
-        // NextResponse.next() retourne généralement un statut 200 (ou null selon les cas, mais en Next.js c'est 200)
-        pass = (status === 200);
-        reason = `Obtenu: ${status}, Attendu: 200`;
-      } else if (tc.expectedStatus === 307 || tc.expectedStatus === 302) {
-        // Redirection
-        const isRedirect = status === 307 || status === 302;
-        const redirectUrl = response ? response.headers.get('location') : '';
-        const matchRedirect = tc.expectedRedirectTo ? redirectUrl?.includes(tc.expectedRedirectTo) : true;
-        pass = isRedirect && matchRedirect;
-        reason = `Obtenu: Redirection ${status} vers ${redirectUrl}, Attendu: Redirection vers ${tc.expectedRedirectTo}`;
-      } else {
-        // Rejet 401 ou 403
-        pass = (status === tc.expectedStatus);
-        reason = `Obtenu: ${status}, Attendu: ${tc.expectedStatus}`;
-      }
-
-      if (pass) {
-        console.log(`[SUCCÈS] - ${tc.name}`);
-        console.log(`   -> ${reason}`);
-        successCount++;
-      } else {
-        console.error(`[ÉCHEC] - ${tc.name}`);
-        console.error(`   -> ${reason}`);
-        failureCount++;
-      }
-    } catch (error: any) {
-      console.error(`[ERREUR] - ${tc.name}`);
-      console.error(`   -> ${error.message}`);
+    const res = await runTest(tc);
+    if (res.passed) {
+      console.log(`[SUCCÈS] - ${tc.name}`);
+      console.log(`   -> ${res.reason}`);
+      successCount++;
+    } else {
+      console.error(`[ÉCHEC] - ${tc.name}`);
+      console.error(`   -> ${res.reason}`);
       failureCount++;
     }
   }
@@ -238,8 +241,7 @@ async function runTests() {
 
   if (failureCount > 0) {
     process.exit(1);
-    return { passed: status === tc.expectedStatus, actual: status };
-  } catch { return { passed: false, actual: -1 }; }
+  }
 }
 
 async function main() {
@@ -247,8 +249,8 @@ async function main() {
   let passed = 0; let failed = 0;
   for (const tc of TEST_CASES) {
     const r = await runTest(tc);
-    if (r.passed) { passed++; console.log("PASS  " + tc.description); }
-    else { failed++; console.log("FAIL  " + tc.description + " | attendu:" + tc.expectedStatus + " recu:" + r.actual); }
+    if (r.passed) { passed++; console.log("PASS  " + tc.name); }
+    else { failed++; console.log("FAIL  " + tc.name + " | attendu:" + tc.expectedStatus + " recu:" + r.actual + " | " + r.reason); }
   }
   console.log(`\nResultats: ${passed}/${TEST_CASES.length} tests reussis`);
   if (failed === 0) console.log("VERDICT: [MATRICE RBAC ETANCHE - PRET POUR LA PRODUCTION]");
@@ -256,7 +258,7 @@ async function main() {
   process.exit(failed > 0 ? 1 : 0);
 }
 
-if (require.main === module) {
+if (typeof require !== 'undefined' && require.main === module) {
   main().catch(err => {
     console.error("Erreur critique lors de l'exécution des tests:", err);
     process.exit(1);

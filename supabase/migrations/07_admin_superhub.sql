@@ -10,14 +10,15 @@ ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS is_admin BOOLEAN DEFAULT fa
 -- Mettre à jour l'utilisateur par défaut d'admin (par exemple si nickname est 'admin')
 UPDATE public.profiles SET is_admin = true WHERE nickname = 'admin';
 
--- 2. FONCTION DE SÉCURITÉ : check_is_admin
--- Permet de vérifier de manière centralisée si un utilisateur possède les droits d'administration
+-- 2. FONCTION DE SÉCURITÉ : check_is_admin (VERSION DURCIE)
+-- CORRECTIF CRITIQUE : Suppression de la dépendance au nickname='admin' (injectable / bypassable)
+-- La vérification repose exclusivement sur la colonne booléenne `is_admin` avec SECURITY DEFINER.
 CREATE OR REPLACE FUNCTION public.check_is_admin(user_id UUID)
 RETURNS BOOLEAN AS $$
 DECLARE
     v_is_admin BOOLEAN;
 BEGIN
-    SELECT COALESCE(is_admin, FALSE) OR (nickname = 'admin')
+    SELECT COALESCE(is_admin, FALSE)
     INTO v_is_admin
     FROM public.profiles
     WHERE id = user_id;

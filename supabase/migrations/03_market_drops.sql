@@ -35,12 +35,8 @@ WITH CHECK (auth.uid() = owner_id);
 
 CREATE POLICY "Allow admins to perform all operations on shops"
 ON public.shops FOR ALL
-USING (
-    EXISTS (
-        SELECT 1 FROM public.profiles
-        WHERE id = auth.uid() AND nickname = 'admin'
-    )
-);
+USING (public.check_is_admin(auth.uid()))
+WITH CHECK (public.check_is_admin(auth.uid()));
 
 -- =========================================================================
 -- 2. TABLE: products
@@ -85,12 +81,8 @@ USING (
 
 CREATE POLICY "Allow admins to manage all products"
 ON public.products FOR ALL
-USING (
-    EXISTS (
-        SELECT 1 FROM public.profiles
-        WHERE id = auth.uid() AND nickname = 'admin'
-    )
-);
+USING (public.check_is_admin(auth.uid()))
+WITH CHECK (public.check_is_admin(auth.uid()));
 
 -- Index pour accélérer les jointures et la recherche Full-Text
 CREATE INDEX IF NOT EXISTS idx_products_shop_id ON public.products(shop_id);
@@ -121,12 +113,8 @@ USING (status IN ('active', 'scheduled', 'ended'));
 
 CREATE POLICY "Allow admins to manage drops"
 ON public.drops FOR ALL
-USING (
-    EXISTS (
-        SELECT 1 FROM public.profiles
-        WHERE id = auth.uid() AND nickname = 'admin'
-    )
-);
+USING (public.check_is_admin(auth.uid()))
+WITH CHECK (public.check_is_admin(auth.uid()));
 
 -- =========================================================================
 -- 4. TABLE: drop_products (Produits rattachés à un drop spécifique)
@@ -148,12 +136,8 @@ USING (true);
 
 CREATE POLICY "Allow admins to manage drop products"
 ON public.drop_products FOR ALL
-USING (
-    EXISTS (
-        SELECT 1 FROM public.profiles
-        WHERE id = auth.uid() AND nickname = 'admin'
-    )
-);
+USING (public.check_is_admin(auth.uid()))
+WITH CHECK (public.check_is_admin(auth.uid()));
 
 -- =========================================================================
 -- 5. TABLE: stock_reservations (Verrouillage temporaire anti-survente)

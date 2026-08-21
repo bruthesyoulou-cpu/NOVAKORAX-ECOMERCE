@@ -1,36 +1,32 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
 import { Toaster, toast } from 'sonner';
 import { Sun, Moon, ShieldCheck, Lock, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
-// --- IMPORT DE TON VRAI COMPOSANT ADMIN COMPLET (CONTENANT LA SIDEBAR ET TOUTES LES SECTIONS) ---
+// --- IMPORT DES COMPOSANTS D'ONBOARDING & D'AUTHENTIFICATION ---
+import RegisterClientModal from '@/components/auth/RegisterClientModal';
+import VendorOnboardingForm from '@/components/auth/VendorOnboardingForm';
+import CourierRegistrationForm from '@/components/auth/CourierRegistrationForm';
+import UnifiedAuthModal from '@/components/auth/UnifiedAuthModal';
+
+// --- IMPORT DE L'ADMIN SUPERHUB & ACTIONS ---
 import AdminDashboardPage from '@/app/admin/page';
 import { verifyAdminPassword } from '@/app/actions/adminAuth';
-import { supabase } from '@/utils/supabaseClient';
-import { signupSchema, loginSchema } from '@/lib/validations/authValidation';
-import { setSessionCookies } from '@/app/actions/authActions';
-
-type AuthFormData = {
-  name?: string;
-  email: string;
-  password: string;
-  confirmPassword?: string;
-};
 
 export default function LoginPage() {
   const router = useRouter();
   const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
-  const [loginMethod, setLoginMethod] = useState<string>('classic');
+  const [onboardingFlow, setOnboardingFlow] = useState<'none' | 'vendor' | 'courier'>('none');
+  const [isClientModalOpen, setIsClientModalOpen] = useState<boolean>(false);
   
   // --- ÉTATS POUR LA SÉCURITÉ ADMIN & ACCÈS DIRECT ---
   const [showAdminModal, setShowAdminModal] = useState<boolean>(false);
   const [adminPasswordInput, setAdminPasswordInput] = useState<string>('');
-  
   const [isAdminUnlocked, setIsAdminUnlocked] = useState<boolean>(false);
+  const [adminClickCount, setAdminClickCount] = useState<number>(0);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -39,12 +35,26 @@ export default function LoginPage() {
   }, []);
   
   const handleTripleClickAdmin = () => {
-    setShowAdminModal(true);
+    setAdminClickCount((prev) => {
+      const next = prev + 1;
+      if (next === 3) {
+        setShowAdminModal(true);
+        toast.info("🔑 Combinaison secrète détectée ! Saisie du mot de passe admin requise...");
+        return 0;
+      }
+      return next;
+    });
   };
+
+  useEffect(() => {
+    if (adminClickCount > 0) {
+      const timer = setTimeout(() => setAdminClickCount(0), 600); // 600ms window to complete triple click
+      return () => clearTimeout(timer);
+    }
+  }, [adminClickCount]);
 
   const handleAdminAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
     const res = await verifyAdminPassword(adminPasswordInput);
 
     if (res.success) {
@@ -58,9 +68,7 @@ export default function LoginPage() {
     }
   };
 
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<AuthFormData>();
-
-  // useEffect unique dédié uniquement au basculement du thème sombre/clair
+  // Basculement du thème sombre/clair
   useEffect(() => {
     if (isDarkMode) {
       document.documentElement.classList.add('dark');
@@ -69,212 +77,8 @@ export default function LoginPage() {
     }
   }, [isDarkMode]);
 
-  const onSubmit = async (data: AuthFormData) => {
-    try {
-      if (authMode === 'signup') {
-        // 1. Validation de l'inscription via Zod
-        const parsed = signupSchema.safeParse({
-          name: data.name,
-          email: data.email,
-          password: data.password,
-          confirmPassword: data.confirmPassword
-        });
-
-        if (!parsed.success) {
-          // Afficher la première erreur de validation Zod
-          const errorMessage = parsed.error.errors[0]?.message || "Données d'inscription invalides.";
-          toast.error(`❌ ${errorMessage}`);
-          return;
-        }
-
-        // 2. Inscription avec Supabase Auth
-        const { data: authData, error: authError } = await supabase.auth.signUp({
-          email: parsed.data.email,
-          password: parsed.data.password,
-          options: {
-            data: {
-              nickname: parsed.data.name,
-              first_name: parsed.data.name.split(' ')[0] || '',
-              last_name: parsed.data.name.split(' ').slice(1).join(' ') || '',
-            }
-          }
-        });
-
-        if (authError) {
-          toast.error("❌ Échec de l'inscription. Veuillez vérifier vos informations.");
-          return;
-        }
-
-        // 3. Définition des cookies si session active immédiate (selon config Supabase)
-        if (authData.session) {
-          await setSessionCookies(
-            authData.session.access_token,
-            authData.session.refresh_token,
-            parsed.data.email
-          );
-        }
-
-        toast.success("✨ Compte créé avec succès !");
-        
-        // Stockage de la session locale pour compatibilité client
-        localStorage.setItem('novakorax_user_session', JSON.stringify({ email: parsed.data.email, role: 'user' }));
-        
-        setTimeout(() => {
-          router.push('/');
-        }, 1000);
-
-      } else {
-        // Mode connexion
-        // 1. Validation via Zod
-        const parsed = loginSchema.safeParse({
-          email: data.email,
-          password: data.password
-        });
-
-        if (!parsed.success) {
-          toast.error("❌ Identifiants de connexion incorrects.");
-          return;
-        }
-
-        // 2. Vérification rapide si c'est un accès admin direct
-        const adminCheck = await verifyAdminPassword(parsed.data.password);
-        if (adminCheck.success) {
-          localStorage.setItem('novakorax_admin_unlocked', 'true');
-          setIsAdminUnlocked(true);
-          toast.success("🔐 Accès Administrateur direct autorisé !");
-          return;
-        }
-
-        // 3. Connexion via Supabase Auth
-        const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-          email: parsed.data.email,
-          password: parsed.data.password
-        });
-
-        if (authError || !authData.session) {
-          toast.error("❌ Identifiants de connexion incorrects.");
-          return;
-        }
-
-        // 4. Enregistrement des cookies HttpOnly de session côté serveur
-        await setSessionCookies(
-          authData.session.access_token,
-          authData.session.refresh_token,
-          parsed.data.email
-        );
-
-        toast.success("🔓 Connexion réussie ! Redirection...");
-        
-        localStorage.setItem('novakorax_user_session', JSON.stringify({ email: parsed.data.email, role: 'user' }));
-        
-        setTimeout(() => {
-          router.push('/');
-        }, 1000);
-      }
-    } catch (err) {
-      console.error("Erreur onSubmit d'authentification :", err);
-      toast.error("❌ Une erreur inattendue est survenue.");
-    }
-  };
-
   const switchMode = (mode: 'login' | 'signup') => {
     setAuthMode(mode);
-    reset();
-  };
-
-  const handleBiometricSuccess = async (methodName: string) => {
-    toast.success(`${methodName} authentifié ! Redirection...`);
-    const email = 'biometric.user@novakorax.com';
-    await setSessionCookies('biometric-fake-access-token', 'biometric-fake-refresh-token', email);
-    localStorage.setItem('novakorax_user_session', JSON.stringify({ email, role: 'user' }));
-    setTimeout(() => {
-      router.push('/');
-    }, 1000);
-  };
-
-  const base64urlToUint8Array = (base64url: string): Uint8Array => {
-    const padding = '='.repeat((4 - (base64url.length % 4)) % 4);
-    const base64 = (base64url + padding).replace(/-/g, '+').replace(/_/g, '/');
-    const rawData = window.atob(base64);
-    const outputArray = new Uint8Array(rawData.length);
-    for (let i = 0; i < rawData.length; ++i) {
-      outputArray[i] = rawData.charCodeAt(i);
-    }
-    return outputArray;
-  };
-
-  const bufferToBase64 = (buffer: ArrayBuffer): string => {
-    const bytes = new Uint8Array(buffer);
-    let binary = '';
-    for (let i = 0; i < bytes.byteLength; i++) {
-      binary += String.fromCharCode(bytes[i]);
-    }
-    return window.btoa(binary);
-  };
-
-  const handleWebAuthnLogin = async () => {
-    try {
-      toast.loading("🔐 Communication avec l'authentificateur...", { id: 'webauthn-login' });
-      
-      // 1. Obtenir les options de connexion
-      const optionsRes = await fetch('/api/auth/webauthn/login/options', { method: 'POST' });
-      if (!optionsRes.ok) {
-        throw new Error("Impossible d'obtenir les options de connexion.");
-      }
-      const options = await optionsRes.json();
-
-      // Convertir le challenge et les credentials autorisés
-      options.challenge = base64urlToUint8Array(options.challenge);
-      if (options.allowCredentials) {
-        options.allowCredentials = options.allowCredentials.map((cred: any) => ({
-          ...cred,
-          id: base64urlToUint8Array(cred.id)
-        }));
-      }
-
-      // 2. Cérémonie WebAuthn locale (Touch ID / Face ID)
-      const credential = await navigator.credentials.get({
-        publicKey: options
-      }) as PublicKeyCredential;
-
-      if (!credential) {
-        throw new Error("Authentification biométrique annulée.");
-      }
-
-      const response = credential.response as AuthenticatorAssertionResponse;
-
-      // 3. Envoyer la signature cryptographique pour vérification
-      const payload = {
-        id: credential.id,
-        response: {
-          clientDataJSON: bufferToBase64(response.clientDataJSON),
-          authenticatorData: bufferToBase64(response.authenticatorData),
-          signature: bufferToBase64(response.signature),
-          userHandle: response.userHandle ? bufferToBase64(response.userHandle) : null
-        }
-      };
-
-      const verifyRes = await fetch('/api/auth/webauthn/login/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      const verifyData = await verifyRes.json();
-      if (verifyData.success) {
-        toast.success("🔓 Authentification biométrique réussie !", { id: 'webauthn-login' });
-        localStorage.setItem('novakorax_user_session', JSON.stringify({ email: verifyData.email, role: 'user' }));
-        setTimeout(() => {
-          router.push('/');
-        }, 1000);
-      } else {
-        throw new Error(verifyData.error || "Signature biométrique invalide.");
-      }
-
-    } catch (err: any) {
-      console.error("Erreur login WebAuthn :", err);
-      toast.error(err.message || "La connexion biométrique a échoué.", { id: 'webauthn-login' });
-    }
   };
 
   // =========================================================================
@@ -284,7 +88,6 @@ export default function LoginPage() {
     return (
       <div className="min-h-screen relative">
         <Toaster position="top-right" richColors theme={isDarkMode ? 'dark' : 'light'} />
-        {/* Bouton de verrouillage rapide pour quitter le panneau admin si besoin */}
         <button
           onClick={() => {
             localStorage.removeItem('novakorax_admin_unlocked');
@@ -297,6 +100,41 @@ export default function LoginPage() {
         </button>
         <AdminDashboardPage />
       </div>
+    );
+  }
+
+  // =========================================================================
+  // 🚀 INTERFACES D'ONBOARDING MULTI-RÔLES
+  // =========================================================================
+  if (onboardingFlow === 'vendor') {
+    return (
+      <main className={`relative min-h-screen flex items-center justify-center overflow-hidden px-4 py-8 sm:px-6 lg:px-8 transition-colors duration-700 ${
+        isDarkMode ? 'bg-[#0A1F44] text-[#F3F4F6]' : 'bg-[#F8FAFC] text-[#1E293B]'
+      }`}>
+        <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 opacity-40 blur-3xl">
+          <div className="absolute -top-1/2 -left-1/2 w-[200%] h-[200%] bg-gradient-to-tr from-[#0A1F44] via-[#FF7A00] to-[#00E5FF] animate-pulse duration-1000 transform rotate-12 scale-125 opacity-60" />
+        </div>
+        <Toaster position="top-right" richColors theme={isDarkMode ? 'dark' : 'light'} />
+        <div className="relative z-10 w-full max-w-2xl">
+          <VendorOnboardingForm onBack={() => setOnboardingFlow('none')} />
+        </div>
+      </main>
+    );
+  }
+
+  if (onboardingFlow === 'courier') {
+    return (
+      <main className={`relative min-h-screen flex items-center justify-center overflow-hidden px-4 py-8 sm:px-6 lg:px-8 transition-colors duration-700 ${
+        isDarkMode ? 'bg-[#0A1F44] text-[#F3F4F6]' : 'bg-[#F8FAFC] text-[#1E293B]'
+      }`}>
+        <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 opacity-40 blur-3xl">
+          <div className="absolute -top-1/2 -left-1/2 w-[200%] h-[200%] bg-gradient-to-tr from-[#0A1F44] via-[#FF7A00] to-[#00E5FF] animate-pulse duration-1000 transform rotate-12 scale-125 opacity-60" />
+        </div>
+        <Toaster position="top-right" richColors theme={isDarkMode ? 'dark' : 'light'} />
+        <div className="relative z-10 w-full max-w-2xl">
+          <CourierRegistrationForm onBack={() => setOnboardingFlow('none')} />
+        </div>
+      </main>
     );
   }
 
@@ -343,7 +181,6 @@ export default function LoginPage() {
             NOVAKORAX
           </h1>
           <p 
-            onClick={handleTripleClickAdmin}
             className={`text-[10px] sm:text-[11px] uppercase tracking-[0.25em] ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}
           >
             Système d&apos;Accès Unifié & Sécurisé
@@ -370,234 +207,52 @@ export default function LoginPage() {
           </button>
         </div>
 
-        {/* Options de méthodes d'authentification avancées */}
-        <div className="grid grid-cols-5 gap-1.5 sm:gap-2 mb-6">
-          {[
-            { id: 'classic', label: 'Classic', icon: '✉️' },
-            { id: 'face', label: 'Facial', icon: '👤' },
-            { id: 'gesture', label: 'Gestuel', icon: '✍️' },
-            { id: 'qrcode', label: 'QR Code', icon: '📱' },
-            { id: 'fingerprint', label: 'Tactile', icon: '👆' },
-          ].map((method) => (
-            <button
-              key={method.id}
-              onClick={() => setLoginMethod(method.id)}
-              className={`flex flex-col items-center justify-center p-2 rounded-xl border text-[9px] sm:text-[10px] font-medium transition-all transform hover:scale-105 cursor-pointer ${
-                loginMethod === method.id
-                  ? 'border-[#00E5FF] bg-[#00E5FF]/10 text-[#00E5FF] shadow-[0_0_15px_rgba(0,229,255,0.3)]'
-                  : isDarkMode
-                  ? 'border-white/5 bg-white/5 text-slate-400 hover:border-white/20'
-                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300'
-              }`}
-            >
-              <span className="text-sm sm:text-base mb-1">{method.icon}</span>
-              <span className="truncate w-full text-center">{method.label}</span>
-            </button>
-          ))}
-        </div>
-
-        {/* Formulaire Classique & Champs Dynamiques */}
-        {loginMethod === 'classic' && (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {/* CONTENU DYNAMIQUE SELON LE MODE */}
+        {authMode === 'login' ? (
+          <UnifiedAuthModal isDarkMode={isDarkMode} />
+        ) : (
+          <div className="space-y-4 animate-fadeIn">
+            <h3 className={`text-xs uppercase tracking-widest text-center font-bold mb-4 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+              Choisissez votre profil d&apos;inscription
+            </h3>
             
-            {authMode === 'signup' && (
-              <div>
-                <label className={`block text-xs uppercase tracking-wider font-semibold mb-2 ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                  Nom complet
-                </label>
-                <input
-                  type="text"
-                  {...register('name', { required: "Le nom est requis" })}
-                  placeholder="Malonga Youlou"
-                  className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:border-[#00E5FF] transition-all ${
-                    isDarkMode ? 'bg-black/30 border-white/10 text-white' : 'bg-white border-slate-300 text-slate-900'
-                  }`}
-                />
-              </div>
-            )}
-
-            <div>
-              <label className={`block text-xs uppercase tracking-wider font-semibold mb-2 ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                Adresse e-mail
-              </label>
-              <input
-                type="email"
-                {...register('email', { required: "L'e-mail est requis" })}
-                placeholder="contact@novakorax.com"
-                className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:border-[#00E5FF] transition-all ${
-                  isDarkMode ? 'bg-black/30 border-white/10 text-white' : 'bg-white border-slate-300 text-slate-900'
-                }`}
-              />
-              {errors.email && <span className="text-[10px] text-red-400 mt-1 block">{errors.email.message}</span>}
-            </div>
-
-            <div>
-              <div className="flex justify-between items-center mb-2">
-                <label className={`block text-xs uppercase tracking-wider font-semibold ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                  Mot de passe
-                </label>
-                {authMode === 'login' && (
-                  <span 
-                    onClick={() => toast.info("Procédure de récupération envoyée")}
-                    className="text-xs text-[#00E5FF] cursor-pointer hover:underline"
-                  >
-                    Oublié ?
-                  </span>
-                )}
-              </div>
-              <input
-                type="password"
-                {...register('password', { required: "Mot de passe requis", minLength: { value: 6, message: "6 caractères minimum" } })}
-                placeholder="••••••••"
-                className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:border-[#00E5FF] transition-all ${
-                  isDarkMode ? 'bg-black/30 border-white/10 text-white' : 'bg-white border-slate-300 text-slate-900'
-                }`}
-              />
-              {errors.password && <span className="text-[10px] text-red-400 mt-1 block">{errors.password.message}</span>}
-            </div>
-
-            {authMode === 'signup' && (
-              <div>
-                <label className={`block text-xs uppercase tracking-wider font-semibold mb-2 ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                  Confirmation du mot de passe
-                </label>
-                <input
-                  type="password"
-                  {...register('confirmPassword', { required: "Confirmation requise" })}
-                  placeholder="••••••••"
-                  className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:border-[#00E5FF] transition-all ${
-                    isDarkMode ? 'bg-black/30 border-white/10 text-white' : 'bg-white border-slate-300 text-slate-900'
-                  }`}
-                />
-              </div>
-            )}
-
-            {/* Bouton principal avec effet de glow turquoise */}
             <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full py-3.5 mt-2 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-sm tracking-wide uppercase hover:opacity-95 active:scale-[0.98] transition-all shadow-[0_0_20px_rgba(0,229,255,0.4)] disabled:opacity-50 cursor-pointer"
+              type="button"
+              onClick={() => setIsClientModalOpen(true)}
+              className="w-full p-4 rounded-2xl border border-cyan-500/20 bg-cyan-950/10 hover:bg-cyan-950/20 text-left transition-all flex items-center justify-between group cursor-pointer"
             >
-              {isSubmitting ? 'Traitement...' : authMode === 'signup' ? 'Créer mon compte & Accéder à l&apos;App' : 'Se connecter'}
-            </button>
-          </form>
-        )}
-
-        {/* Option Connexion Faciale */}
-        {loginMethod === 'face' && (
-          <div className="flex flex-col items-center justify-center py-6 space-y-4">
-            <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full border-2 border-[#00E5FF] flex items-center justify-center bg-[#00E5FF]/10 overflow-hidden shadow-[0_0_25px_rgba(0,229,255,0.3)] animate-pulse">
-              <span className="text-4xl">👤</span>
-              <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#00E5FF]/30 to-transparent animate-bounce" />
-            </div>
-            <p className={`text-xs text-center max-w-xs ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
-              Alignez votre visage dans le scanneur biométrique intelligent.
-            </p>
-            <button 
-              onClick={handleWebAuthnLogin}
-              className="w-full py-3 rounded-xl bg-[#00E5FF] text-slate-950 font-bold text-xs uppercase tracking-wider hover:bg-[#00c4db] transition-colors shadow-lg cursor-pointer"
-            >
-              Lancer le scan facial & Entrer
-            </button>
-          </div>
-        )}
-
-        {/* Option Déverrouillage Gestuel */}
-        {loginMethod === 'gesture' && (
-          <div className="flex flex-col items-center justify-center py-4 space-y-4">
-            <div className={`w-full h-44 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center relative cursor-crosshair ${
-              isDarkMode ? 'border-white/20 bg-black/40' : 'border-slate-300 bg-slate-50'
-            }`}>
-              <div className="grid grid-cols-3 gap-6 my-auto">
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((dot) => (
-                  <div key={dot} className="w-3 h-3 rounded-full bg-[#00E5FF]/60 border border-[#00E5FF] shadow-[0_0_8px_rgba(0,229,255,0.5)]" />
-                ))}
+              <div>
+                <h4 className="text-xs font-black uppercase text-[#00E5FF] tracking-wider">Client Express (&lt;30s)</h4>
+                <p className="text-[10px] text-slate-400 mt-1">Achetez instantanément sur les drops streetwear.</p>
               </div>
-              <span className={`absolute bottom-2 text-[10px] ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                Tracez votre schéma de sécurité
-              </span>
-            </div>
-            <button 
-              onClick={() => handleBiometricSuccess("Schéma gestuel")}
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-[#FF7A00] to-[#00E5FF] text-white font-bold text-xs uppercase tracking-wider shadow-md hover:opacity-90 cursor-pointer"
-            >
-              Valider le tracé & Entrer
+              <span className="text-lg group-hover:translate-x-1 transition-transform">🛍️</span>
             </button>
-          </div>
-        )}
 
-        {/* Option QR Code */}
-        {loginMethod === 'qrcode' && (
-          <div className="flex flex-col items-center justify-center py-2 space-y-4">
-            <div className={`p-4 rounded-2xl border bg-white shadow-inner animate-pulse ${
-              isDarkMode ? 'border-white/10' : 'border-slate-200'
-            }`}>
-              <div className="w-32 h-32 bg-slate-950 rounded-lg flex items-center justify-center text-[#00E5FF] text-xs font-mono tracking-widest">
-                [NOVAKORAX QR]
+            <button
+              type="button"
+              onClick={() => setOnboardingFlow('vendor')}
+              className="w-full p-4 rounded-2xl border border-orange-500/20 bg-orange-950/10 hover:bg-orange-950/20 text-left transition-all flex items-center justify-between group cursor-pointer"
+            >
+              <div>
+                <h4 className="text-xs font-black uppercase text-[#FF7A00] tracking-wider">Devenir Marchand</h4>
+                <p className="text-[10px] text-slate-400 mt-1">Créez votre shop, gérez vos drops et abonnements.</p>
               </div>
-            </div>
-            <p className={`text-xs text-center max-w-xs ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
-              Scannez ce QR Code crypté avec votre application mobile NOVAKORAX.
-            </p>
-            <button 
-              onClick={() => handleBiometricSuccess("QR Code")}
-              className="w-full py-3 rounded-xl bg-[#00E5FF] text-slate-950 font-bold text-xs uppercase tracking-wider hover:bg-[#00c4db] transition-colors shadow-lg cursor-pointer"
+              <span className="text-lg group-hover:translate-x-1 transition-transform">🏪</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setOnboardingFlow('courier')}
+              className="w-full p-4 rounded-2xl border border-slate-500/20 bg-slate-900/10 hover:bg-slate-900/20 text-left transition-all flex items-center justify-between group cursor-pointer"
             >
-              Simuler Scan & Entrer
+              <div>
+                <h4 className="text-xs font-black uppercase text-slate-300 tracking-wider">Devenir Coursier</h4>
+                <p className="text-[10px] text-slate-400 mt-1">Livrez pour Novakorax Delivery avec votre véhicule.</p>
+              </div>
+              <span className="text-lg group-hover:translate-x-1 transition-transform">🚲</span>
             </button>
           </div>
         )}
-
-        {/* Option Empreinte Digitale */}
-        {loginMethod === 'fingerprint' && (
-          <div className="flex flex-col items-center justify-center py-6 space-y-4">
-            <div className="w-24 h-24 rounded-full border-2 border-[#FF7A00] flex items-center justify-center bg-[#FF7A00]/10 shadow-[0_0_20px_rgba(255,122,0,0.4)] animate-pulse">
-              <span className="text-4xl">🫲</span>
-            </div>
-            <p className={`text-xs text-center max-w-xs ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
-              Posez votre doigt sur le capteur biométrique de votre appareil.
-            </p>
-            <button 
-              onClick={handleWebAuthnLogin}
-              className="w-full py-3 rounded-xl bg-[#FF7A00] text-white font-bold text-xs uppercase tracking-wider hover:opacity-90 transition-colors shadow-lg cursor-pointer"
-            >
-              Scanner l&apos;empreinte & Entrer
-            </button>
-          </div>
-        )}
-
-        {/* Connexion avec Google & Réseaux Sociaux */}
-        <div className="mt-6 pt-6 border-t border-white/10 space-y-3">
-          <p className={`text-[10px] uppercase tracking-widest text-center ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-            Ou continuer avec
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            <button 
-              onClick={() => handleBiometricSuccess("Connexion Google")}
-              className={`flex items-center justify-center py-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
-                isDarkMode ? 'border-white/10 bg-white/5 text-white hover:bg-white/10' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm'
-              }`}
-            >
-              <span className="mr-1.5">🌐</span> Google
-            </button>
-            <button 
-              onClick={() => handleBiometricSuccess("Connexion Apple")}
-              className={`flex items-center justify-center py-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
-                isDarkMode ? 'border-white/10 bg-white/5 text-white hover:bg-white/10' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm'
-              }`}
-            >
-              <span className="mr-1.5"></span> Apple
-            </button>
-            <button 
-              onClick={() => handleBiometricSuccess("Connexion Social")}
-              className={`flex items-center justify-center py-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
-                isDarkMode ? 'border-white/10 bg-white/5 text-white hover:bg-white/10' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm'
-              }`}
-            >
-              <span className="mr-1.5">🔗</span> Social
-            </button>
-          </div>
-        </div>
 
       </div>
 
@@ -647,6 +302,16 @@ export default function LoginPage() {
           </div>
         </div>
       )}
+
+      {/* --- MODALE D'INSCRIPTION CLIENT EXPRESS --- */}
+      <RegisterClientModal 
+        isOpen={isClientModalOpen} 
+        onClose={() => setIsClientModalOpen(false)} 
+        onSuccess={() => {
+          setAuthMode('login');
+          toast.success("Votre compte client express est prêt. Vous pouvez vous connecter.");
+        }}
+      />
 
     </main>
   );
