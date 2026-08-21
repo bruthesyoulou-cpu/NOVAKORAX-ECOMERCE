@@ -41,8 +41,8 @@ interface TestCase {
 const TEST_CASES: TestCase[] = [
   // 1. Accès Anonyme (sans token ni cookies)
   {
-    name: "Accès anonyme à /admin/super-hub (page) -> Redirection /login",
-    url: "http://localhost:3000/admin/super-hub",
+    name: "Accès anonyme à /admin (page) -> Redirection /login",
+    url: "http://localhost:3000/admin",
     role: null,
     method: "GET",
     expectedStatus: 307,
@@ -73,8 +73,8 @@ const TEST_CASES: TestCase[] = [
     expectedStatus: 200
   },
   {
-    name: "Utilisateur 'user' accède à /admin/super-hub -> Rejet 403",
-    url: "http://localhost:3000/admin/super-hub",
+    name: "Utilisateur 'user' accède à /admin -> Rejet 403",
+    url: "http://localhost:3000/admin",
     role: "user",
     method: "GET",
     expectedStatus: 403
@@ -103,8 +103,8 @@ const TEST_CASES: TestCase[] = [
     expectedStatus: 403
   },
   {
-    name: "Vendeur 'vendor' accède à /admin/super-hub -> Rejet 403",
-    url: "http://localhost:3000/admin/super-hub",
+    name: "Vendeur 'vendor' accède à /admin -> Rejet 403",
+    url: "http://localhost:3000/admin",
     role: "vendor",
     method: "GET",
     expectedStatus: 403
@@ -126,8 +126,8 @@ const TEST_CASES: TestCase[] = [
     expectedStatus: 200
   },
   {
-    name: "Coursier 'courier' accède à /admin/super-hub -> Rejet 403",
-    url: "http://localhost:3000/admin/super-hub",
+    name: "Coursier 'courier' accède à /admin -> Rejet 403",
+    url: "http://localhost:3000/admin",
     role: "courier",
     method: "GET",
     expectedStatus: 403
@@ -135,15 +135,15 @@ const TEST_CASES: TestCase[] = [
 
   // 5. Rôle 'admin' / 'super_admin'
   {
-    name: "Admin 'admin' accède à /admin/super-hub -> OK",
-    url: "http://localhost:3000/admin/super-hub",
+    name: "Admin 'admin' accède à /admin -> OK",
+    url: "http://localhost:3000/admin",
     role: "admin",
     method: "GET",
     expectedStatus: 200
   },
   {
-    name: "Super Admin 'super_admin' accède à /admin/super-hub -> OK",
-    url: "http://localhost:3000/admin/super-hub",
+    name: "Super Admin 'super_admin' accède à /admin -> OK",
+    url: "http://localhost:3000/admin",
     role: "super_admin",
     method: "GET",
     expectedStatus: 200

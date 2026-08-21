@@ -50,6 +50,20 @@ function decodeJWT(token: string): any {
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // Secours d'anciennes routes fictives vers les pages physiques réelles (anti-404 y compris requêtes de données JSON Next.js)
+  if (pathname.includes('/admin/super-hub')) {
+    return NextResponse.redirect(new URL('/admin', req.url));
+  }
+  if (pathname === '/vendor' || pathname.endsWith('/vendor.json')) {
+    return NextResponse.redirect(new URL('/vendor/apply', req.url));
+  }
+  if (pathname === '/delivery' || pathname.endsWith('/delivery.json')) {
+    return NextResponse.redirect(new URL('/delivery-app', req.url));
+  }
+  if (pathname === '/market' || pathname.endsWith('/market.json')) {
+    return NextResponse.redirect(new URL('/', req.url));
+  }
+
   // Rate Limiting anti-brute force
   const ip = req.ip || req.headers.get('x-forwarded-for')?.split(',')[0] || '127.0.0.1';
   const now = Date.now();
