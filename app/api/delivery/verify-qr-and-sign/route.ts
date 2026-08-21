@@ -10,6 +10,22 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey);
 const DELIVERY_QR_SECRET = process.env.DELIVERY_QR_SECRET || 'novakorax_delivery_secret_key_2026';
 
+// Formule de Haversine pour le calcul de distance geodésique
+function getDistanceInMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371e3; // Rayon de la Terre en mètres
+  const φ1 = lat1 * Math.PI / 180;
+  const φ2 = lat2 * Math.PI / 180;
+  const Δφ = (lat2 - lat1) * Math.PI / 180;
+  const Δλ = (lon2 - lon1) * Math.PI / 180;
+
+  const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+            Math.cos(φ1) * Math.cos(φ2) *
+            Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+  return R * c; // distance en mètres
+}
+
 /**
  * 🔒 ROUTE DE VERIFICATION DU QR CODE & SOUMISSION DE SIGNATURE (PREUVE LEGALE)
  * 1. Parse et decrypte le QR code scanné.
@@ -72,6 +88,22 @@ export async function POST(req: Request) {
 
     if (fetchError || !delivery) {
       return NextResponse.json({ error: "Livraison introuvable en base." }, { status: 404 });
+    }
+
+    // 5b. Validation de la distance (doit être < 100 mètres de la destination)
+    if (delivery.destination_gps_lat && delivery.destination_gps_lng) {
+      const distance = getDistanceInMeters(
+        gps.latitude,
+        gps.longitude,
+        Number(delivery.destination_gps_lat),
+        Number(delivery.destination_gps_lng)
+      );
+
+      if (distance > 100) {
+        return NextResponse.json({ 
+          error: `🚨 Validation refusée : Sécurisation Anti-Fraude active. Vous devez être dans un rayon de 100 mètres autour de la destination (${Math.round(distance)} mètres mesurés).` 
+        }, { status: 400 });
+      }
     }
 
     // 6. Mise a jour atomique de la livraison (status, signature, GPS, IP, Horodatage)

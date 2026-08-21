@@ -3,6 +3,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Check, RotateCcw, PenTool, Navigation, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useLegalGeolocation } from '@/hooks/useLegalGeolocation';
 
 type CourierSignaturePadProps = {
   deliveryId: string;
@@ -21,28 +22,23 @@ export default function CourierSignaturePad({
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasSigned, setHasSigned] = useState(false);
   const [loading, setLoading] = useState(false);
+  const { getInstantLocation, permissionStatus } = useLegalGeolocation();
   const [gpsCoords, setGpsCoords] = useState<{ latitude: number; longitude: number } | null>(null);
 
   // Demande dynamique de la geolocalisation GPS en direct
   useEffect(() => {
-    if ('geolocation' in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setGpsCoords({
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude
-          });
-        },
-        (error) => {
-          console.warn("Erreur de recuperation GPS :", error);
-          // Fallback sur Dakar, Senegal (coordonnees par defaut pour demo)
-          setGpsCoords({ latitude: 14.6937, longitude: -17.4479 });
-        },
-        { enableHighAccuracy: true, timeout: 5000 }
-      );
-    } else {
-      setGpsCoords({ latitude: 14.6937, longitude: -17.4479 });
-    }
+    getInstantLocation()
+      .then((coords) => {
+        setGpsCoords({
+          latitude: coords.latitude,
+          longitude: coords.longitude
+        });
+      })
+      .catch((error) => {
+        console.warn("Erreur de recuperation GPS :", error);
+        // Fallback sur Dakar, Senegal (coordonnees par defaut pour demo)
+        setGpsCoords({ latitude: 14.6937, longitude: -17.4479 });
+      });
   }, []);
 
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
@@ -165,6 +161,12 @@ export default function CourierSignaturePad({
           </span>
         )}
       </div>
+
+      {permissionStatus === 'denied' && (
+        <p className="text-[10px] text-rose-400 font-bold bg-rose-950/40 p-2 rounded-xl border border-rose-900/30 text-center animate-pulse">
+          ⚠️ Accès GPS refusé ! Veuillez autoriser la géolocalisation dans les paramètres de votre navigateur pour pouvoir certifier la livraison.
+        </p>
+      )}
 
       <div className="flex items-center gap-2 pt-2">
         <button

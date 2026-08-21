@@ -12,6 +12,8 @@ import DeliveryBlockchainBadge from './DeliveryBlockchainBadge';
 import DeliveryAdminSyncPanel from './DeliveryAdminSyncPanel';
 import DeliverySidebar from './DeliverySidebar';
 import { DeliveryOfflineManager } from '@/utils/deliveryOfflineSync';
+import { supabase } from '@/utils/supabaseClient';
+import { useLegalGeolocation } from '@/hooks/useLegalGeolocation';
 
 type DeliveryAppHubProps = {
   isDarkMode: boolean;
@@ -76,6 +78,56 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
     { sender: 'client', text: 'Bonjour, je suis disponible à l’adresse indiquée.', time: '10:30' },
   ]);
   const [inputMessage, setInputMessage] = useState('');
+
+  // --- SUIVI GPS LÉGAL & GÉOLOCALISATION CERTIFIÉE ---
+  const { startTracking, stopTracking, gpsCoords } = useLegalGeolocation();
+
+  // Démarrage/Arrêt du suivi automatique lorsque le livreur est sur son tableau de bord
+  useEffect(() => {
+    if (authStep === 'dashboard') {
+      startTracking();
+    } else {
+      stopTracking();
+    }
+    return () => stopTracking();
+  }, [authStep]);
+
+  // Diffusion WebSocket (Supabase Realtime) toutes les 10 secondes pour chaque commande assignée
+  useEffect(() => {
+    if (!gpsCoords || authStep !== 'dashboard') return;
+
+    const interval = setInterval(() => {
+      ordersList.forEach((order) => {
+        const trackingChannel = supabase.channel(`delivery_tracking_${order.id}`);
+        trackingChannel.send({
+          type: 'broadcast',
+          event: 'location_update',
+          payload: {
+            orderId: order.id,
+            courierId: authEmail || 'livreur_pro_01',
+            latitude: gpsCoords.latitude,
+            longitude: gpsCoords.longitude,
+            accuracy: gpsCoords.accuracy,
+            timestamp: Date.now()
+          }
+        });
+      });
+      // Diffusion également sur le canal de démo global de la carte
+      const globalGpsChannel = supabase.channel('novakorax-delivery-gps');
+      globalGpsChannel.send({
+        type: 'broadcast',
+        event: 'gps_update',
+        payload: {
+          senderCourierId: authEmail || 'livreur_pro_01',
+          lat: gpsCoords.latitude,
+          lng: gpsCoords.longitude,
+          progress: 50 // valeur démo de progression
+        }
+      });
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [gpsCoords, authStep, authEmail]);
 
   useEffect(() => {
     setIsMounted(true);

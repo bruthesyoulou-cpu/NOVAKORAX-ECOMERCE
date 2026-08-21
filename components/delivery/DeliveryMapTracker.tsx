@@ -9,6 +9,7 @@ type DeliveryMapTrackerProps = {
   isDarkMode: boolean;
   courierId?: string;
   courierName?: string;
+  orderId?: string;
 };
 
 // Coordonnées de base pour le hub de Brazzaville
@@ -26,7 +27,7 @@ const PATH_GPS = [
   { lat: CUSTOMER_LAT, lng: CUSTOMER_LNG }
 ];
 
-export default function DeliveryMapTracker({ isDarkMode, courierId = 'COUR-01', courierName = 'Bruthes M.' }: DeliveryMapTrackerProps) {
+export default function DeliveryMapTracker({ isDarkMode, courierId = 'COUR-01', courierName = 'Bruthes M.', orderId }: DeliveryMapTrackerProps) {
   const [isTrackingActive, setIsTrackingActive] = useState(true);
   const [courierPos, setCourierPos] = useState({ lat: HUB_LAT, lng: HUB_LNG, progress: 0 });
   const [isSimulating, setIsSimulating] = useState(false);
@@ -47,29 +48,47 @@ export default function DeliveryMapTracker({ isDarkMode, courierId = 'COUR-01', 
 
     setChannelStatus('CONNECTING');
     
-    // Rejoindre ou créer le canal de diffusion en temps réel
-    const channel = supabase.channel('novakorax-delivery-gps', {
+    // Rejoindre ou créer le canal de diffusion en temps réel (commande spécifique ou global)
+    const channelName = orderId ? `delivery_tracking_${orderId}` : 'novakorax-delivery-gps';
+    const channel = supabase.channel(channelName, {
       config: {
         broadcast: { self: true } // auto-écoute pour voir nos propres diffusions de simulation
       }
     });
 
-    channel
-      .on('broadcast', { event: 'gps_update' }, (payload) => {
+    if (orderId) {
+      // Écouter les mises à jour réelles du coursier de cette commande
+      channel.on('broadcast', { event: 'location_update' }, (payload) => {
+        if (payload.payload) {
+          const { latitude, longitude } = payload.payload;
+          if (latitude && longitude) {
+            setCourierPos((prev) => ({
+              lat: latitude,
+              lng: longitude,
+              progress: prev.progress
+            }));
+          }
+        }
+      });
+    } else {
+      // Écouter les mises à jour globales
+      channel.on('broadcast', { event: 'gps_update' }, (payload) => {
         if (payload.payload) {
           const { lat, lng, progress, senderCourierId } = payload.payload;
           if (senderCourierId === courierId) {
             setCourierPos({ lat, lng, progress });
           }
         }
-      })
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          setChannelStatus('SUBSCRIBED');
-        } else {
-          setChannelStatus('DISCONNECTED');
-        }
       });
+    }
+
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        setChannelStatus('SUBSCRIBED');
+      } else {
+        setChannelStatus('DISCONNECTED');
+      }
+    });
 
     channelRef.current = channel;
 
@@ -78,7 +97,7 @@ export default function DeliveryMapTracker({ isDarkMode, courierId = 'COUR-01', 
         supabase.removeChannel(channelRef.current);
       }
     };
-  }, [isTrackingActive, courierId]);
+  }, [isTrackingActive, courierId, orderId]);
 
   // Fonction pour envoyer des coordonnées via le canal de Broadcast
   const broadcastLocation = (lat: number, lng: number, progress: number) => {
