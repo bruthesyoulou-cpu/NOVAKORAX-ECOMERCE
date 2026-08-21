@@ -43,4 +43,18 @@ export class RealtimeSocketPool {
       console.log(`🔌 [SocketPool] Canal relâché : ${channelName} (Ref Count: ${entry.refCount})`);
     }
   }
+
+  /**
+   * Libère tous les canaux actifs du pool (fermeture globale lors de la déconnexion).
+   */
+  public static removeAllChannels() {
+    console.log("🔌 [SocketPool] Fermeture globale de tous les canaux WebSockets...");
+    for (const channelName of Object.keys(this.pool)) {
+      const entry = this.pool[channelName];
+      if (entry) {
+        supabase.removeChannel(entry.channel);
+      }
+    }
+    this.pool = {};
+  }
 }

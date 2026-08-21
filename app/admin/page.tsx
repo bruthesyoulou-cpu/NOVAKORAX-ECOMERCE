@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import AdminSecurityGestureModal from '@/components/admin/AdminSecurityGestureModal';
 import { Toaster, toast } from 'sonner';
 import { Lock, X, ArrowRight, ArrowLeft, BarChart3, Package, RefreshCw, CreditCard, Settings, Moon, Sun, LogOut, Layers, Menu, Store, ShoppingBag, Video, Heart, ShieldCheck, Camera, ShieldAlert, Star } from 'lucide-react';
+import { useAuthSignOut } from '@/hooks/useAuthSignOut';
 import ProfileHub from '@/components/ProfileHub';
 import AdminPortal from '@/components/admin/AdminPortal';
 import AdminHub from '@/components/admin/AdminHub';
@@ -57,6 +58,7 @@ import MainDashboardHub from '@/components/MainDashboardHub';
 import { useGlobalSettings } from '@/components/profile/settings/GlobalAppSettingsContext';
 
 export default function HomePage() {
+  const { handleSignOut } = useAuthSignOut();
   const globalSettings = useGlobalSettings() as any;
   const isDarkMode = globalSettings?.isDarkMode ?? true;
   const toggleTheme = globalSettings?.toggleDarkMode ?? (() => {});
@@ -305,7 +307,7 @@ export default function HomePage() {
               </div>
 
               <button
-                onClick={() => setActiveSection('home')}
+                onClick={handleSignOut}
                 className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-xs font-bold transition-all cursor-pointer"
               >
                 <LogOut size={16} />

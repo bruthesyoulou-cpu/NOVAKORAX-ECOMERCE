@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Store, ShoppingBag, LogOut, Sun, Moon, ArrowRight, Package, Sparkles, Navigation, Heart, Video, Star, Compass, Menu, X, ShieldCheck, Lock } from 'lucide-react';
+import { useAuthSignOut } from '@/hooks/useAuthSignOut';
 
 // Imports des modules de l'écosystème
 import DeliveryAppHub from '@/components/delivery/DeliveryAppHub';
@@ -19,6 +20,7 @@ import AdvancedMarketHub from '@/components/AdvancedMarketHub';
 
 export default function MainDashboardHub() {
   const router = useRouter();
+  const { handleSignOut } = useAuthSignOut();
   const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
   const [userRole, setUserRole] = useState<'client' | 'vendeur' | 'livreur' | 'home'>('home');
   const [userEmail, setUserEmail] = useState('');
@@ -81,9 +83,7 @@ export default function MainDashboardHub() {
   }, [router]);
 
   const handleLogout = () => {
-    localStorage.removeItem('novakorax_user_session');
-    toast.success("Déconnexion réussie.");
-    router.push('/login');
+    handleSignOut();
   };
 
   const handleRoleChange = (role: 'client' | 'vendeur' | 'livreur' | 'home') => {
