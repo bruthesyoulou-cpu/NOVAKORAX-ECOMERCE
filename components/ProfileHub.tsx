@@ -35,11 +35,6 @@ export default function ProfileHub({ isDarkMode, onBack }: ProfileHubProps) {
 
   // Hook Profil Utilisateur
   const { profile, updateProfile, uploadFileToS3, loading } = useUserProfile();
-
-  if (!profile && !loading) {
-    return <div className="min-h-screen bg-transparent" />; // Écran de transition propre sans crash
-  }
-
   // États partagés et synchronisés pour toute l'application
   const [sharedPhone, setSharedPhone] = useState<string>('+221 77 000 00 00');
   const [sharedEmail, setSharedEmail] = useState<string>('bruthes.myguel@novakorax.com');
@@ -73,6 +68,10 @@ export default function ProfileHub({ isDarkMode, onBack }: ProfileHubProps) {
       if (profile.avatar_image) setAvatarImage(profile.avatar_image);
     }
   }, [profile]);
+
+  if (!profile && !loading) {
+    return <div className="min-h-screen bg-transparent" />; // Écran de transition propre sans crash
+  }
 
   // Fonction globale d'enregistrement du profil
   const handleSaveProfile = async () => {
