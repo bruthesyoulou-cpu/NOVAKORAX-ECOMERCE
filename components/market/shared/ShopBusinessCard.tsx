@@ -2,7 +2,6 @@
 
 import React, { useRef, useState } from 'react';
 import { Download, Share2, Mail, Phone, Globe, ShieldCheck, Sparkles } from 'lucide-react';
-import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
 
 type ShopBusinessCardProps = {
@@ -146,14 +145,12 @@ export default function ShopBusinessCard({
             </div>
 
             <div className="flex justify-between items-end pt-4">
-              {/* QR Code Vectoriel net à l'impression */}
-              <div className="p-1.5 rounded-lg bg-white shrink-0 border border-white/20 shadow-md">
-                <QRCodeSVG
-                  value={shopUrl}
-                  size={46}
-                  level="H"
-                  includeMargin={false}
-                  fgColor="#030712"
+              {/* QR Code de l'API publique (haute définition, aucun module requis) */}
+              <div className="w-[46px] h-[46px] rounded-lg bg-white shrink-0 border border-white/20 shadow-md flex items-center justify-center overflow-hidden">
+                <img
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(shopUrl)}`}
+                  alt="QR Code Boutique"
+                  className="w-10 h-10 object-contain"
                 />
               </div>
               

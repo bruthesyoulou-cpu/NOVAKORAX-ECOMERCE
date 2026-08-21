@@ -2,7 +2,6 @@
 
 import React, { useRef, useState } from 'react';
 import { Download, ShieldCheck, Heart, Sparkles, Award } from 'lucide-react';
-import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
 
 type CollectorCertificateProps = {
@@ -132,13 +131,12 @@ export default function CollectorCertificate({
               <span className="text-[10px] font-serif italic text-amber-400 font-bold block pr-2">Heaven Terrence</span>
             </div>
             
-            {/* QR Code de vérification */}
-            <div className="p-1 rounded-lg bg-white border border-white/10 shadow-md shrink-0">
-              <QRCodeSVG
-                value={`https://novakorax.com/verify/collector/${serialNumber}`}
-                size={32}
-                level="L"
-                fgColor="#030712"
+            {/* QR Code de l'API publique (haute définition, aucun module requis) */}
+            <div className="w-8 h-8 rounded bg-white border border-white/10 shadow-md shrink-0 flex items-center justify-center overflow-hidden">
+              <img
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(`https://novakorax.com/verify/collector/${serialNumber}`)}`}
+                alt="QR Code Certificat"
+                className="w-7 h-7 object-contain"
               />
             </div>
           </div>
