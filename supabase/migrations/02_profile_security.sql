@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     profile_type TEXT DEFAULT 'client' CHECK (profile_type IN ('client', 'vendeur')),
     tiktok_url TEXT,
     instagram_url TEXT,
+    is_admin BOOLEAN DEFAULT false, -- Ajouté pour résoudre la dépendance d'autres migrations
     
     -- Sécurité & 2FA / WebAuthn
     security_totp_enabled BOOLEAN DEFAULT false,
@@ -32,6 +33,21 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
+
+-- Fonction de vérification admin (Requis dès la migration 03)
+CREATE OR REPLACE FUNCTION public.check_is_admin(user_id UUID)
+RETURNS BOOLEAN AS $$
+DECLARE
+    v_is_admin BOOLEAN;
+BEGIN
+    SELECT COALESCE(is_admin, FALSE)
+    INTO v_is_admin
+    FROM public.profiles
+    WHERE id = user_id;
+    
+    RETURN COALESCE(v_is_admin, FALSE);
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Row Level Security (RLS)
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;

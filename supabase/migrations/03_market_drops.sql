@@ -169,21 +169,6 @@ CREATE INDEX IF NOT EXISTS idx_stock_reservations_status_expiry ON public.stock_
 -- =========================================================================
 -- 6. SQL FUNCTION: reserve_stock_atomic (Verrouillage pessimiste strict)
 -- =========================================================================
-CREATE OR REPLACE FUNCTION public.reserve_stock_atomic(
-    p_product_id UUID,
-    p_quantity INTEGER,
-    p_user_id UUID
-)
-RETURNS TABLE (
-    success BOOLEAN,
-    message TEXT,
-    reservation_id UUID
-) AS $$
-DECLARE
-    v_current_stock INTEGER;
-    v_reservation_id UUID;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Implémentation réelle
 CREATE OR REPLACE FUNCTION public.reserve_stock_atomic(

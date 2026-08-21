@@ -1,5 +1,32 @@
+-- Prérequis : S'assurer que la colonne is_admin, la fonction check_is_admin et handle_update_timestamp existent
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS is_admin BOOLEAN DEFAULT false;
+
+CREATE OR REPLACE FUNCTION public.handle_update_timestamp()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = timezone('utc'::text, now());
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+
+CREATE OR REPLACE FUNCTION public.check_is_admin(user_id UUID)
+RETURNS BOOLEAN AS $$
+DECLARE
+    v_is_admin BOOLEAN;
+BEGIN
+    SELECT COALESCE(is_admin, FALSE)
+    INTO v_is_admin
+    FROM public.profiles
+    WHERE id = user_id;
+    
+    RETURN COALESCE(v_is_admin, FALSE);
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
 -- SQL Migration: 20_user_payment_methods.sql
 -- Module: Modes de paiement par défaut pour l'Achat 1-Clic
+
 
 CREATE TABLE IF NOT EXISTS public.user_payment_methods (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
