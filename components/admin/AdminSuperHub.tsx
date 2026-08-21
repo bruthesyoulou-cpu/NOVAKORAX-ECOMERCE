@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { ShieldCheck, Users, CreditCard, Lock, Cpu, Activity, ArrowRight, ArrowLeft, Bell, RefreshCw, Truck, Check, X, ShieldAlert, Award } from 'lucide-react';
+import { ShieldCheck, Users, CreditCard, Lock, Cpu, Activity, ArrowLeft, Bell, RefreshCw, Truck, Check, X, ShieldAlert, Award, Volume2 } from 'lucide-react';
 import { supabase } from '@/utils/supabaseClient';
+import { playAdminAlert } from '@/utils/adminAudioAlerts';
 import AdminOverviewTab from '@/components/admin/admin-hub/AdminOverviewTab';
 import AdminProfilesTab from '@/components/admin/admin-hub/AdminProfilesTab';
 import AdminFinanceTab from '@/components/admin/admin-hub/AdminFinanceTab';
@@ -28,9 +29,41 @@ type AdminSuperHubProps = {
 
 export default function AdminSuperHub({ isDarkMode, onBack, isEditable = true }: AdminSuperHubProps) {
   const [activeTab, setActiveTab] = useState<'overview' | 'profiles' | 'finance' | 'security' | 'master-ai' | 'notifications' | 'updates' | 'delivery'>('overview');
+  const [unreadAlerts, setUnreadAlerts] = useState(0);
+  const [soundEnabled, setSoundEnabled] = useState(true);
 
   const [applications, setApplications] = useState<any[]>([]);
   const [loadingApps, setLoadingApps] = useState(false);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('admin_alerts_channel')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'admin_alerts' }, (payload) => {
+        const alert = payload.new as any;
+        setUnreadAlerts(prev => prev + 1);
+
+        if (soundEnabled) {
+          playAdminAlert(alert.alert_type || 'new_order');
+        }
+
+        const emoji: Record<string, string> = {
+          new_order:      '🛍️',
+          kyc_submission: '🪪',
+          incident:       '⚠️',
+          message:        '💬',
+          sync_success:   '✅',
+        };
+        toast.info(`${emoji[alert.alert_type] || '🔔'} ${alert.title}`, {
+          description: alert.body || undefined,
+          duration: 6000
+        });
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [soundEnabled]);
 
   const fetchApplications = async () => {
     setLoadingApps(true);
@@ -135,6 +168,33 @@ export default function AdminSuperHub({ isDarkMode, onBack, isEditable = true }:
               <ShieldCheck size={28} /> CENTRE DE CONTRÔLE ADMINISTRATEUR
             </h1>
             <p className="text-xs text-slate-400 mt-1">Supervision universelle, gestion des profils, finances, sécurité et IA Master de Novakorax.</p>
+          </div>
+        </div>
+
+        {/* Contrôles en-tête : Sonneries & Badge d'alertes */}
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setSoundEnabled(s => !s)}
+            title={soundEnabled ? 'Désactiver les sonneries admin' : 'Activer les sonneries admin'}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase border cursor-pointer transition-all ${
+              soundEnabled
+                ? 'bg-orange-500/20 text-orange-400 border-orange-500/30 hover:bg-orange-500/30'
+                : 'bg-white/5 text-slate-500 border-white/10 hover:bg-white/10'
+            }`}
+          >
+            <Volume2 size={13} /> {soundEnabled ? 'Sons ON' : 'Sons OFF'}
+          </button>
+
+          <div className="relative">
+            <Bell size={20} className={unreadAlerts > 0 ? 'text-orange-400 animate-bounce' : 'text-slate-400'} />
+            {unreadAlerts > 0 && (
+              <span
+                onClick={() => setUnreadAlerts(0)}
+                className="absolute -top-1.5 -right-1.5 w-4 h-4 flex items-center justify-center rounded-full bg-red-500 text-white text-[8px] font-black cursor-pointer"
+              >
+                {unreadAlerts > 9 ? '9+' : unreadAlerts}
+              </span>
+            )}
           </div>
         </div>
       </header>
