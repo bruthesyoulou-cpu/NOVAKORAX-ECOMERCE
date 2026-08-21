@@ -23,6 +23,7 @@ import VendorFollowersManager from '@/components/market/followers/VendorFollower
 import DeliveryMapTracker from '@/components/delivery/DeliveryMapTracker';
 import { supabase } from '@/utils/supabaseClient';
 import { StoreTier } from '@/components/market/pro/storeTiersConfig';
+import ShopBusinessCard from '@/components/market/shared/ShopBusinessCard';
 
 type HubVendeurCardProps = {
   isDarkMode: boolean;
@@ -487,6 +488,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
         <button onClick={() => setSelectedSubView('privileges')} className={`flex-1 py-2.5 px-3 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${selectedSubView === 'privileges' ? 'bg-[#FF7A00] text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'}`}>👑 Abonnements</button>
         <button onClick={() => setSelectedSubView('catalog')} className={`flex-1 py-2.5 px-3 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${selectedSubView === 'catalog' ? 'bg-purple-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'}`}>🛍️ Catalogue ({products.length})</button>
         <button onClick={() => setSelectedSubView('logistics')} className={`flex-1 py-2.5 px-3 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${selectedSubView === 'logistics' ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'}`}>🚚 Livraisons ({deliveries.length})</button>
+        <button onClick={() => setSelectedSubView('business_card' as any)} className={`flex-1 py-2.5 px-3 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${selectedSubView === ('business_card' as any) ? 'bg-[#FF7A00] text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'}`}>📇 Carte Visite</button>
       </div>
 
       {/* Contenu dynamique */}
@@ -512,6 +514,19 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
               </button>
             </div>
           </div>
+
+        /* ONGLET CARTE VISITE */
+        ) : selectedSubView === ('business_card' as any) ? (
+          <ShopBusinessCard
+            shopName={currentShop.name}
+            ownerName={(currentUser?.nickname ?? currentUser?.first_name) || 'Vendeur Pro'}
+            email={currentUser?.email || 'contact@novakorax.com'}
+            phone={currentUser?.phone || '+242 06 500 1122'}
+            website={currentShop.domain_name ? `https://${currentShop.domain_name}.novakorax.com` : 'https://novakorax.com'}
+            subscriptionPlan={vendorTier}
+            shopUrl={`https://novakorax.com/market?shop=${currentShop.id}`}
+            isDarkMode={isDarkMode}
+          />
 
         /* ONGLET ABONNEMENT */
         ) : selectedSubView === 'privileges' ? (

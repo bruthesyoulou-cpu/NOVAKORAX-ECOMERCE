@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Award, Trophy, Star, Users, Gift, Share2, ShieldCheck, CheckCircle, Sparkles } from 'lucide-react';
+import CollectorCertificate from './CollectorCertificate';
 
 type MemberStatusProps = {
   isDarkMode: boolean;
@@ -125,6 +126,20 @@ export default function MemberStatus({ isDarkMode }: MemberStatusProps) {
             <Share2 size={14} /> Copier le Lien
           </button>
         </div>
+      </div>
+
+      {/* Certificat Collector de Test de la Fondation */}
+      <div className="space-y-4">
+        <h4 className="text-xs font-black uppercase text-amber-400 tracking-widest text-center">Votre Certificat Collector Obtenu</h4>
+        <CollectorCertificate
+          serialNumber="FHT-NOVA-2026-008"
+          productName="Parka Technique Cyber-Storm Collector"
+          buyerName="Bruthes Myguel"
+          purchaseDate={new Date().toLocaleDateString()}
+          blockchainHash="0x8f2c3de9b1580aa447d928fc8833917de2e3b2e59178bf77a94ee2e18501ab0b"
+          donationAmount={5000}
+          isDarkMode={isDarkMode}
+        />
       </div>
 
     </div>

@@ -221,6 +221,70 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
     setActiveModal('signature');
   };
 
+  const handleExportInvoicePDF = async (order: ActiveOrder) => {
+    try {
+      toast.loading("Génération du reçu de commande...");
+      const { jsPDF } = await import('jspdf');
+      
+      const pdf = new jsPDF();
+      
+      // Style en-tête
+      pdf.setFillColor(3, 7, 18); // #030712
+      pdf.rect(0, 0, 210, 40, 'F');
+      
+      pdf.setTextColor(0, 229, 255); // #00E5FF
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(22);
+      pdf.text("NOVAKORAX", 15, 25);
+      
+      pdf.setTextColor(255, 255, 255);
+      pdf.setFontSize(10);
+      pdf.text("REÇU DE COMMANDE SÉCURISÉ", 140, 25);
+      
+      // Informations Facture
+      pdf.setTextColor(3, 7, 18);
+      pdf.setFontSize(12);
+      pdf.text(`Réf Commande : ${order.id}`, 15, 55);
+      pdf.text(`Date : ${new Date().toLocaleDateString()}`, 15, 62);
+      
+      pdf.setFontSize(10);
+      pdf.text("DESTINATAIRE :", 15, 75);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(`Client : ${order.client}`, 15, 82);
+      pdf.text(`Téléphone : ${order.clientPhone}`, 15, 87);
+      pdf.text(`Adresse : ${order.address}`, 15, 92);
+      
+      // Détail Articles
+      pdf.setFont("helvetica", "bold");
+      pdf.text("DESCRIPTION DES ARTICLES", 15, 110);
+      pdf.line(15, 112, 195, 112);
+      
+      pdf.setFont("helvetica", "normal");
+      pdf.text(order.items, 15, 120);
+      pdf.text("Frais de livraison", 15, 127);
+      pdf.text("1 000 FCFA (Redevance solidaire FHT)", 15, 134);
+      
+      // Totaux
+      pdf.line(15, 142, 195, 142);
+      pdf.setFont("helvetica", "bold");
+      pdf.text(`Montant Total Payé : ${order.amount}`, 140, 150);
+      
+      // Pied de page
+      pdf.setFontSize(8);
+      pdf.setTextColor(120, 120, 120);
+      pdf.text("Ce reçu électronique fait foi de paiement et de preuve légale de livraison.", 15, 190);
+      pdf.text("Novakorax Platform 2026 - Conforme règles RGPD & FHT.", 15, 195);
+      
+      pdf.save(`recu_${order.id.toLowerCase()}.pdf`);
+      toast.dismiss();
+      toast.success("Reçu de commande PDF généré ! 📄");
+    } catch (e) {
+      toast.dismiss();
+      console.error(e);
+      toast.error("Erreur lors de la génération du PDF.");
+    }
+  };
+
   const handleSignatureSaved = (signatureBase64: string) => {
     setCapturedSignature(signatureBase64);
     setActiveModal('photo');
@@ -406,6 +470,13 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
                         title="Chat intégré"
                       >
                         <MessageSquare size={16} />
+                      </button>
+                      <button
+                        onClick={() => handleExportInvoicePDF(order)}
+                        className="p-2.5 rounded-xl bg-white/5 text-slate-300 hover:bg-cyan-500/20 hover:text-cyan-400 hover:border-cyan-500/40 border border-transparent transition-all cursor-pointer"
+                        title="Télécharger la Facture PDF"
+                      >
+                        <FileText size={16} />
                       </button>
                       <button
                         onClick={() => handleStartValidation(order)}
