@@ -320,18 +320,24 @@ export async function middleware(req: NextRequest) {
   }
 
   // 4b. Redirection automatique post-connexion selon le rôle (splash → espace dédié)
-  // Si un utilisateur connecté arrive sur /login ou /, on le redirige vers son espace
+  // Si un utilisateur connecté arrive sur /login ou /, on le redirige vers son espace physique réel
   if ((pathname === '/login' || pathname === '/') && userRole) {
     const roleRedirectMap: Record<string, string> = {
-      'super_admin': '/admin/super-hub',
-      'admin':       '/admin/super-hub',
-      'vendor':      '/vendor',
-      'courier':     '/delivery',
-      'user':        '/market',
-      'client':      '/market',
+      'super_admin': '/admin',
+      'admin':       '/admin',
+      'vendor':      '/vendor/apply',
+      'courier':     '/delivery-app',
     };
+    
     const destination = roleRedirectMap[userRole];
-    if (destination) {
+    
+    // Si l'utilisateur est un client/user et qu'il est sur /login, on le redirige vers /
+    if ((userRole === 'user' || userRole === 'client') && pathname === '/login') {
+      return NextResponse.redirect(new URL('/', req.url));
+    }
+
+    // Pour les autres rôles, on redirige si la destination existe et qu'on n'y est pas déjà
+    if (destination && pathname !== destination) {
       return NextResponse.redirect(new URL(destination, req.url));
     }
   }
