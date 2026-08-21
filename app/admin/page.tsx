@@ -588,6 +588,8 @@ export default function HomePage() {
             </p>
           </footer>
         </>
+      )}
+
       {/* Modale de changement de mot de passe admin par triple-clic */}
       <AdminSecurityGestureModal 
         isOpen={isGestureModalOpen} 

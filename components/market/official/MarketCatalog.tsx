@@ -6,6 +6,8 @@ import { ShoppingBag, Heart, Eye, Sparkles, Star, ShieldCheck, RefreshCw, Messag
 import ShareSmartCartModal from '../shared/ShareSmartCartModal';
 import ShopInfoModal from '../shared/ShopInfoModal';
 import SearchMarketBar from '@/components/market/shared/SearchMarketBar';
+import { usePlatformModuleControl } from '@/hooks/usePlatformModuleControl';
+import AppErrorBoundary, { ARFallbackView } from '@/components/ui/AppErrorBoundary';
 
 type Product = {
   id: string;
@@ -33,6 +35,7 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
   const [favorites, setFavorites] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<'all' | 'official' | 'pro'>('all');
   const [arModalOpen, setArModalOpen] = useState<boolean>(false);
+  const { isModuleActive } = usePlatformModuleControl();
   const [comparisonModal, setComparisonModal] = useState<boolean>(false);
   const [isSmartCartOpen, setIsSmartCartOpen] = useState<boolean>(false);
   const [cartItemsCount, setCartItemsCount] = useState<number>(0);
@@ -378,7 +381,13 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
                 <img src={selectedProduct.image} alt={selectedProduct.name} className="w-full h-72 rounded-2xl object-cover border border-white/10 shadow-lg" />
                 
                 <button
-                  onClick={() => setArModalOpen(true)}
+                  onClick={() => {
+                    if (!isModuleActive('ar_virtual_fitting')) {
+                      toast.error("👓 L'essai virtuel AR est temporairement indisponible.");
+                    } else {
+                      setArModalOpen(true);
+                    }
+                  }}
                   className="w-full py-3 rounded-xl bg-purple-500/20 border border-purple-500/40 text-purple-300 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-purple-500/30 transition-all cursor-pointer"
                 >
                   <Glasses size={16} /> Essai Virtuel AR / VR en direct
@@ -462,22 +471,24 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
 
       {/* --- MODALE ESSAI VIRTUEL AR/VR --- */}
       {arModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-lg p-6 rounded-3xl bg-[#0E244E] border border-purple-500/50 text-white space-y-4 text-center">
-            <Glasses size={40} className="mx-auto text-purple-400 animate-pulse" />
-            <h4 className="text-lg font-black uppercase tracking-wider">Simulation AR / VR Active</h4>
-            <p className="text-xs text-slate-300">Calibrage de l'espace 3D en cours via les algorithmes de vision Novakorax...</p>
-            <div className="p-6 rounded-2xl bg-black/60 border border-white/10 text-xs text-purple-300 font-mono">
-              [ Caméra active - Modélisation du produit en surimpression ]
+        <AppErrorBoundary fallback={<ARFallbackView />}>
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-fadeIn">
+            <div className="w-full max-w-lg p-6 rounded-3xl bg-[#0E244E] border border-purple-500/50 text-white space-y-4 text-center">
+              <Glasses size={40} className="mx-auto text-purple-400 animate-pulse" />
+              <h4 className="text-lg font-black uppercase tracking-wider">Simulation AR / VR Active</h4>
+              <p className="text-xs text-slate-300">Calibrage de l'espace 3D en cours via les algorithmes de vision Novakorax...</p>
+              <div className="p-6 rounded-2xl bg-black/60 border border-white/10 text-xs text-purple-300 font-mono">
+                [ Caméra active - Modélisation du produit en surimpression ]
+              </div>
+              <button
+                onClick={() => setArModalOpen(false)}
+                className="px-6 py-2.5 rounded-xl bg-purple-500 text-slate-950 font-black text-xs uppercase cursor-pointer hover:opacity-90"
+              >
+                Fermer la simulation
+              </button>
             </div>
-            <button
-              onClick={() => setArModalOpen(false)}
-              className="px-6 py-2.5 rounded-xl bg-purple-500 text-slate-950 font-black text-xs uppercase cursor-pointer hover:opacity-90"
-            >
-              Fermer la simulation
-            </button>
           </div>
-        </div>
+        </AppErrorBoundary>
       )}
 
       {/* --- MODALE COMPARATEUR INTELLIGENT IA --- */}

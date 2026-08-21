@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Sparkles, Image as ImageIcon, Video, Radio, Glasses, ShoppingBag, Heart, MessageSquare, Share2, ShieldCheck, Zap, Lock, Eye, Plus } from 'lucide-react';
+import { Sparkles, Image as ImageIcon, Video, Radio, Glasses, ShoppingBag, Heart, MessageSquare, Share2, ShieldCheck, Zap, Lock, Eye, Plus, AlertTriangle } from 'lucide-react';
+import { usePlatformModuleControl } from '@/hooks/usePlatformModuleControl';
+import AppErrorBoundary, { ARFallbackView, LiveFallbackView } from '@/components/ui/AppErrorBoundary';
 
 type SocialFeedHubProps = {
   isDarkMode: boolean;
@@ -27,6 +29,7 @@ export default function SocialFeedHub({ isDarkMode, vendorPlan = 'pro', onAddToC
   const [activeTab, setActiveTab] = useState<'all' | 'image' | 'video' | 'live' | 'ar'>('all');
   const [likes, setLikes] = useState<{ [key: string]: boolean }>({});
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const { isModuleActive } = usePlatformModuleControl();
 
   const posts: SocialPost[] = [
     {
@@ -180,12 +183,20 @@ export default function SocialFeedHub({ isDarkMode, vendorPlan = 'pro', onAddToC
 
               {/* Média */}
               <div className="relative h-64 w-full overflow-hidden bg-black">
-                <img src={post.mediaUrl} alt={post.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-70" />
-                <div className="absolute bottom-4 left-4 right-4">
-                  <h4 className="text-sm font-black text-white leading-snug">{post.title}</h4>
-                  <p className="text-sm font-mono font-black text-[#FF7A00] pt-1">{post.price.toLocaleString()} FCFA</p>
-                </div>
+                {post.type === 'live' && !isModuleActive('live_shopping') ? (
+                  <div className="w-full h-full flex items-center justify-center p-4 bg-slate-950/90">
+                    <LiveFallbackView />
+                  </div>
+                ) : (
+                  <>
+                    <img src={post.mediaUrl} alt={post.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-70" />
+                    <div className="absolute bottom-4 left-4 right-4">
+                      <h4 className="text-sm font-black text-white leading-snug">{post.title}</h4>
+                      <p className="text-sm font-mono font-black text-[#FF7A00] pt-1">{post.price.toLocaleString()} FCFA</p>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Actions & Social Commerce */}
@@ -205,7 +216,13 @@ export default function SocialFeedHub({ isDarkMode, vendorPlan = 'pro', onAddToC
 
                 <div className="grid grid-cols-2 gap-2">
                   <button
-                    onClick={() => toast.success("👓 Lancement de l'essai virtuel AR / VR...")}
+                    onClick={() => {
+                      if (!isModuleActive('ar_virtual_fitting')) {
+                        toast.error("👓 L'essai virtuel AR est temporairement indisponible.");
+                      } else {
+                        toast.success("👓 Lancement de l'essai virtuel AR / VR...");
+                      }
+                    }}
                     className="py-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-all cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <Glasses size={14} className="text-purple-400" /> Essai AR

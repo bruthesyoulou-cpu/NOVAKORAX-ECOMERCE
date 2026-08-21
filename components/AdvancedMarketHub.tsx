@@ -11,6 +11,10 @@ import AIEmotionShop from './market/advanced/AIEmotionShop';
 import GamifiedMarket from './market/advanced/GamifiedMarket';
 import OfflineSyncCart from './market/advanced/OfflineSyncCart';
 
+// Imports de Résilience
+import { usePlatformModuleControl } from '@/hooks/usePlatformModuleControl';
+import AppErrorBoundary, { CartFallbackView } from '@/components/ui/AppErrorBoundary';
+
 type AdvancedMarketHubProps = {
   isDarkMode: boolean;
   onAddToCart?: (item: { name: string; price: number; storeOrigin: string }) => void;
@@ -18,6 +22,7 @@ type AdvancedMarketHubProps = {
 
 export default function AdvancedMarketHub({ isDarkMode, onAddToCart }: AdvancedMarketHubProps) {
   const [activeModule, setActiveModule] = useState<'wishlist' | 'cart' | 'gift' | 'emotion' | 'game' | 'offline'>('wishlist');
+  const { isModuleActive } = usePlatformModuleControl();
 
   const modules = [
     { id: 'wishlist', label: 'Wishlist Partagée', icon: Share2, desc: 'Favoris en réseau' },
@@ -84,7 +89,15 @@ export default function AdvancedMarketHub({ isDarkMode, onAddToCart }: AdvancedM
       {/* Affichage Dynamique du Module Sélectionné */}
       <div className="pt-4">
         {activeModule === 'wishlist' && <SharedWishlist isDarkMode={isDarkMode} onAddToCart={onAddToCart} />}
-        {activeModule === 'cart' && <CollaborativeCart isDarkMode={isDarkMode} />}
+        {activeModule === 'cart' && (
+          <AppErrorBoundary fallback={<CartFallbackView />}>
+            {isModuleActive('collaborative_cart') ? (
+              <CollaborativeCart isDarkMode={isDarkMode} />
+            ) : (
+              <CartFallbackView />
+            )}
+          </AppErrorBoundary>
+        )}
         {activeModule === 'gift' && <GiftMode isDarkMode={isDarkMode} />}
         {activeModule === 'emotion' && <AIEmotionShop isDarkMode={isDarkMode} onAddToCart={onAddToCart} />}
         {activeModule === 'game' && <GamifiedMarket isDarkMode={isDarkMode} />}

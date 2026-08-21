@@ -1,5 +1,4 @@
 'use client';
-import FavoritesView from './shared/FavoritesView';
 import MarketHub from '@/components/market/MarketHub';
 import { useState, useEffect } from 'react';
 import { Toaster, toast } from 'sonner';
