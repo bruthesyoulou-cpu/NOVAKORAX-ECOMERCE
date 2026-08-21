@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { ShoppingBag, Heart, Eye, Sparkles, Star, ShieldCheck, RefreshCw, MessageSquare, Glasses, Check, AlertTriangle } from 'lucide-react';
 import ShareSmartCartModal from '../shared/ShareSmartCartModal';
@@ -10,6 +10,12 @@ import { usePlatformModuleControl } from '@/hooks/usePlatformModuleControl';
 import AppErrorBoundary, { ARFallbackView } from '@/components/ui/AppErrorBoundary';
 import SkeletonLoader from '@/components/ui/SkeletonLoader';
 import { triggerHaptic } from '@/utils/haptic';
+
+import ImageZoomLens from '../amazon/ImageZoomLens';
+import DeliveryCountdownBadge from '../amazon/DeliveryCountdownBadge';
+import FrequentlyBoughtTogether from '../amazon/FrequentlyBoughtTogether';
+import StickyBuyBox from '../amazon/StickyBuyBox';
+import OneClickBuyButton from '../amazon/OneClickBuyButton';
 
 type Product = {
   id: string;
@@ -37,6 +43,19 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
   const [favorites, setFavorites] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<'all' | 'official' | 'pro'>('all');
   const [arModalOpen, setArModalOpen] = useState<boolean>(false);
+  
+  const modalScrollRef = useRef<HTMLDivElement>(null);
+  const [selectedSize, setSelectedSize] = useState<string>('M');
+  const [selectedColor, setSelectedColor] = useState<string>('Noir');
+
+  useEffect(() => {
+    if (selectedProduct) {
+      const sizes = selectedProduct.id === 'prod-1' ? ['S', 'M', 'L', 'XL'] : selectedProduct.id === 'prod-2' ? ['M', 'L', 'XL'] : ['Unique'];
+      const colors = selectedProduct.id === 'prod-1' ? ['Cyan', 'Noir'] : selectedProduct.id === 'prod-2' ? ['Gris', 'Noir'] : ['Noir', 'Blanc'];
+      setSelectedSize(sizes[0]);
+      setSelectedColor(colors[0]);
+    }
+  }, [selectedProduct]);
   const { isModuleActive } = usePlatformModuleControl();
   const [comparisonModal, setComparisonModal] = useState<boolean>(false);
   const [isSmartCartOpen, setIsSmartCartOpen] = useState<boolean>(false);
@@ -383,7 +402,7 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
       {/* --- PAGE DE DÉTAIL / MODALE PRODUIT AVANCÉE --- */}
       {selectedProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 rounded-3xl bg-[#0E244E] border border-[#00E5FF]/40 text-white space-y-6 shadow-2xl relative">
+          <div ref={modalScrollRef} className="w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 rounded-3xl bg-[#0E244E] border border-[#00E5FF]/40 text-white space-y-6 shadow-2xl relative">
             
             <button
               onClick={() => setSelectedProduct(null)}
@@ -394,7 +413,7 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
-                <img src={selectedProduct.image} alt={selectedProduct.name} className="w-full h-72 rounded-2xl object-cover border border-white/10 shadow-lg" />
+                <ImageZoomLens imageUrl={selectedProduct.image} alt={selectedProduct.name} />
                 
                 <button
                   onClick={() => {
@@ -417,6 +436,9 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
                   </span>
                   <h3 className="text-xl font-black">{selectedProduct.name}</h3>
                   <p className="text-xl font-mono font-black text-[#FF7A00]">{selectedProduct.price.toLocaleString()} FCFA</p>
+                  <div className="py-1">
+                    <DeliveryCountdownBadge />
+                  </div>
                   
                   <p className="text-xs text-slate-300 leading-relaxed">{selectedProduct.description}</p>
 
@@ -430,25 +452,62 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
                       ))}
                     </ul>
                   </div>
+
+                  {/* Sélecteurs de variantes (Tailles et Couleurs) */}
+                  <div className="grid grid-cols-2 gap-3 py-3 border-t border-b border-white/10">
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold uppercase text-slate-400">Taille</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(selectedProduct.id === 'prod-1' ? ['S', 'M', 'L', 'XL'] : selectedProduct.id === 'prod-2' ? ['M', 'L', 'XL'] : ['Unique']).map((sz) => (
+                          <button
+                            key={sz}
+                            onClick={() => setSelectedSize(sz)}
+                            className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                              selectedSize === sz ? 'bg-[#00E5FF] text-slate-950 border-[#00E5FF]' : 'bg-black/40 text-slate-300 border-white/10 hover:text-white'
+                            }`}
+                          >
+                            {sz}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold uppercase text-slate-400">Couleur</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(selectedProduct.id === 'prod-1' ? ['Cyan', 'Noir'] : selectedProduct.id === 'prod-2' ? ['Gris', 'Noir'] : ['Noir', 'Blanc']).map((cl) => (
+                          <button
+                            key={cl}
+                            onClick={() => setSelectedColor(cl)}
+                            className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                              selectedColor === cl ? 'bg-[#00E5FF] text-slate-950 border-[#00E5FF]' : 'bg-black/40 text-slate-300 border-white/10 hover:text-white'
+                            }`}
+                          >
+                            {cl}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
                 </div>
 
                 <div className="space-y-2 pt-4 border-t border-white/10">
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2 items-center">
                     <button
                       onClick={() => setComparisonModal(true)}
-                      className="py-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                      className="py-3 h-[46px] rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-all cursor-pointer flex items-center justify-center gap-1.5"
                     >
                       <RefreshCw size={14} /> Comparer IA
                     </button>
-                    <button
-                      onClick={() => {
-                        toast.success(`🚀 Achat Express validé pour "${selectedProduct.name}" !`);
-                        setSelectedProduct(null);
-                      }}
-                      className="py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-[#00E5FF] text-slate-950 font-black text-xs uppercase tracking-wider shadow-md hover:opacity-95 cursor-pointer"
-                    >
-                      Mode Express (1-clic)
-                    </button>
+                    <OneClickBuyButton
+                      productId={selectedProduct.id}
+                      size={selectedSize}
+                      color={selectedColor}
+                      price={selectedProduct.price}
+                      isDarkMode={isDarkMode}
+                      onSuccess={() => setSelectedProduct(null)}
+                    />
                   </div>
 
                   <button
@@ -460,6 +519,21 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
                   >
                     <ShoppingBag size={16} /> Ajouter au Panier Intelligent
                   </button>
+                </div>
+
+                {/* Module Fréquemment Achetés Ensemble */}
+                <div className="pt-4 border-t border-white/10">
+                  <FrequentlyBoughtTogether
+                    currentProduct={{
+                      id: selectedProduct.id,
+                      name: selectedProduct.name,
+                      price: selectedProduct.price,
+                      image: selectedProduct.image,
+                      store: selectedProduct.store
+                    }}
+                    isDarkMode={isDarkMode}
+                    onAddToCartSuccess={() => setSelectedProduct(null)}
+                  />
                 </div>
 
               </div>
@@ -480,6 +554,29 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
                 <p className="text-xs text-slate-300">Qualité incroyable, livraison rapide et conforme à la description IA.</p>
               </div>
             </div>
+
+            {/* Boîte d'Achat Flottante Persistante */}
+            <StickyBuyBox
+              product={{
+                id: selectedProduct.id,
+                name: selectedProduct.name,
+                price: selectedProduct.price,
+                image: selectedProduct.image,
+                store: selectedProduct.store
+              }}
+              selectedSize={selectedSize}
+              setSelectedSize={setSelectedSize}
+              selectedColor={selectedColor}
+              setSelectedColor={setSelectedColor}
+              sizes={selectedProduct.id === 'prod-1' ? ['S', 'M', 'L', 'XL'] : selectedProduct.id === 'prod-2' ? ['M', 'L', 'XL'] : ['Unique']}
+              colors={selectedProduct.id === 'prod-1' ? ['Cyan', 'Noir'] : selectedProduct.id === 'prod-2' ? ['Gris', 'Noir'] : ['Noir', 'Blanc']}
+              isDarkMode={isDarkMode}
+              onAddToCart={() => {
+                handleAddAction(selectedProduct);
+                setSelectedProduct(null);
+              }}
+              scrollContainerRef={modalScrollRef}
+            />
 
           </div>
         </div>
