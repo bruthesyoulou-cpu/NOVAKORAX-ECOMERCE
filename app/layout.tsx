@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { GlobalAppSettingsProvider } from "@/components/profile/settings/GlobalAppSettingsContext";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -30,9 +31,11 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        <GlobalAppSettingsProvider>
-          {children}
-        </GlobalAppSettingsProvider>
+        <ThemeProvider>
+          <GlobalAppSettingsProvider>
+            {children}
+          </GlobalAppSettingsProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

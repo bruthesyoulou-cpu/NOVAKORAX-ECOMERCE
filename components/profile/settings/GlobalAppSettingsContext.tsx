@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useTheme } from '@/components/theme/ThemeProvider';
 
 type GlobalSettingsContextType = {
   language: string;
@@ -23,15 +24,17 @@ type GlobalSettingsContextType = {
 const GlobalAppSettingsContext = createContext<GlobalSettingsContextType | undefined>(undefined);
 
 export function GlobalAppSettingsProvider({ children }: { children: React.ReactNode }) {
+  const { theme, toggleTheme: systemToggleTheme, setTheme } = useTheme();
+  const isDarkMode = theme === 'dark';
+  const setIsDarkMode = (val: boolean) => setTheme(val ? 'dark' : 'light');
+  const toggleDarkMode = systemToggleTheme;
+
   const [language, setLanguage] = useState('fr');
   const [accentColor, setAccentColor] = useState('#FF7A00');
-  const [isDarkMode, setIsDarkMode] = useState(true);
   const [textSize, setTextSize] = useState<'normal' | 'grand' | 'tres-grand'>('normal');
   const [highContrast, setHighContrast] = useState(false);
   const [voiceReader, setVoiceReader] = useState(true);
   const [profileVisibility, setProfileVisibility] = useState<'public' | 'amis' | 'prive'>('public');
-
-  const toggleDarkMode = () => setIsDarkMode((prev) => !prev);
 
   // Application dynamique des variables CSS globales sur la racine (document.documentElement)
   useEffect(() => {

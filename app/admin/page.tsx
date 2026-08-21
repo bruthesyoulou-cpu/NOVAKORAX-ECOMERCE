@@ -1,6 +1,7 @@
 'use client';
 import MarketHub from '@/components/market/MarketHub';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import AdminSecurityGestureModal from '@/components/admin/AdminSecurityGestureModal';
 import { Toaster, toast } from 'sonner';
 import { Lock, X, ArrowRight, ArrowLeft, BarChart3, Package, RefreshCw, CreditCard, Settings, Moon, Sun, LogOut, Layers, Menu, Store, ShoppingBag, Video, Heart, ShieldCheck, Camera, ShieldAlert, Star } from 'lucide-react';
 import ProfileHub from '@/components/ProfileHub';
@@ -62,6 +63,27 @@ export default function HomePage() {
   const accentColorHex = globalSettings?.accentColor ?? '#00E5FF';
 
   const [activeSection, setActiveSection] = useState<'home' | 'profile' | 'admin' | 'portal' | 'market' | 'foundation' | 'vendor'>('home');
+  const [clickCountAvatar, setClickCountAvatar] = useState<number>(0);
+  const [isGestureModalOpen, setIsGestureModalOpen] = useState<boolean>(false);
+  const lastClickTimeAvatarRef = useRef<number>(0);
+
+  const handleAvatarClick = () => {
+    const now = Date.now();
+    const timeDiff = now - lastClickTimeAvatarRef.current;
+    lastClickTimeAvatarRef.current = now;
+
+    if (timeDiff < 600) {
+      const nextCount = clickCountAvatar + 1;
+      setClickCountAvatar(nextCount);
+      if (nextCount === 3) {
+        setIsGestureModalOpen(true);
+        toast.info("🔐 Geste détecté ! Double authentification requise.");
+        setClickCountAvatar(0);
+      }
+    } else {
+      setClickCountAvatar(1);
+    }
+  };
   
   const [adminView, setAdminView] = useState<'dashboard' | 'modules'>('dashboard');
   const [activeAdminTab, setActiveAdminTab] = useState<'stats' | 'vendors' | 'promos' | 'moderation' | 'reviews' | 'official_store' | 'foundation_admin' | 'updates' | 'subscriptions' | 'settings'>('stats');
@@ -209,13 +231,22 @@ export default function HomePage() {
           } ${isMobileMenuOpen ? 'max-h-[80vh] overflow-y-auto' : 'hidden md:flex'}`}>
             
             <div className="space-y-6">
-              <div className="hidden md:block">
-                <h1 className="text-xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-[#00E5FF] via-[#FF7A00] to-[#0A1F44]">
-                  {dynamicPlatformName}
-                </h1>
-                <p className="text-[10px] uppercase tracking-[0.25em] text-slate-400 mt-1">
-                  ADMIN CONTROL CENTER
-                </p>
+              <div className="hidden md:flex items-center gap-3 border-b border-white/5 pb-4">
+                <div 
+                  onClick={handleAvatarClick}
+                  className="w-10 h-10 rounded-full bg-gradient-to-r from-[#00E5FF] to-purple-600 border border-[#00E5FF]/40 flex items-center justify-center cursor-pointer select-none text-white font-black text-xs shrink-0 transition-all transform hover:scale-105 active:scale-95 shadow-md shadow-[#00E5FF]/10"
+                  title="Avatar Administrateur (Triple-clic de sécurité)"
+                >
+                  ADMIN
+                </div>
+                <div>
+                  <h1 className="text-sm font-black tracking-wider text-white">
+                    {dynamicPlatformName}
+                  </h1>
+                  <p className="text-[9px] uppercase tracking-widest text-[#00E5FF]">
+                    Super Admin
+                  </p>
+                </div>
               </div>
 
               <button
@@ -557,7 +588,12 @@ export default function HomePage() {
             </p>
           </footer>
         </>
-      )}
+      {/* Modale de changement de mot de passe admin par triple-clic */}
+      <AdminSecurityGestureModal 
+        isOpen={isGestureModalOpen} 
+        onClose={() => setIsGestureModalOpen(false)} 
+        isDarkMode={isDarkMode} 
+      />
 
     </main>
   );
