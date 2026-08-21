@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/utils/supabaseClient';
 import { toast } from 'sonner';
+import KbdBadge from '@/components/ui/KbdBadge';
 
 type SearchedShop = {
   id: string;
@@ -323,6 +324,12 @@ export default function SearchMarketBar({ isDarkMode, onSelectShop }: SearchMark
           placeholder="Rechercher boutique, t-shirt, veste, sneakers..."
           className="w-full bg-transparent border-none outline-none text-xs font-medium placeholder-slate-400"
         />
+
+        {/* Indication visuelle de raccourci clavier global */}
+        <div className="hidden md:flex shrink-0 items-center justify-center mr-1">
+          <KbdBadge keys={['modifier', 'K']} isDarkMode={isDarkMode} />
+        </div>
+
 
         {/* Bouton Caméra (Webcam en direct) */}
         <button 

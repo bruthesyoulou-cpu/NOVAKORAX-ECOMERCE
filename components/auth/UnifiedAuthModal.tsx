@@ -550,11 +550,10 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
               key={channel.id}
               onClick={() => {
                 setActiveChannel(channel.id);
-                // Réinitialiser les états d'erreurs/de saisie
                 setOtpCode('');
                 setPinValue('');
               }}
-              className={`flex flex-col items-center justify-center p-1.5 sm:p-2.5 rounded-xl border text-[9px] sm:text-[10px] font-semibold transition-all transform hover:scale-105 cursor-pointer ${
+              className={`flex flex-col items-center justify-center p-1.5 sm:p-2.5 rounded-xl border text-[9px] sm:text-[10px] font-semibold transition-all cursor-pointer touch-manipulation min-h-[48px] ${
                 isSelected
                   ? 'border-[#00E5FF] bg-[#00E5FF]/10 text-[#00E5FF] shadow-[0_0_15px_rgba(0,229,255,0.25)] font-bold'
                   : isDarkMode

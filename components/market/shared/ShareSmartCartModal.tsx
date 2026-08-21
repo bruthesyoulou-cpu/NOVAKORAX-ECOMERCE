@@ -5,12 +5,13 @@ import { toast } from 'sonner';
 import { 
   ShoppingBag, X, Trash2, CheckCircle2, QrCode, ShieldCheck, Truck, Bot, 
   Sparkles, Share2, Heart, Users, UserPlus, Copy, Lock, Unlock, LogOut, 
-  Coins, AlertTriangle, RefreshCw
+  Coins, AlertTriangle, RefreshCw, Zap
 } from 'lucide-react';
 import CartDonationWidget from '@/components/market/donation/CartDonationWidget';
 import { useUserProfile } from '@/hooks/useUserProfile';
 import { useCollaborativeCartRealtime } from '@/hooks/useCollaborativeCartRealtime';
 import { createCollabSession, joinCollabSession } from '@/app/actions/collabCart';
+import ResponsiveModal from '@/components/layout/ResponsiveModal';
 
 type CartItem = {
   id: string;
@@ -477,10 +478,19 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fadeIn">
-      <div className={`w-full max-w-4xl max-h-[92vh] flex flex-col rounded-3xl border shadow-2xl overflow-hidden ${
-        isDarkMode ? 'bg-[#0A1F44] border-[#00E5FF]/40 text-white' : 'bg-white border-slate-200 text-slate-900'
+    <ResponsiveModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Panier Intelligent Unifié"
+      isDarkMode={isDarkMode}
+      maxWidth="max-w-4xl"
+      mobileMaxHeight="95dvh"
+      hideCloseButton={true}
+    >
+      <div className={`w-full flex flex-col overflow-hidden ${
+        isDarkMode ? 'text-white' : 'text-slate-900'
       }`}>
+
         
         {/* En-tête */}
         <div className="flex items-center justify-between p-6 border-b border-white/10 bg-black/30">
@@ -1151,6 +1161,6 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
         </div>
 
       </div>
-    </div>
+    </ResponsiveModal>
   );
 }

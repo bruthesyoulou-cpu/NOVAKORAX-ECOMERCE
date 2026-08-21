@@ -3,7 +3,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { Camera, X, Play, Pause, ShoppingBag, ShieldAlert, Sparkles, Sliders, RotateCw, Trash2, Maximize2, Zap, Check } from 'lucide-react';
-import { ReelProduct } from './ReelsViewer';
+import ResponsiveModal from '@/components/layout/ResponsiveModal';
+import type { ReelProduct } from './ReelsViewer';
+
 
 type ARFittingModalProps = {
   isOpen: boolean;
@@ -129,10 +131,18 @@ export default function ARFittingModal({ isOpen, onClose, isDarkMode, selectedPr
   const appliedScale = scale * sizeScaleFactor;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fadeIn">
-      <div className={`w-full max-w-5xl rounded-3xl border shadow-2xl flex flex-col md:flex-row overflow-hidden ${
-        isDarkMode ? 'bg-[#0A1F44] border-[#00E5FF]/30 text-white' : 'bg-white border-slate-200 text-slate-900'
+    <ResponsiveModal
+      isOpen={isOpen && !!selectedProduct}
+      onClose={onClose}
+      title="Cabine AR 3D — Essayage Virtuel"
+      isDarkMode={isDarkMode}
+      maxWidth="max-w-5xl"
+      mobileMaxHeight="95dvh"
+    >
+      <div className={`flex flex-col md:flex-row overflow-hidden ${
+        isDarkMode ? 'text-white' : 'text-slate-900'
       }`}>
+
         
         {/* Panneau Gauche : Vue 3D / Caméra AR */}
         <div className="flex-1 relative bg-black/90 aspect-[4/3] md:aspect-auto min-h-[350px] md:h-[550px] flex items-center justify-center overflow-hidden border-r border-white/10">
@@ -417,6 +427,7 @@ export default function ARFittingModal({ isOpen, onClose, isDarkMode, selectedPr
         </div>
 
       </div>
-    </div>
+    </ResponsiveModal>
   );
 }
+

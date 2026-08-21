@@ -57,6 +57,13 @@ import MainDashboardHub from '@/components/MainDashboardHub';
 import { useGlobalSettings } from '@/components/profile/settings/GlobalAppSettingsContext';
 import { usePlatformEmergencyLock } from '@/hooks/usePlatformEmergencyLock';
 
+// Nouveaux imports pour raccourcis clavier et palette de commandes
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import CommandPalette from '@/components/ui/CommandPalette';
+import AdminSidebar from '@/components/admin/AdminSidebar';
+import AdminEmergencyKillSwitch from '@/components/admin/AdminEmergencyKillSwitch';
+
+
 export default function HomePage() {
   const { isEmergencyLocked } = usePlatformEmergencyLock();
   const globalSettings = useGlobalSettings() as any;
@@ -79,6 +86,45 @@ export default function HomePage() {
 
   const [dynamicPlatformName, setDynamicPlatformName] = useState<string>('NOVAKORAX');
   const [isAppInMaintenance, setIsAppInMaintenance] = useState<boolean>(false);
+
+  // --- ÉTATS RACCOURCIS CLAVIER & COMMAND PALETTE ---
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
+  const [isAdminUser, setIsAdminUser] = useState<boolean>(false);
+
+  // Synchronisation du rôle admin local
+  useEffect(() => {
+    const session = localStorage.getItem('novakorax_user_session');
+    if (session) {
+      try {
+        const parsed = JSON.parse(session);
+        setIsAdminUser(
+          parsed.email?.includes('admin') ||
+          parsed.role === 'admin' ||
+          localStorage.getItem('novakorax_admin_unlocked') === 'true'
+        );
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }, [activeSection]);
+
+  // Enregistrement des raccourcis clavier globaux
+  useKeyboardShortcuts({
+    onToggleCommandPalette: () => setIsCommandPaletteOpen((prev) => !prev),
+    onToggleCart: () => setIsSmartCartOpen((prev) => !prev),
+    onToggleTheme: () => toggleTheme(),
+    onCloseAll: () => {
+      setIsSmartCartOpen(false);
+      setIsCommandPaletteOpen(false);
+      setIsMobileMenuOpen(false);
+      setShowPasswordModal(false);
+    },
+    onToggleAdmin: () => {
+      setActiveSection((prev) => (prev === 'admin' ? 'home' : 'admin'));
+      toast.success("⌨️ Basculement rapide d'espace exécuté via raccourci !");
+    },
+    isAdmin: isAdminUser,
+  });
 
   useEffect(() => {
     if (isDarkMode) {
@@ -182,109 +228,34 @@ export default function HomePage() {
         isDarkMode={isDarkMode} 
       />
 
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        isDarkMode={isDarkMode}
+        isAdmin={isAdminUser}
+        onToggleTheme={toggleTheme}
+        onOpenCart={() => setIsSmartCartOpen(true)}
+        onNavigate={(section) => {
+          if (section === 'home' || section === 'admin' || section === 'profile' || section === 'vendor' || section === 'market' || section === 'foundation' || section === 'portal') {
+            setActiveSection(section as any);
+          }
+        }}
+      />
+
+
       {activeSection === 'admin' ? (
         <div className={`fixed inset-0 z-50 flex flex-col md:flex-row ${isDarkMode ? 'bg-[#0A1F44] text-white' : 'bg-[#F8FAFC] text-slate-900'}`}>
           
-          <div className={`md:hidden flex items-center justify-between p-4 border-b ${
-            isDarkMode ? 'bg-[#071630] border-white/10' : 'bg-white border-slate-200'
-          }`}>
-            <div>
-              <h1 className="text-lg font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-[#00E5FF] via-[#FF7A00] to-[#0A1F44]">
-                {dynamicPlatformName}
-              </h1>
-              <p className="text-[9px] uppercase tracking-[0.2em] text-slate-400">
-                ADMIN CONTROL CENTER
-              </p>
-            </div>
-
-            <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              style={{ borderColor: accentColorHex }}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(0,229,255,0.3)] flex items-center gap-2 cursor-pointer"
-            >
-              <Menu size={18} />
-              <span>{isMobileMenuOpen ? 'Fermer le Menu' : 'Menu & Modules'}</span>
-            </button>
-          </div>
-
-          <aside className={`w-full md:w-72 border-r flex flex-col justify-between p-6 select-none transition-all duration-300 ${
-            isDarkMode ? 'bg-[#071630] border-white/10' : 'bg-white border-slate-200'
-          } ${isMobileMenuOpen ? 'max-h-[80vh] overflow-y-auto' : 'hidden md:flex'}`}>
-            
-            <div className="space-y-6">
-              <div className="hidden md:block">
-                <h1 className="text-xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-[#00E5FF] via-[#FF7A00] to-[#0A1F44]">
-                  {dynamicPlatformName}
-                </h1>
-                <p className="text-[10px] uppercase tracking-[0.25em] text-slate-400 mt-1">
-                  ADMIN CONTROL CENTER
-                </p>
-              </div>
-
-              <button
-                onClick={() => {
-                  setAdminView(adminView === 'dashboard' ? 'modules' : 'dashboard');
-                  setIsMobileMenuOpen(false);
-                  toast.info(adminView === 'dashboard' ? "Ouverture des 9 modules avancés..." : "Retour au tableau de bord principal...");
-                }}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#00E5FF]/20 to-[#FF7A00]/20 border border-[#00E5FF]/40 text-xs font-black uppercase tracking-wider text-[#00E5FF] hover:bg-[#00E5FF]/30 transition-all cursor-pointer shadow-[0_0_15px_rgba(0,229,255,0.2)]"
-              >
-                <Layers size={16} />
-                <span>{adminView === 'dashboard' ? 'Voir les 9 Modules' : 'Tableau de Bord Principal'}</span>
-              </button>
-
-              <nav className="space-y-2 pt-2">
-                {adminMenuItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = adminView === 'dashboard' && activeAdminTab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => {
-                        setAdminView('dashboard');
-                        setActiveAdminTab(item.id as any);
-                        setIsMobileMenuOpen(false);
-                        toast.info(`Navigation vers : ${item.label}`);
-                      }}
-                      style={isActive ? { backgroundColor: accentColorHex, color: '#0A1F44', boxShadow: `0 0 20px ${accentColorHex}66` } : {}}
-                      className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
-                        isActive
-                          ? 'font-black'
-                          : isDarkMode 
-                            ? 'text-slate-300 hover:bg-white/5 hover:text-white' 
-                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                      }`}
-                    >
-                      <Icon size={18} />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-            </div>
-
-            <div className="space-y-4 pt-6 border-t border-white/10 mt-6">
-              <div className="flex items-center justify-between px-2">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Thème</span>
-                <button
-                  onClick={toggleTheme}
-                  className={`p-2.5 rounded-full border transition-all cursor-pointer ${
-                    isDarkMode ? 'border-white/10 bg-black/40 text-[#00E5FF]' : 'border-slate-200 bg-slate-100 text-[#FF7A00]'
-                  }`}
-                >
-                  {isDarkMode ? <Moon size={16} /> : <Sun size={16} />}
-                </button>
-              </div>
-
-              <button
-                onClick={() => setActiveSection('home')}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-xs font-bold transition-all cursor-pointer"
-              >
-                <LogOut size={16} />
-                <span>Déconnexion</span>
-              </button>
-            </div>
-          </aside>
+          <AdminSidebar
+            activeTab={activeAdminTab}
+            onTabChange={(tabId) => {
+              setAdminView('dashboard');
+              setActiveAdminTab(tabId);
+            }}
+            isDarkMode={isDarkMode}
+            onBack={() => setActiveSection('home')}
+            accentColorHex={accentColorHex}
+          />
 
           <main className="flex-1 p-6 md:p-12 overflow-y-auto">
             {adminView === 'modules' ? (
@@ -315,6 +286,7 @@ export default function HomePage() {
             )}
           </main>
 
+          <AdminEmergencyKillSwitch isDarkMode={isDarkMode} />
         </div>
       ) : (
         <>

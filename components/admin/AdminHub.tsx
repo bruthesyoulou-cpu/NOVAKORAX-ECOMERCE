@@ -42,6 +42,7 @@ import AdminSuperHub from '@/components/admin/AdminSuperHub';
 
 // Import de la 21ème Carte d'Accès Total Admin
 import TotalAdminControlCard from '@/components/admin/TotalAdminControlCard';
+import AdminSuperHubGrid from '@/components/admin/AdminSuperHubGrid';
 
 // Imports pour Novakorax Delivery & Logistique FHT
 import { 
@@ -225,44 +226,28 @@ export default function AdminHub({ isDarkMode, onBack, onOpenPortal }: AdminHubP
               </header>
 
               {/* Grille des modules admin */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {adminSections.map((section) => (
-                  <div
-                    key={section.id}
-                    onClick={() => {
-                      if (section.id === 1) {
-                        setShowUserProfileHub(true);
-                        toast.success("Ouverture du profil et de ses 9 composants.");
-                      } else if (section.id === 10) {
-                        setActiveCustomModule('validation');
-                        toast.success("Ouverture de la validation Hub Vendeur.");
-                      } else if (section.id === 11) {
-                        setActiveCustomModule('dashboard');
-                        toast.success("Ouverture du dashboard Vendeur Admin.");
-                      } else if (section.id === 12) {
-                        setActiveCustomModule('ai-master');
-                        toast.success("Ouverture du Panel IA Master.");
-                      } else {
-                        setActiveAdminModule(section.id);
-                        toast.success(`Ouverture de : ${section.title}`);
-                      }
-                    }}
-                    className={`p-5 rounded-2xl border backdrop-blur-xl cursor-pointer transition-all duration-300 transform hover:scale-[1.02] shadow-sm ${
-                      isDarkMode
-                        ? 'bg-[#0A1F44]/60 border-white/10 hover:border-[#00E5FF]'
-                        : 'bg-white/90 border-slate-200 hover:border-orange-500'
-                    }`}
-                  >
-                    <div className="flex items-center space-x-3 mb-2">
-                      <span className="text-xl">{section.icon}</span>
-                      <h4 className={`text-xs font-bold uppercase tracking-wider ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>{section.title}</h4>
-                    </div>
-                    <p className={`text-[11px] leading-relaxed ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-                      {section.desc}
-                    </p>
-                  </div>
-                ))}
-              </div>
+              <AdminSuperHubGrid
+                sections={adminSections}
+                isDarkMode={isDarkMode}
+                onSelectSection={(id) => {
+                  if (id === 1) {
+                    setShowUserProfileHub(true);
+                    toast.success("Ouverture du profil et de ses 9 composants.");
+                  } else if (id === 10) {
+                    setActiveCustomModule('validation');
+                    toast.success("Ouverture de la validation Hub Vendeur.");
+                  } else if (id === 11) {
+                    setActiveCustomModule('dashboard');
+                    toast.success("Ouverture du dashboard Vendeur Admin.");
+                  } else if (id === 12) {
+                    setActiveCustomModule('ai-master');
+                    toast.success("Ouverture du Panel IA Master.");
+                  } else {
+                    setActiveAdminModule(id);
+                    toast.success(`Ouverture du module ${id}`);
+                  }
+                }}
+              />
             </>
           )}
 

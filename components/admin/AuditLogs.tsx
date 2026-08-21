@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { FileText, Download, Search, ShieldAlert, CheckCircle2, Trash2, UserCog, Database } from "lucide-react";
+import ResponsiveDataTable from '@/components/admin/ResponsiveDataTable';
 
 type AuditLogsProps = {
   isDarkMode: boolean;
@@ -44,6 +45,53 @@ export default function AuditLogs({ isDarkMode }: AuditLogsProps) {
     const matchesCategory = selectedCategory === 'Tous' || log.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
+
+  const columns = [
+    {
+      header: "ID Log",
+      accessor: "id",
+      render: (row: any) => <span className="text-[#00E5FF] font-bold font-mono">{row.id}</span>
+    },
+    {
+      header: "Administrateur",
+      accessor: "admin",
+      render: (row: any) => <span className="text-white font-sans">{row.admin}</span>
+    },
+    {
+      header: "Action Effectuée",
+      accessor: "action",
+      render: (row: any) => <span className="text-slate-300 font-sans">{row.action}</span>
+    },
+    {
+      header: "Catégorie",
+      accessor: "category",
+      render: (row: any) => (
+        <span className="px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-white/10 text-slate-200 border border-white/10">
+          {row.category}
+        </span>
+      )
+    },
+    {
+      header: "Date & Heure",
+      accessor: "date",
+      render: (row: any) => <span className="text-slate-400 text-[11px] font-mono">{row.date}</span>
+    },
+    {
+      header: "Statut",
+      accessor: "status",
+      render: (row: any) => (
+        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
+          row.status === 'Succès' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' :
+          row.status === 'Alerte' ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' :
+          'bg-rose-500/10 text-rose-400 border-rose-500/30'
+        }`}>
+          {row.status === 'Succès' && <CheckCircle2 size={10} />}
+          {row.status === 'Alerte' && <ShieldAlert size={10} />}
+          {row.status}
+        </span>
+      )
+    }
+  ];
 
   return (
     <div className={`p-6 md:p-8 rounded-3xl border backdrop-blur-xl animate-fadeIn shadow-2xl space-y-6 ${
@@ -102,55 +150,12 @@ export default function AuditLogs({ isDarkMode }: AuditLogsProps) {
         </select>
       </div>
 
-      {/* Tableau du journal d'audit */}
-      <div className="overflow-x-auto rounded-2xl border border-white/10 bg-black/20">
-        <table className="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr className="border-b border-white/10 bg-white/5 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-              <th className="p-3.5">ID Log</th>
-              <th className="p-3.5">Administrateur</th>
-              <th className="p-3.5">Action Effectuée</th>
-              <th className="p-3.5">Catégorie</th>
-              <th className="p-3.5">Date & Heure</th>
-              <th className="p-3.5 text-right">Statut</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-white/5 font-mono">
-            {filteredLogs.length > 0 ? (
-              filteredLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-white/5 transition-colors">
-                  <td className="p-3.5 text-[#00E5FF] font-bold">{log.id}</td>
-                  <td className="p-3.5 text-white font-sans">{log.admin}</td>
-                  <td className="p-3.5 text-slate-300 font-sans">{log.action}</td>
-                  <td className="p-3.5">
-                    <span className="px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-white/10 text-slate-200 border border-white/10">
-                      {log.category}
-                    </span>
-                  </td>
-                  <td className="p-3.5 text-slate-400 text-[11px]">{log.date}</td>
-                  <td className="p-3.5 text-right">
-                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-sans font-semibold border ${
-                      log.status === 'Succès' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' :
-                      log.status === 'Alerte' ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' :
-                      'bg-rose-500/10 text-rose-400 border-rose-500/30'
-                    }`}>
-                      {log.status === 'Succès' && <CheckCircle2 size={10} />}
-                      {log.status === 'Alerte' && <ShieldAlert size={10} />}
-                      {log.status}
-                    </span>
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={6} className="p-6 text-center text-slate-400 italic">
-                  Aucun journal d'audit ne correspond à vos critères.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      {/* Rendu via ResponsiveDataTable */}
+      <ResponsiveDataTable
+        columns={columns}
+        data={filteredLogs}
+        isDarkMode={isDarkMode}
+      />
 
     </div>
   );

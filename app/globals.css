@@ -143,3 +143,43 @@ body {
 }
 .animate-fadeIn { animation: fadeIn 0.25s ease-out both; }
 
+/* ── Bottom Sheet slide-up (mobile) ── */
+@keyframes slideUp {
+  from { transform: translateY(100%); opacity: 0.7; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+.animate-slideUp {
+  animation: slideUp 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* ── Gestes tactiles — supprime le délai 300ms de double-tap ── */
+.touch-manipulation {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Appliqué globalement aux boutons et liens */
+button, a, [role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── Cibles tactiles minimales 48x48px (iOS HIG / Material) ── */
+.touch-target {
+  min-width:  48px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Masque la scrollbar sans bloquer le scroll (bottom sheets) ── */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+
