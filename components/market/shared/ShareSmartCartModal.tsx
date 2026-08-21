@@ -12,6 +12,7 @@ import { useUserProfile } from '@/hooks/useUserProfile';
 import { useCollaborativeCartRealtime } from '@/hooks/useCollaborativeCartRealtime';
 import { createCollabSession, joinCollabSession } from '@/app/actions/collabCart';
 import ResponsiveModal from '@/components/layout/ResponsiveModal';
+import { useNativeShare } from '@/hooks/useNativeShare';
 
 type CartItem = {
   id: string;
@@ -43,6 +44,7 @@ type ShareSmartCartModalProps = {
 
 export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: ShareSmartCartModalProps) {
   const { profile } = useUserProfile();
+  const { share: shareNative } = useNativeShare();
 
   // Pseudo temporaire/invité si l'utilisateur n'est pas connecté
   const [guestUser, setGuestUser] = useState<{ id: string; name: string }>(() => {
@@ -473,8 +475,11 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
   };
 
   const copySessionCode = () => {
-    navigator.clipboard.writeText(collabSessionCode);
-    toast.success("Code de session copié dans le presse-papiers !");
+    shareNative({
+      title: "Rejoindre mon panier collaboratif Novakorax 🛒",
+      text: `Entrez le code de session "${collabSessionCode}" pour ajouter des articles ensemble et valider notre commande solidaire !`,
+      url: `${window.location.origin}/market?collab=${collabSessionCode}`
+    });
   };
 
   return (

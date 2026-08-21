@@ -21,6 +21,7 @@ import HubVendeurCard from '@/components/HubVendeurCard';
 
 // Import du badge de confiance Korax & Karma
 import KoraxKarmaBadge from '@/components/market/shared/KoraxKarmaBadge';
+import SkeletonLoader from '@/components/ui/SkeletonLoader';
 
 type ProfileHubProps = {
   isDarkMode: boolean;
@@ -69,9 +70,6 @@ export default function ProfileHub({ isDarkMode, onBack }: ProfileHubProps) {
     }
   }, [profile]);
 
-  if (!profile && !loading) {
-    return <div className="min-h-screen bg-transparent" />; // Écran de transition propre sans crash
-  }
 
   // Fonction globale d'enregistrement du profil
   const handleSaveProfile = async () => {
@@ -193,28 +191,32 @@ export default function ProfileHub({ isDarkMode, onBack }: ProfileHubProps) {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {profileSections.map((section) => (
-              <div
-                key={section.id}
-                onClick={() => {
-                  setActiveSubProfile(section.id);
-                  toast.success(`Ouverture de : ${section.title}`);
-                }}
-                className={`p-5 rounded-2xl border backdrop-blur-xl cursor-pointer transition-all duration-300 transform hover:scale-[1.03] ${
-                  isDarkMode
-                    ? 'bg-[#0A1F44]/60 border-white/10 hover:border-[#00E5FF]'
-                    : 'bg-white/80 border-slate-200 hover:border-[#00E5FF]'
-                }`}
-              >
-                <div className="flex items-center space-x-3 mb-2">
-                  <span className="text-xl">{section.icon}</span>
-                  <h4 className="text-xs font-bold uppercase tracking-wider">{section.title}</h4>
+            {loading ? (
+              <SkeletonLoader variant="profile-card" count={9} />
+            ) : (
+              profileSections.map((section) => (
+                <div
+                  key={section.id}
+                  onClick={() => {
+                    setActiveSubProfile(section.id);
+                    toast.success(`Ouverture de : ${section.title}`);
+                  }}
+                  className={`p-5 rounded-2xl border backdrop-blur-xl cursor-pointer transition-all duration-300 transform hover:scale-[1.03] ${
+                    isDarkMode
+                      ? 'bg-[#0A1F44]/60 border-white/10 hover:border-[#00E5FF]'
+                      : 'bg-white/80 border-slate-200 hover:border-[#00E5FF]'
+                  }`}
+                >
+                  <div className="flex items-center space-x-3 mb-2">
+                    <span className="text-xl">{section.icon}</span>
+                    <h4 className="text-xs font-bold uppercase tracking-wider">{section.title}</h4>
+                  </div>
+                  <p className={`text-[11px] leading-relaxed ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                    {section.desc}
+                  </p>
                 </div>
-                <p className={`text-[11px] leading-relaxed ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-                  {section.desc}
-                </p>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </>
       ) : null}

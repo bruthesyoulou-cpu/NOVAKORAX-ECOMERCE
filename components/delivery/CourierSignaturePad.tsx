@@ -4,6 +4,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { Check, RotateCcw, PenTool, Navigation, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLegalGeolocation } from '@/hooks/useLegalGeolocation';
+import { triggerHaptic } from '@/utils/haptic';
 
 type CourierSignaturePadProps = {
   deliveryId: string;
@@ -43,6 +44,7 @@ export default function CourierSignaturePad({
 
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     setIsDrawing(true);
+    triggerHaptic(15);
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -114,6 +116,7 @@ export default function CourierSignaturePad({
       toast.dismiss();
 
       if (data.success) {
+        triggerHaptic(50);
         toast.success("✅ Signature et preuve de livraison enregistrees !");
         onSuccess(data.details);
       } else {

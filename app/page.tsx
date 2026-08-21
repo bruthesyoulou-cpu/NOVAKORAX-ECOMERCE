@@ -61,6 +61,7 @@ import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import CommandPalette from '@/components/ui/CommandPalette';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminEmergencyKillSwitch from '@/components/admin/AdminEmergencyKillSwitch';
+import SplashScreen from '@/components/ui/SplashScreen';
 
 
 export default function HomePage() {
@@ -221,6 +222,9 @@ export default function HomePage() {
       isDarkMode ? 'bg-[#0A1F44] text-[#F3F4F6]' : 'bg-[#F8FAFC] text-[#1E293B]'
     }`}>
       
+      {/* Splash Screen Néo-Futuriste */}
+      <SplashScreen />
+
       <ShareSmartCartModal 
         isOpen={isSmartCartOpen} 
         onClose={() => setIsSmartCartOpen(false)} 

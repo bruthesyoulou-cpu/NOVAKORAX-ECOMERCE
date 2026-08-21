@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { X, User, Mail, Lock, CheckCircle } from 'lucide-react';
+import { X, User, Mail, Lock, CheckCircle, Eye, EyeOff } from 'lucide-react';
 import { supabase } from '@/utils/supabaseClient';
 import { signupSchema } from '@/lib/validations/authValidation';
 import { setSessionCookies } from '@/app/actions/authActions';
@@ -23,7 +23,18 @@ type FormData = {
 
 export default function RegisterClientModal({ isOpen, onClose, onSuccess }: RegisterClientModalProps) {
   const [loading, setLoading] = useState(false);
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>();
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const { register, handleSubmit, reset, watch, formState: { errors } } = useForm<FormData>();
+
+  const passwordValue = watch('password') || '';
+  
+  // Règles strictes de mot de passe (10+ car., maj/min, chiffre, spéc.)
+  const hasMinLength = passwordValue.length >= 10;
+  const hasUpperAndLower = /[A-Z]/.test(passwordValue) && /[a-z]/.test(passwordValue);
+  const hasDigit = /[0-9]/.test(passwordValue);
+  const hasSpecial = /[^A-Za-z0-9]/.test(passwordValue);
+  const isPasswordValid = hasMinLength && hasUpperAndLower && hasDigit && hasSpecial;
 
   if (!isOpen) return null;
 
@@ -144,13 +155,46 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
             <div className="relative">
               <Lock className="absolute left-3.5 top-3.5 text-slate-400" size={16} />
               <input
-                type="password"
+                type={showPassword ? "text" : "password"}
                 placeholder="••••••••••••"
                 {...register('password', { required: "Le mot de passe est requis" })}
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-white/10 bg-black/30 text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white"
+                className="w-full pl-10 pr-10 py-3 rounded-xl border border-white/10 bg-black/30 text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-2.5 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer min-h-[32px] min-w-[32px] flex items-center justify-center"
+                title={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
             </div>
             {errors.password && <span className="text-[10px] text-red-400 mt-1 block">{errors.password.message}</span>}
+
+            {/* Indicateurs de force du mot de passe en direct */}
+            {passwordValue.length > 0 && (
+              <div className="mt-2 space-y-1.5 p-3 rounded-xl bg-black/40 border border-white/5 animate-fadeIn">
+                <p className="text-[9px] uppercase font-mono font-bold text-slate-400">Politique de sécurité :</p>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                  <div className={`flex items-center gap-1.5 text-[9px] font-mono transition-colors ${hasMinLength ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full transition-colors ${hasMinLength ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                    10+ caractères
+                  </div>
+                  <div className={`flex items-center gap-1.5 text-[9px] font-mono transition-colors ${hasUpperAndLower ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full transition-colors ${hasUpperAndLower ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                    Maj & Min (a/A)
+                  </div>
+                  <div className={`flex items-center gap-1.5 text-[9px] font-mono transition-colors ${hasDigit ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full transition-colors ${hasDigit ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                    Au moins un chiffre
+                  </div>
+                  <div className={`flex items-center gap-1.5 text-[9px] font-mono transition-colors ${hasSpecial ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full transition-colors ${hasSpecial ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                    Caractère spécial
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           <div>
@@ -160,18 +204,26 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
             <div className="relative">
               <Lock className="absolute left-3.5 top-3.5 text-slate-400" size={16} />
               <input
-                type="password"
+                type={showConfirmPassword ? "text" : "password"}
                 placeholder="••••••••••••"
                 {...register('confirmPassword', { required: "La confirmation est requise" })}
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-white/10 bg-black/30 text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white"
+                className="w-full pl-10 pr-10 py-3 rounded-xl border border-white/10 bg-black/30 text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white"
               />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                className="absolute right-3 top-2.5 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer min-h-[32px] min-w-[32px] flex items-center justify-center"
+                title={showConfirmPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+              >
+                {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
             </div>
           </div>
 
           <button
             type="submit"
-            disabled={loading}
-            className="w-full py-3.5 mt-4 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-95 active:scale-[0.98] transition-all shadow-[0_0_20px_rgba(0,229,255,0.4)] disabled:opacity-50 cursor-pointer"
+            disabled={loading || !isPasswordValid}
+            className="w-full py-3.5 mt-4 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-95 active:scale-[0.98] transition-all shadow-[0_0_20px_rgba(0,229,255,0.4)] disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none cursor-pointer"
           >
             {loading ? "Création en cours..." : "Rejoindre l'Empire Streetwear"}
           </button>

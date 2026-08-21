@@ -8,6 +8,8 @@ import ShopInfoModal from '../shared/ShopInfoModal';
 import SearchMarketBar from '@/components/market/shared/SearchMarketBar';
 import { usePlatformModuleControl } from '@/hooks/usePlatformModuleControl';
 import AppErrorBoundary, { ARFallbackView } from '@/components/ui/AppErrorBoundary';
+import SkeletonLoader from '@/components/ui/SkeletonLoader';
+import { triggerHaptic } from '@/utils/haptic';
 
 type Product = {
   id: string;
@@ -41,6 +43,15 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
   const [cartItemsCount, setCartItemsCount] = useState<number>(0);
   const [selectedShopId, setSelectedShopId] = useState<string>('');
   const [isShopModalOpen, setIsShopModalOpen] = useState<boolean>(false);
+
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setLoading(false);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const loadCartCount = () => {
@@ -189,6 +200,7 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
 
       localStorage.setItem('novakorax_user_cart', JSON.stringify(cart));
       window.dispatchEvent(new Event('novakorax_cart_updated'));
+      triggerHaptic(30);
 
       toast.success(`✨ "${product.name}" ajouté au Panier IA !`);
       setIsSmartCartOpen(true);
@@ -259,103 +271,107 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
 
       {/* Grille des articles filtrés */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredProducts.map((product) => {
-          const isFav = favorites.includes(product.id);
-          const isFollowing = followedVendors[product.vendorName] || false;
+        {loading ? (
+          <SkeletonLoader variant="market-card" count={6} />
+        ) : (
+          filteredProducts.map((product) => {
+            const isFav = favorites.includes(product.id);
+            const isFollowing = followedVendors[product.vendorName] || false;
 
-          return (
-            <div key={product.id} className="group p-4 rounded-3xl bg-black/60 border border-white/10 hover:border-[#00E5FF]/50 transition-all shadow-xl flex flex-col justify-between space-y-4 relative overflow-hidden">
-              
-              {/* Badge boutique & Favori */}
-              <div className="absolute top-6 left-6 z-10 flex items-center justify-between right-6 pointer-events-none">
-                <span className={`px-2.5 py-1 rounded-full text-[9px] font-mono font-bold backdrop-blur-md border uppercase pointer-events-auto ${
-                  product.store.includes('PRO') 
-                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' 
-                    : 'bg-black/80 text-[#00E5FF] border-white/10'
-                }`}>
-                  {product.store.includes('PRO') ? 'PRO VENDEUR' : 'OFFICIEL'}
-                </span>
-                <button
-                  onClick={() => toggleFavorite(product.id, product.name)}
-                  className={`p-2 rounded-xl backdrop-blur-md transition-all cursor-pointer pointer-events-auto ${
-                    isFav ? 'bg-rose-500 text-white shadow-[0_0_15px_rgba(244,63,94,0.6)]' : 'bg-black/60 text-slate-300 hover:text-white border border-white/10'
-                  }`}
-                >
-                  <Heart size={16} fill={isFav ? 'currentColor' : 'none'} />
-                </button>
-              </div>
-
-              {/* Image du produit avec zoom au survol */}
-              <div className="relative w-full h-52 rounded-2xl overflow-hidden cursor-pointer" onClick={() => setSelectedProduct(product)}>
-                <img src={product.image} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60" />
-              </div>
-
-              {/* Informations du produit */}
-              <div className="space-y-2 cursor-pointer" onClick={() => setSelectedProduct(product)}>
-                <div className="flex items-center justify-between text-xs text-slate-400">
-                  <span className="flex items-center gap-1 text-amber-400 font-bold"><Star size={12} fill="currentColor" /> {product.rating} ({product.reviewsCount})</span>
-                  <span className="text-emerald-400 font-mono text-[10px]">Stock : {product.stock}</span>
+            return (
+              <div key={product.id} className="group p-4 rounded-3xl bg-black/60 border border-white/10 hover:border-[#00E5FF]/50 transition-all shadow-xl flex flex-col justify-between space-y-4 relative overflow-hidden">
+                
+                {/* Badge boutique & Favori */}
+                <div className="absolute top-6 left-6 z-10 flex items-center justify-between right-6 pointer-events-none">
+                  <span className={`px-2.5 py-1 rounded-full text-[9px] font-mono font-bold backdrop-blur-md border uppercase pointer-events-auto ${
+                    product.store.includes('PRO') 
+                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' 
+                      : 'bg-black/80 text-[#00E5FF] border-white/10'
+                  }`}>
+                    {product.store.includes('PRO') ? 'PRO VENDEUR' : 'OFFICIEL'}
+                  </span>
+                  <button
+                    onClick={() => toggleFavorite(product.id, product.name)}
+                    className={`p-2 rounded-xl backdrop-blur-md transition-all cursor-pointer pointer-events-auto ${
+                      isFav ? 'bg-rose-500 text-white shadow-[0_0_15px_rgba(244,63,94,0.6)]' : 'bg-black/60 text-slate-300 hover:text-white border border-white/10'
+                    }`}
+                  >
+                    <Heart size={16} fill={isFav ? 'currentColor' : 'none'} />
+                  </button>
                 </div>
 
-                <h4 className="text-sm font-black text-white hover:text-[#00E5FF] transition-colors">{product.name}</h4>
-                <p className="text-base font-mono font-black text-[#FF7A00]">{product.price.toLocaleString()} FCFA</p>
-              </div>
+                {/* Image du produit avec zoom au survol */}
+                <div className="relative w-full h-52 rounded-2xl overflow-hidden cursor-pointer" onClick={() => setSelectedProduct(product)}>
+                  <img src={product.image} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60" />
+                </div>
 
-              {/* --- CARTE PROFIL VENDEUR & BOUTON SUIVRE INTÉGRÉS --- */}
-              <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-3">
-                <button
-                  onClick={() => {
-                    // Associe un id démo pour le mock ou permet d'interroger Supabase
-                    setSelectedShopId(product.id === 'prod-1' ? 'demo-shop-official' : 'demo-shop-pro');
-                    setIsShopModalOpen(true);
-                  }}
-                  className="flex items-center gap-2.5 overflow-hidden text-left hover:opacity-80 transition-all cursor-pointer"
-                >
-                  <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#00E5FF] to-[#FF7A00] flex items-center justify-center text-slate-950 font-black text-xs shrink-0">
-                    {product.vendorName.charAt(0)}
+                {/* Informations du produit */}
+                <div className="space-y-2 cursor-pointer" onClick={() => setSelectedProduct(product)}>
+                  <div className="flex items-center justify-between text-xs text-slate-400">
+                    <span className="flex items-center gap-1 text-amber-400 font-bold"><Star size={12} fill="currentColor" /> {product.rating} ({product.reviewsCount})</span>
+                    <span className="text-emerald-400 font-mono text-[10px]">Stock : {product.stock}</span>
                   </div>
-                  <div className="truncate">
-                    <p className="text-xs font-bold text-white hover:underline truncate">{product.vendorName}</p>
-                    <div className="flex items-center gap-1 text-[9px] text-slate-400 font-mono">
-                      <span>{product.sales}</span>
+
+                  <h4 className="text-sm font-black text-white hover:text-[#00E5FF] transition-colors">{product.name}</h4>
+                  <p className="text-base font-mono font-black text-[#FF7A00]">{product.price.toLocaleString()} FCFA</p>
+                </div>
+
+                {/* --- CARTE PROFIL VENDEUR & BOUTON SUIVRE INTÉGRÉS --- */}
+                <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-3">
+                  <button
+                    onClick={() => {
+                      // Associe un id démo pour le mock ou permet d'interroger Supabase
+                      setSelectedShopId(product.id === 'prod-1' ? 'demo-shop-official' : 'demo-shop-pro');
+                      setIsShopModalOpen(true);
+                    }}
+                    className="flex items-center gap-2.5 overflow-hidden text-left hover:opacity-80 transition-all cursor-pointer"
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#00E5FF] to-[#FF7A00] flex items-center justify-center text-slate-950 font-black text-xs shrink-0">
+                      {product.vendorName.charAt(0)}
                     </div>
-                  </div>
-                </button>
+                    <div className="truncate">
+                      <p className="text-xs font-bold text-white hover:underline truncate">{product.vendorName}</p>
+                      <div className="flex items-center gap-1 text-[9px] text-slate-400 font-mono">
+                        <span>{product.sales}</span>
+                      </div>
+                    </div>
+                  </button>
 
-                {/* Bouton Suivre le vendeur */}
-                <button
-                  onClick={() => toggleFollow(product.vendorName)}
-                  className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0 ${
-                    isFollowing
-                      ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-400'
-                      : 'bg-[#00E5FF]/20 border border-[#00E5FF]/40 text-[#00E5FF] hover:bg-[#00E5FF]/30'
-                  }`}
-                >
-                  {isFollowing ? '✓ Suivi' : '+ Suivre'}
-                </button>
+                  {/* Bouton Suivre le vendeur */}
+                  <button
+                    onClick={() => toggleFollow(product.vendorName)}
+                    className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0 ${
+                      isFollowing
+                        ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-400'
+                        : 'bg-[#00E5FF]/20 border border-[#00E5FF]/40 text-[#00E5FF] hover:bg-[#00E5FF]/30'
+                    }`}
+                  >
+                    {isFollowing ? '✓ Suivi' : '+ Suivre'}
+                  </button>
+                </div>
+
+                {/* Actions rapides */}
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+                  <button
+                    onClick={() => setSelectedProduct(product)}
+                    className="py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <Eye size={14} /> Détails
+                  </button>
+
+                  <button
+                    onClick={() => handleAddAction(product)}
+                    className="py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-md hover:opacity-95 cursor-pointer flex items-center justify-center gap-1.5 transition-all"
+                  >
+                    <ShoppingBag size={14} /> Panier
+                  </button>
+                </div>
+
               </div>
-
-              {/* Actions rapides */}
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
-                <button
-                  onClick={() => setSelectedProduct(product)}
-                  className="py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                >
-                  <Eye size={14} /> Détails
-                </button>
-
-                <button
-                  onClick={() => handleAddAction(product)}
-                  className="py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-md hover:opacity-95 cursor-pointer flex items-center justify-center gap-1.5 transition-all"
-                >
-                  <ShoppingBag size={14} /> Panier
-                </button>
-              </div>
-
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </div>
 
       {filteredProducts.length === 0 && (

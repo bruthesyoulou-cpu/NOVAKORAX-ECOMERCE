@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { ShieldCheck, Key, Eye, History, Sparkles, Sliders, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Key, Eye, History, Sparkles, Sliders, ArrowRight, Smartphone } from 'lucide-react';
 import MultiChannelSecurityTab from '@/components/profile/advanced/MultiChannelSecurityTab';
 import ApiKeysTab from '@/components/profile/advanced/ApiKeysTab';
 import PrivacySettingsTab from '@/components/profile/advanced/PrivacySettingsTab';
 import SecurityHistoryTab from '@/components/profile/advanced/SecurityHistoryTab';
 import AdvancedSmartAI from '@/components/profile/advanced/AdvancedSmartAI';
 import GlobalAppSettingsHub from '@/components/profile/settings/GlobalAppSettingsHub';
+import DevicePermissionsTab from '@/components/profile/advanced/DevicePermissionsTab';
 
 type AdvancedOptionsHubProps = {
   isDarkMode: boolean;
@@ -18,7 +19,7 @@ type AdvancedOptionsHubProps = {
 };
 
 export default function AdvancedOptionsHub({ isDarkMode, onBack, onNavigateToSection, onToggleDarkMode }: AdvancedOptionsHubProps) {
-  const [activeTab, setActiveTab] = useState<'security' | 'apikeys' | 'privacy' | 'history' | 'ai' | 'globals'>('security');
+  const [activeTab, setActiveTab] = useState<'security' | 'apikeys' | 'privacy' | 'history' | 'ai' | 'globals' | 'permissions'>('security');
 
   return (
     <div className={`p-6 md:p-8 rounded-3xl border backdrop-blur-xl shadow-2xl space-y-8 ${
@@ -42,6 +43,7 @@ export default function AdvancedOptionsHub({ isDarkMode, onBack, onNavigateToSec
       <div className="flex flex-wrap gap-2 border-b border-white/10 pb-4">
         {[
           { id: 'security', label: 'Sécurité Multi-Canal', icon: ShieldCheck },
+          { id: 'permissions', label: 'Permissions Appareil', icon: Smartphone },
           { id: 'apikeys', label: 'Clés API & Intégrations', icon: Key },
           { id: 'privacy', label: 'Confidentialité Avancée', icon: Eye },
           { id: 'history', label: 'Historique de Sécurité', icon: History },
@@ -69,6 +71,7 @@ export default function AdvancedOptionsHub({ isDarkMode, onBack, onNavigateToSec
       {/* Affichage conditionnel des sous-onglets (Intégration propre de GlobalAppSettingsHub) */}
       <div className="space-y-6">
         {activeTab === 'security' && <MultiChannelSecurityTab isDarkMode={isDarkMode} />}
+        {activeTab === 'permissions' && <DevicePermissionsTab isDarkMode={isDarkMode} />}
         {activeTab === 'apikeys' && <ApiKeysTab isDarkMode={isDarkMode} />}
         {activeTab === 'privacy' && <PrivacySettingsTab isDarkMode={isDarkMode} />}
         {activeTab === 'history' && <SecurityHistoryTab isDarkMode={isDarkMode} />}
