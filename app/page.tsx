@@ -172,7 +172,7 @@ export default function HomePage() {
   }
 
   return (
-    <main className={`relative min-w-full min-h-screen w-full m-0 p-0 flex flex-col justify-between overflow-x-hidden transition-colors duration-700 ${
+    <main className={`relative min-w-0 w-full max-w-full min-h-screen-dvh flex flex-col justify-between overflow-x-hidden transition-colors duration-700 ${
       isDarkMode ? 'bg-[#0A1F44] text-[#F3F4F6]' : 'bg-[#F8FAFC] text-[#1E293B]'
     }`}>
       
@@ -532,11 +532,7 @@ export default function HomePage() {
             )}
           </div>
 
-          <footer className="relative z-10 w-full text-center py-6 mt-auto border-t border-white/5 bg-black/20">
-            <p className={`text-[10px] uppercase tracking-widest ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
-              {dynamicPlatformName} NOVAKORAX• Tous droits réservés
-            </p>
-          </footer>
+
         </>
       )}
 

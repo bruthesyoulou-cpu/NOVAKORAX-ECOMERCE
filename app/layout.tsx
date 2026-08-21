@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { GlobalAppSettingsProvider } from "@/components/profile/settings/GlobalAppSettingsContext";
@@ -19,6 +19,21 @@ export const metadata: Metadata = {
   description: "La plateforme streetwear de luxe collaborative : Market, Drops, Panier Collaboratif, Fondation FHT et Super Hub Admin.",
 };
 
+/**
+ * Viewport séparé (Next.js 14+) pour activer viewport-fit=cover
+ * indispensable pour env(safe-area-inset-*) sur iOS.
+ */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)",  color: "#090d16" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+  ],
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -30,7 +45,10 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col" suppressHydrationWarning>
+      <body
+        className="min-h-screen-dvh flex flex-col overflow-x-hidden w-full max-w-[100vw]"
+        suppressHydrationWarning
+      >
         <ThemeProvider>
           <GlobalAppSettingsProvider>
             {children}

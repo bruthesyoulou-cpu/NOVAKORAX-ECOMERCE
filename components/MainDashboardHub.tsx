@@ -96,7 +96,8 @@ export default function MainDashboardHub() {
   };
 
   return (
-    <div className={`min-w-full min-h-screen w-full m-0 p-0 transition-all duration-700 flex flex-col justify-between overflow-x-hidden ${isDarkMode ? 'bg-[#030712] text-slate-100' : 'bg-[#F8FAFC] text-slate-900'}`}>
+    <div className={`min-w-0 w-full max-w-full min-h-screen-dvh transition-all duration-700 flex flex-col overflow-x-hidden ${isDarkMode ? 'bg-[#030712] text-slate-100' : 'bg-[#F8FAFC] text-slate-900'}`}>
+
       
       {/* Barre de navigation supérieure en Plein Écran absolu (Logo étoile cliquable en triple clic) */}
       <header className={`sticky top-0 z-50 flex items-center justify-between px-3 sm:px-6 lg:px-10 py-3.5 border-b backdrop-blur-2xl w-full transition-colors ${
@@ -467,8 +468,8 @@ export default function MainDashboardHub() {
       </main>
 
       {/* Footer Plein Écran */}
-      <footer className="w-full text-center py-5 border-t border-white/5 bg-black/30 mt-auto">
-        <p className="text-[10px] uppercase tracking-widest text-slate-400 font-mono">
+      <footer className={`w-full text-center py-5 border-t mt-auto ${isDarkMode ? 'border-white/5 bg-black/30' : 'border-slate-200 bg-slate-100'}`}>
+        <p className={`text-[10px] uppercase tracking-widest font-mono ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
           NOVAKORAX • Tous droits réservés
         </p>
       </footer>
