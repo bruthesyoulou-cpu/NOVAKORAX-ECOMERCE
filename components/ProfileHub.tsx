@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeft, Store } from "lucide-react";
+import { ArrowLeft, Store, LogOut } from "lucide-react";
+import { useAuthSignOut } from '@/hooks/useAuthSignOut';
 import VisualIdentityCard from '@/components/profile/VisualIdentityCard';
 import ContactCard from '@/components/profile/ContactCard';
 import HistoryHub from '@/components/profile/HistoryHub';
@@ -29,6 +30,7 @@ type ProfileHubProps = {
 };
 
 export default function ProfileHub({ isDarkMode, onBack }: ProfileHubProps) {
+  const { handleSignOut } = useAuthSignOut();
   const [activeSubProfile, setActiveSubProfile] = useState<number | null>(null);
 
   // État ajouté pour gérer l'affichage de la vue Hub Vendeur depuis le profil
@@ -140,16 +142,26 @@ export default function ProfileHub({ isDarkMode, onBack }: ProfileHubProps) {
               <h1 className="text-2xl md:text-3xl font-bold tracking-widest text-orange-500">MON PROFIL</h1>
             </div>
 
-            {/* Bouton de liaison directe vers le Hub Vendeur (Basculement Client <-> Vendeur) */}
-            <button
-              onClick={() => {
-                setShowVendorPortal(true);
-                toast.success("Passage au Hub Vendeur Pro depuis votre profil.");
-              }}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-[0_0_15px_rgba(0,229,255,0.3)] hover:opacity-90 transition-all cursor-pointer"
-            >
-              <Store size={16} /> Basculer vers le Hub Vendeur
-            </button>
+            <div className="flex items-center gap-3">
+              {/* Bouton de liaison directe vers le Hub Vendeur (Basculement Client <-> Vendeur) */}
+              <button
+                onClick={() => {
+                  setShowVendorPortal(true);
+                  toast.success("Passage au Hub Vendeur Pro depuis votre profil.");
+                }}
+                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-[0_0_15px_rgba(0,229,255,0.3)] hover:opacity-90 transition-all cursor-pointer"
+              >
+                <Store size={16} /> Basculer vers le Hub Vendeur
+              </button>
+
+              <button
+                onClick={() => handleSignOut()}
+                className="px-3.5 py-2.5 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 font-bold text-xs uppercase flex items-center gap-1.5 transition-all cursor-pointer"
+                title="Déconnexion"
+              >
+                <LogOut size={15} /> Déconnexion
+              </button>
+            </div>
           </header>
 
           {/* Fiche de réputation résumée avec le Badge de confiance Korax */}

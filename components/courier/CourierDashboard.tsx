@@ -4,9 +4,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import {
   Menu, MapPin, Navigation, Package, CheckCircle, Clock, Wifi, WifiOff,
-  Send, Loader2, Bot, ChevronRight, Star, TrendingUp, Banknote
+  Send, Loader2, Bot, ChevronRight, Star, TrendingUp, Banknote, MessageCircle, X
 } from 'lucide-react';
 import CourierDrawerMenu from './CourierDrawerMenu';
+import InAppDeliveryChat from '@/components/chat/InAppDeliveryChat';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { useRobustGeolocation } from '@/hooks/useRobustGeolocation';
 import { useScreenWakeLock } from '@/hooks/useScreenWakeLock';
@@ -65,6 +66,7 @@ export default function CourierDashboard({ isDarkMode = true }: CourierDashboard
   const [activeTab, setActiveTab] = useState<'route' | 'history' | 'wallet' | 'ai'>('route');
   const [deliveries, setDeliveries] = useState<ActiveDelivery[]>(MOCK_DELIVERIES);
   const [selectedDelivery, setSelectedDelivery] = useState<ActiveDelivery | null>(null);
+  const [chatDeliveryId, setChatDeliveryId] = useState<string | null>(null);
 
   // Réseau & GPS
   const { isOnline, quality } = useNetworkStatus();
@@ -297,6 +299,15 @@ export default function CourierDashboard({ isDarkMode = true }: CourierDashboard
                       ✅ Confirmer livraison
                     </button>
                   )}
+
+                  {/* Bouton Chat Client */}
+                  <button
+                    onClick={() => { triggerHapticClick(); setChatDeliveryId(delivery.id); }}
+                    className="px-3 py-2 rounded-xl bg-purple-500/20 text-purple-300 border border-purple-500/30 hover:bg-purple-500/30 cursor-pointer transition-all"
+                    title="Ouvrir le chat avec le client"
+                  >
+                    <MessageCircle size={14} />
+                  </button>
                 </div>
               </div>
             ))}
@@ -429,6 +440,26 @@ export default function CourierDashboard({ isDarkMode = true }: CourierDashboard
         onTabSelect={(tab) => { setActiveTab(tab); setDrawerOpen(false); }}
         activeTab={activeTab}
       />
+
+      {/* PANNEAU CHAT FLOTTANT */}
+      {chatDeliveryId && (
+        <>
+          {/* Overlay semi-transparent */}
+          <div
+            onClick={() => setChatDeliveryId(null)}
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+          />
+          {/* Panneau de chat */}
+          <div className="fixed inset-x-3 bottom-3 z-50 top-16">
+            <InAppDeliveryChat
+              orderId={chatDeliveryId}
+              currentRole="courier"
+              currentUserName="Moussa Diallo"
+              onClose={() => setChatDeliveryId(null)}
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 }

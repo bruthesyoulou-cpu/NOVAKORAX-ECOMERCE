@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { GlobalAppSettingsProvider } from "@/components/profile/settings/GlobalAppSettingsContext";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import SentinelGlobalListener from "@/components/SentinelGlobalListener";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -51,6 +52,7 @@ export default function RootLayout({
       >
         <ThemeProvider>
           <GlobalAppSettingsProvider>
+            <SentinelGlobalListener />
             {children}
           </GlobalAppSettingsProvider>
         </ThemeProvider>

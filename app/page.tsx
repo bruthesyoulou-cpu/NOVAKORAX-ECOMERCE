@@ -1,4 +1,10 @@
 'use client';
+/**
+ * 🔒 CLAUSE DE VERROUILLAGE STRICT DU DESIGN SYSTEM HAUT STANDING - NOVAKORAX
+ * DIRECTIVE : INTERDICTION FORMELLE DE MODIFIER OU RÉGRESSER LA DISPOSITION PLEINE LARGEUR,
+ * LA HIÉRARCHIE DES COMPOSANTS OU LES BORDURES GLASSMORPHISM SANS L'AUTORISATION EXPLICITE DU PROPRIÉTAIRE.
+ */
+
 import MarketHub from '@/components/market/MarketHub';
 import { useState, useEffect } from 'react';
 import { Toaster, toast } from 'sonner';
@@ -55,6 +61,7 @@ import MainDashboardHub from '@/components/MainDashboardHub';
 // Import du Context Global des Paramètres
 import { useGlobalSettings } from '@/components/profile/settings/GlobalAppSettingsContext';
 import { usePlatformEmergencyLock } from '@/hooks/usePlatformEmergencyLock';
+import { useAuthSignOut } from '@/hooks/useAuthSignOut';
 
 // Nouveaux imports pour raccourcis clavier et palette de commandes
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
@@ -65,6 +72,7 @@ import SplashScreen from '@/components/ui/SplashScreen';
 
 
 export default function HomePage() {
+  const { handleSignOut } = useAuthSignOut();
   const { isEmergencyLocked } = usePlatformEmergencyLock();
   const globalSettings = useGlobalSettings() as any;
   const isDarkMode = globalSettings?.isDarkMode ?? true;
@@ -91,7 +99,7 @@ export default function HomePage() {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
   const [isAdminUser, setIsAdminUser] = useState<boolean>(false);
 
-  // Synchronisation du rôle admin local
+  // Synchronisation de la session et redirection automatique vers /login si non authentifié
   useEffect(() => {
     const session = localStorage.getItem('novakorax_user_session');
     if (session) {
@@ -104,6 +112,10 @@ export default function HomePage() {
         );
       } catch (e) {
         console.error(e);
+      }
+    } else {
+      if (typeof window !== 'undefined' && activeSection !== 'admin' && activeSection !== 'portal') {
+        window.location.replace('/login');
       }
     }
   }, [activeSection]);
@@ -219,7 +231,7 @@ export default function HomePage() {
 
   return (
     <main className={`relative min-w-0 w-full max-w-full min-h-screen-dvh flex flex-col justify-between overflow-x-hidden transition-colors duration-700 ${
-      isDarkMode ? 'bg-[#0A1F44] text-[#F3F4F6]' : 'bg-[#F8FAFC] text-[#1E293B]'
+      isDarkMode ? 'bg-[#090D16] text-[#F3F4F6]' : 'bg-[#F8FAFC] text-[#1E293B]'
     }`}>
       
       {/* Splash Screen Néo-Futuriste */}
@@ -344,8 +356,15 @@ export default function HomePage() {
               <ProfileHub isDarkMode={isDarkMode} onBack={() => setActiveSection('home')} />
             ) : activeSection === 'vendor' ? (
               <div className="space-y-4 p-6 w-full">
-                <div className="flex justify-end">
+                <div className="flex items-center justify-between">
                   <button onClick={() => setActiveSection('home')} className="text-xs px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 cursor-pointer font-bold transition-all text-white">← Retour au Hub</button>
+                  <button
+                    onClick={() => handleSignOut()}
+                    className="px-3.5 py-2.5 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 font-bold text-xs uppercase flex items-center gap-1.5 transition-all cursor-pointer"
+                    title="Déconnexion"
+                  >
+                    <LogOut size={14} /> Déconnexion
+                  </button>
                 </div>
                 <HubVendeurCard isDarkMode={isDarkMode} />
               </div>
@@ -367,13 +386,22 @@ export default function HomePage() {
                     </div>
                   </div>
 
-                  <button 
-                    onClick={() => setIsSmartCartOpen(true)}
-                    style={{ backgroundColor: accentColorHex }}
-                    className="text-xs px-4 py-2.5 rounded-xl text-slate-950 font-black cursor-pointer shadow-[0_0_15px_rgba(0,229,255,0.3)] flex items-center gap-1.5"
-                  >
-                    <ShoppingBag size={14} /> Panier
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button 
+                      onClick={() => setIsSmartCartOpen(true)}
+                      style={{ backgroundColor: accentColorHex }}
+                      className="text-xs px-4 py-2.5 rounded-xl text-slate-950 font-black cursor-pointer shadow-[0_0_15px_rgba(0,229,255,0.3)] flex items-center gap-1.5"
+                    >
+                      <ShoppingBag size={14} /> Panier
+                    </button>
+                    <button
+                      onClick={() => handleSignOut()}
+                      className="px-3 py-2.5 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 font-bold text-xs uppercase flex items-center gap-1.5 transition-all cursor-pointer"
+                      title="Déconnexion"
+                    >
+                      <LogOut size={14} /> Déconnexion
+                    </button>
+                  </div>
                 </header>
 
                 <SearchMarketBar isDarkMode={isDarkMode} onSelectShop={(shopId) => { toast.success('Boutique sélectionnée : ' + shopId); }} />
@@ -483,12 +511,19 @@ export default function HomePage() {
               </div>
             ) : activeSection === 'foundation' ? (
               <div className="space-y-6 animate-fadeIn w-full p-6">
-                <div className="flex justify-end">
+                <div className="flex items-center justify-between">
                   <button 
                     onClick={() => setActiveSection('home')} 
                     className="text-xs px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 cursor-pointer font-bold transition-all text-white flex items-center gap-1.5"
                   >
                     ← Retour au Hub
+                  </button>
+                  <button
+                    onClick={() => handleSignOut()}
+                    className="px-3.5 py-2.5 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 font-bold text-xs uppercase flex items-center gap-1.5 transition-all cursor-pointer"
+                    title="Déconnexion"
+                  >
+                    <LogOut size={14} /> Déconnexion
                   </button>
                 </div>
                 <FoundationHub isDarkMode={isDarkMode} />

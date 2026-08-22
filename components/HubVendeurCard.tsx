@@ -16,8 +16,10 @@ import {
   Truck, 
   Navigation, 
   ChevronRight, 
-  Settings 
+  Settings,
+  LogOut
 } from 'lucide-react';
+import { useAuthSignOut } from '@/hooks/useAuthSignOut';
 import VendorSubscriptionPrivileges from '@/components/market/pro/VendorSubscriptionPrivileges';
 import VendorFollowersManager from '@/components/market/followers/VendorFollowersManager';
 import DeliveryMapTracker from '@/components/delivery/DeliveryMapTracker';
@@ -30,6 +32,7 @@ type HubVendeurCardProps = {
 };
 
 export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
+  const { handleSignOut } = useAuthSignOut();
   const [adminBypassActive, setAdminBypassActive] = useState<boolean>(false);
   const [vendorTier, setVendorTier] = useState<StoreTier>('basic');
   const [selectedSubView, setSelectedSubView] = useState<'dashboard' | 'privileges' | 'catalog' | 'logistics' | 'followers'>('dashboard');
@@ -478,6 +481,14 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
           <div className="px-4 py-2 rounded-xl bg-white/10 border border-white/10 text-xs font-mono font-bold uppercase tracking-wider text-[#FF7A00]">
             Abonnement : <span className="text-white uppercase">{vendorTier}</span>
           </div>
+
+          <button
+            onClick={() => handleSignOut()}
+            className="p-2 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-all cursor-pointer flex items-center gap-1.5 text-xs font-bold"
+            title="Déconnexion"
+          >
+            <LogOut size={14} /> <span className="hidden sm:inline">Déconnexion</span>
+          </button>
         </div>
       </div>
 

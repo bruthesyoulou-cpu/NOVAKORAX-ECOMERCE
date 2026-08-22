@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Menu, X, ArrowLeft, BarChart3, Package, Layers, ShieldCheck, Star, Store, Heart, RefreshCw, CreditCard, Settings, LogOut, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
+import { useAuthSignOut } from "@/hooks/useAuthSignOut";
 
 interface MenuItem {
   id: string;
@@ -25,6 +26,7 @@ export default function AdminSidebar({
   onBack,
   accentColorHex = "#00E5FF",
 }: AdminSidebarProps) {
+  const { handleSignOut } = useAuthSignOut();
   // Mobile drawer open state
   const [isOpenMobile, setIsOpenMobile] = useState(false);
   // Tablet/Desktop collapse toggle state (true = collapsed, false = expanded)
@@ -128,7 +130,14 @@ export default function AdminSidebar({
             </nav>
           </div>
 
-          <div className="pt-6 border-t border-white/5">
+          <div className="pt-6 border-t border-white/5 space-y-3">
+            <button
+              onClick={() => handleSignOut()}
+              className="w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border border-red-500/30 text-red-400 bg-red-500/10 hover:bg-red-500/20 transition-colors touch-manipulation min-h-[48px] text-xs font-bold uppercase tracking-wider cursor-pointer"
+            >
+              <LogOut size={16} />
+              <span>Déconnexion</span>
+            </button>
             <p className="text-[10px] font-mono text-center text-slate-500">
               Novakorax Control Engine v2.0
             </p>
@@ -221,13 +230,24 @@ export default function AdminSidebar({
           </nav>
         </div>
 
-        {!isCollapsed && (
-          <div className="pt-6 border-t border-white/5 flex flex-col items-center">
-            <p className="text-[9px] font-mono text-slate-500">
+        <div className="pt-6 border-t border-white/5 space-y-3">
+          <button
+            onClick={() => handleSignOut()}
+            className={`w-full flex items-center gap-2.5 px-4 py-3 rounded-xl border border-red-500/30 text-red-400 bg-red-500/10 hover:bg-red-500/20 transition-colors cursor-pointer text-xs font-bold uppercase tracking-wider ${
+              isCollapsed ? "justify-center px-0" : ""
+            }`}
+            title="Déconnexion"
+          >
+            <LogOut size={16} className="shrink-0" />
+            {!isCollapsed && <span>Déconnexion</span>}
+          </button>
+
+          {!isCollapsed && (
+            <p className="text-[9px] font-mono text-slate-500 text-center">
               Novakorax Control v2.0
             </p>
-          </div>
-        )}
+          )}
+        </div>
       </aside>
     </>
   );

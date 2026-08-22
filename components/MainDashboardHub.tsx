@@ -1,4 +1,9 @@
 'use client';
+/**
+ * 🔒 CLAUSE DE VERROUILLAGE STRICT DU DESIGN SYSTEM HAUT STANDING - NOVAKORAX
+ * DIRECTIVE : INTERDICTION FORMELLE DE MODIFIER OU RÉGRESSER LA DISPOSITION PLEINE LARGEUR,
+ * LA HIÉRARCHIE DES COMPOSANTS OU LES BORDURES GLASSMORPHISM SANS L'AUTORISATION EXPLICITE DU PROPRIÉTAIRE.
+ */
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -78,9 +83,11 @@ export default function MainDashboardHub() {
         console.error("Erreur de session", e);
       }
     } else {
-      router.push('/login');
+      if (typeof window !== 'undefined') {
+        window.location.replace('/login');
+      }
     }
-  }, [router]);
+  }, []);
 
   const handleLogout = () => {
     handleSignOut();
@@ -96,257 +103,232 @@ export default function MainDashboardHub() {
   };
 
   return (
-    <div className={`min-w-0 w-full max-w-full min-h-screen-dvh transition-all duration-700 flex flex-col overflow-x-hidden ${isDarkMode ? 'bg-[#030712] text-slate-100' : 'bg-[#F8FAFC] text-slate-900'}`}>
+    <div className={`min-w-0 w-full max-w-full min-h-screen-dvh transition-all duration-700 flex flex-col overflow-x-hidden ${isDarkMode ? 'bg-[#090D16] text-slate-100' : 'bg-[#F8FAFC] text-slate-900'}`}>
 
       
-      {/* Barre de navigation supérieure en Plein Écran absolu (Logo étoile cliquable en triple clic) */}
-      <header className={`sticky top-0 z-50 flex items-center justify-between px-3 sm:px-6 lg:px-10 py-3.5 border-b backdrop-blur-2xl w-full transition-colors ${
-        isDarkMode ? 'bg-[#030712]/95 border-white/10' : 'bg-white/95 border-slate-200 shadow-sm'
+      {/* Barre de navigation supérieure en Plein Écran absolu */}
+      <header className={`sticky top-0 z-50 flex items-center justify-between px-4 sm:px-6 lg:px-10 py-3 border-b backdrop-blur-2xl w-full transition-colors ${
+        isDarkMode ? 'bg-[#090D16]/95 border-white/10' : 'bg-white/95 border-slate-200 shadow-sm'
       }`}>
         <div 
           onClick={handleTripleClickAdmin} 
           className="flex items-center gap-2.5 cursor-pointer select-none group"
-          title="Triple clic pour accès sécurisé Admin"
         >
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-[#00E5FF] to-[#FF7A00] flex items-center justify-center shadow-[0_0_15px_rgba(0,229,255,0.4)] flex-shrink-0 group-hover:scale-105 transition-transform">
-            <Sparkles size={16} className="text-slate-950 animate-spin" style={{ animationDuration: '6s' }} />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-[#00E5FF] to-[#FF7A00] flex items-center justify-center shadow-[0_0_15px_rgba(0,229,255,0.4)] flex-shrink-0 group-hover:scale-105 transition-transform">
+            <Sparkles size={18} className="text-slate-950 animate-spin" style={{ animationDuration: '6s' }} />
           </div>
           <div>
-            <h1 className="text-xs sm:text-base font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-[#00E5FF] via-[#FF7A00] to-[#0A1F44] truncate">
+            <h1 className="text-sm sm:text-base font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-[#00E5FF] via-[#FF7A00] to-[#0A1F44]">
               NOVAKORAX
             </h1>
-            <p className="text-[8px] font-mono text-slate-400">Unir Vendre Partager.</p>
+            <p className="text-[9px] font-mono text-slate-400">Unir Vendre Partager.</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setIsMobileNavOpen(!isMobileNavOpen)}
-            className={`sm:hidden p-2 rounded-xl border transition-all cursor-pointer ${
-              isDarkMode ? 'border-white/10 bg-white/5 text-[#00E5FF]' : 'border-slate-200 bg-white text-[#FF7A00]'
-            }`}
-            title="Menu"
-          >
-            {isMobileNavOpen ? <X size={18} /> : <Menu size={18} />}
-          </button>
-
-          <button
             onClick={() => setIsDarkMode(!isDarkMode)}
             className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer ${
               isDarkMode ? 'border-white/10 bg-white/5 text-[#00E5FF] hover:bg-white/10' : 'border-slate-200 bg-white text-[#FF7A00] shadow-sm'
             }`}
-            title="Thème"
+            title="Basculer le thème"
           >
             {isDarkMode ? <Sun size={16} /> : <Moon size={16} />}
           </button>
 
           <button
             onClick={handleLogout}
-            className="p-2 sm:p-2.5 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs font-bold transition-all cursor-pointer"
             title="Déconnexion"
           >
-            <LogOut size={16} />
+            <LogOut size={15} />
+            <span className="hidden sm:inline">Déconnexion</span>
           </button>
         </div>
       </header>
 
-      {/* Menu mobile déroulant plein écran */}
-      {isMobileNavOpen && (
-        <div className={`sm:hidden fixed inset-x-0 top-[61px] z-40 p-4 border-b backdrop-blur-3xl animate-fadeIn space-y-2 w-full shadow-2xl ${
-          isDarkMode ? 'bg-[#030712]/98 border-white/10' : 'bg-white/98 border-slate-200'
-        }`}>
-          <p className="text-[10px] uppercase font-mono text-slate-400 px-1">Espaces de travail :</p>
-          <div className="grid grid-cols-2 gap-2">
-            <button onClick={() => handleRoleChange('home')} className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 ${userRole === 'home' ? 'bg-purple-500/20 border-purple-400 text-purple-300' : 'bg-white/5 border-white/10 text-slate-300'}`}>
-              <Compass size={15} /> Hub Central
-            </button>
-            <button onClick={() => handleRoleChange('client')} className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 ${userRole === 'client' ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300' : 'bg-white/5 border-white/10 text-slate-300'}`}>
-              <ShoppingBag size={15} /> Client
-            </button>
-            <button onClick={() => handleRoleChange('vendeur')} className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 ${userRole === 'vendeur' ? 'bg-orange-500/20 border-orange-400 text-orange-300' : 'bg-white/5 border-white/10 text-slate-300'}`}>
-              <Store size={15} /> Vendeur
-            </button>
-            <button onClick={() => handleRoleChange('livreur')} className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 ${userRole === 'livreur' ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'bg-white/5 border-white/10 text-slate-300'}`}>
-              <Navigation size={15} /> Livreur
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Corps principal en Largeur Totale 100% */}
-      <main className="flex-1 w-full px-2 sm:px-6 lg:px-10 py-4 sm:py-6 space-y-6">
+      {/* Corps principal Haut Standing Pleine Largeur Réactive (Web & Mobile) */}
+      <main className="flex-1 w-full px-3 sm:px-6 md:px-10 lg:px-14 xl:px-20 py-4 sm:py-8 space-y-6 sm:space-y-8">
         
-        {/* Sélecteur de bureau */}
-        <div className="hidden sm:block space-y-2.5 w-full">
+        {/* Sélecteur d'espace de travail — Adaptatif Mobile & Desktop */}
+        <div className="space-y-3 w-full">
           <div className="flex items-center justify-between px-1">
-            {/* Titre Système d'Accès Unifié & Sécurisé (Également cliquable en triple clic) */}
             <h3 
               onClick={handleTripleClickAdmin} 
-              className="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono cursor-pointer hover:text-cyan-400 transition-colors"
-              title="Triple clic pour accès sécurisé Admin"
+              className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-400 font-mono cursor-pointer hover:text-cyan-400 transition-colors"
             >
-              Système d'Accès Unifié & Sécurisé : Sélectionnez votre espace de travail :
+              Espaces de travail :
             </h3>
-            <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-[#00E5FF]/10 text-[#00E5FF] border border-[#00E5FF]/20 shadow-sm">
+            <span className="text-[10px] sm:text-xs font-mono px-3 py-1 rounded-full bg-[#00E5FF]/10 text-[#00E5FF] border border-[#00E5FF]/20 shadow-sm">
               Espace actif : <b className="uppercase">{userRole === 'home' ? 'Hub Central' : userRole}</b>
             </span>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 w-full">
+          {/* Déploiement des Options : Grille Responsive Fluide (1 col sur mobile compact, 2 col sur mobile large / tablette, 4 col sur desktop) */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-6 w-full">
             <button
               onClick={() => handleRoleChange('home')}
-              className={`group p-4 rounded-2xl border text-left transition-all duration-300 cursor-pointer flex items-center justify-between ${
+              className={`p-3.5 sm:p-5 lg:p-6 rounded-2xl sm:rounded-3xl border text-left transition-all duration-300 cursor-pointer flex items-center justify-between ${
                 userRole === 'home'
-                  ? 'bg-gradient-to-r from-purple-500/20 to-blue-500/10 border-purple-400 shadow-[0_0_25px_rgba(168,85,247,0.25)] scale-[1.01]'
-                  : isDarkMode ? 'bg-white/5 border-white/10 hover:border-white/30' : 'bg-white border-slate-200 shadow-sm'
+                  ? 'bg-gradient-to-r from-purple-500/20 via-purple-500/10 to-blue-500/10 border-purple-400/80 shadow-[0_0_30px_rgba(168,85,247,0.2)] scale-[1.01]'
+                  : isDarkMode ? 'bg-white/[0.03] border-white/10 hover:border-white/25 hover:bg-white/[0.06]' : 'bg-white border-slate-200 shadow-sm hover:shadow-md'
               }`}
             >
-              <div className="flex items-center gap-3">
-                <div className={`p-2.5 rounded-xl ${animatingIcon === 'home' ? 'scale-125 rotate-12 text-purple-400' : 'text-slate-300'} ${userRole === 'home' ? 'bg-purple-500/20 text-purple-400' : 'bg-white/5'}`}>
-                  <Compass size={18} />
+              <div className="flex items-center gap-3 sm:gap-4">
+                <div className={`p-2.5 sm:p-3.5 rounded-2xl ${animatingIcon === 'home' ? 'scale-125 rotate-12 text-purple-400' : 'text-slate-300'} ${userRole === 'home' ? 'bg-purple-500/20 text-purple-400' : 'bg-white/5'}`}>
+                  <Compass size={22} className="sm:w-6 sm:h-6" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-black tracking-wide text-white">Hub Central</h4>
-                  <p className="text-[10px] text-slate-400">4 Cartes & Accueil</p>
+                  <h4 className="text-xs sm:text-sm font-black tracking-wide text-white">Hub Central</h4>
+                  <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5">Accueil & 4 Cartes</p>
                 </div>
               </div>
             </button>
 
             <button
               onClick={() => handleRoleChange('client')}
-              className={`group p-4 rounded-2xl border text-left transition-all duration-300 cursor-pointer flex items-center justify-between ${
+              className={`p-3.5 sm:p-5 lg:p-6 rounded-2xl sm:rounded-3xl border text-left transition-all duration-300 cursor-pointer flex items-center justify-between ${
                 userRole === 'client'
-                  ? 'bg-gradient-to-r from-[#00E5FF]/20 to-blue-500/10 border-[#00E5FF] shadow-[0_0_25px_rgba(0,229,255,0.25)] scale-[1.01]'
-                  : isDarkMode ? 'bg-white/5 border-white/10 hover:border-white/30' : 'bg-white border-slate-200 shadow-sm'
+                  ? 'bg-gradient-to-r from-[#00E5FF]/20 via-[#00E5FF]/10 to-blue-500/10 border-[#00E5FF]/80 shadow-[0_0_30px_rgba(0,229,255,0.2)] scale-[1.01]'
+                  : isDarkMode ? 'bg-white/[0.03] border-white/10 hover:border-white/25 hover:bg-white/[0.06]' : 'bg-white border-slate-200 shadow-sm hover:shadow-md'
               }`}
             >
-              <div className="flex items-center gap-3">
-                <div className={`p-2.5 rounded-xl ${animatingIcon === 'client' ? 'scale-125 rotate-12 text-[#00E5FF]' : 'text-slate-300'} ${userRole === 'client' ? 'bg-[#00E5FF]/20 text-[#00E5FF]' : 'bg-white/5'}`}>
-                  <ShoppingBag size={18} />
+              <div className="flex items-center gap-3 sm:gap-4">
+                <div className={`p-2.5 sm:p-3.5 rounded-2xl ${animatingIcon === 'client' ? 'scale-125 rotate-12 text-[#00E5FF]' : 'text-slate-300'} ${userRole === 'client' ? 'bg-[#00E5FF]/20 text-[#00E5FF]' : 'bg-white/5'}`}>
+                  <ShoppingBag size={22} className="sm:w-6 sm:h-6" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-black tracking-wide text-white">Espace Client</h4>
-                  <p className="text-[10px] text-slate-400">Market & Social</p>
+                  <h4 className="text-xs sm:text-sm font-black tracking-wide text-white">Espace Client</h4>
+                  <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5">Market & Social</p>
                 </div>
               </div>
             </button>
 
             <button
               onClick={() => handleRoleChange('vendeur')}
-              className={`group p-4 rounded-2xl border text-left transition-all duration-300 cursor-pointer flex items-center justify-between ${
+              className={`p-3.5 sm:p-5 lg:p-6 rounded-2xl sm:rounded-3xl border text-left transition-all duration-300 cursor-pointer flex items-center justify-between ${
                 userRole === 'vendeur'
-                  ? 'bg-gradient-to-r from-[#FF7A00]/20 to-amber-500/10 border-[#FF7A00] shadow-[0_0_25px_rgba(255,122,0,0.25)] scale-[1.01]'
-                  : isDarkMode ? 'bg-white/5 border-white/10 hover:border-white/30' : 'bg-white border-slate-200 shadow-sm'
+                  ? 'bg-gradient-to-r from-[#FF7A00]/20 via-[#FF7A00]/10 to-amber-500/10 border-[#FF7A00]/80 shadow-[0_0_30px_rgba(255,122,0,0.2)] scale-[1.01]'
+                  : isDarkMode ? 'bg-white/[0.03] border-white/10 hover:border-white/25 hover:bg-white/[0.06]' : 'bg-white border-slate-200 shadow-sm hover:shadow-md'
               }`}
             >
-              <div className="flex items-center gap-3">
-                <div className={`p-2.5 rounded-xl ${animatingIcon === 'vendeur' ? 'scale-125 rotate-12 text-[#FF7A00]' : 'text-slate-300'} ${userRole === 'vendeur' ? 'bg-[#FF7A00]/20 text-[#FF7A00]' : 'bg-white/5'}`}>
-                  <Store size={18} />
+              <div className="flex items-center gap-3 sm:gap-4">
+                <div className={`p-2.5 sm:p-3.5 rounded-2xl ${animatingIcon === 'vendeur' ? 'scale-125 rotate-12 text-[#FF7A00]' : 'text-slate-300'} ${userRole === 'vendeur' ? 'bg-[#FF7A00]/20 text-[#FF7A00]' : 'bg-white/5'}`}>
+                  <Store size={22} className="sm:w-6 sm:h-6" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-black tracking-wide text-white">Espace Vendeur</h4>
-                  <p className="text-[10px] text-slate-400">Boutique & Stocks</p>
+                  <h4 className="text-xs sm:text-sm font-black tracking-wide text-white">Espace Vendeur</h4>
+                  <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5">Boutique & Stocks</p>
                 </div>
               </div>
             </button>
 
             <button
               onClick={() => handleRoleChange('livreur')}
-              className={`group p-4 rounded-2xl border text-left transition-all duration-300 cursor-pointer flex items-center justify-between ${
+              className={`p-3.5 sm:p-5 lg:p-6 rounded-2xl sm:rounded-3xl border text-left transition-all duration-300 cursor-pointer flex items-center justify-between ${
                 userRole === 'livreur'
-                  ? 'bg-gradient-to-r from-cyan-500/20 to-emerald-500/10 border-cyan-400 shadow-[0_0_25px_rgba(0,229,255,0.25)] scale-[1.01]'
-                  : isDarkMode ? 'bg-white/5 border-white/10 hover:border-white/30' : 'bg-white border-slate-200 shadow-sm'
+                  ? 'bg-gradient-to-r from-emerald-500/20 via-cyan-500/10 to-teal-500/10 border-emerald-400/80 shadow-[0_0_30px_rgba(16,185,129,0.2)] scale-[1.01]'
+                  : isDarkMode ? 'bg-white/[0.03] border-white/10 hover:border-white/25 hover:bg-white/[0.06]' : 'bg-white border-slate-200 shadow-sm hover:shadow-md'
               }`}
             >
-              <div className="flex items-center gap-3">
-                <div className={`p-2.5 rounded-xl ${animatingIcon === 'livreur' ? 'scale-125 rotate-12 text-cyan-400' : 'text-slate-300'} ${userRole === 'livreur' ? 'bg-cyan-500/20 text-cyan-400' : 'bg-white/5'}`}>
-                  <Navigation size={18} />
+              <div className="flex items-center gap-3 sm:gap-4">
+                <div className={`p-2.5 sm:p-3.5 rounded-2xl ${animatingIcon === 'livreur' ? 'scale-125 rotate-12 text-emerald-400' : 'text-slate-300'} ${userRole === 'livreur' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/5'}`}>
+                  <Navigation size={22} className="sm:w-6 sm:h-6" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-black tracking-wide text-white">Espace Livreur</h4>
-                  <p className="text-[10px] text-slate-400">Tournées & Terrain</p>
+                  <h4 className="text-xs sm:text-sm font-black tracking-wide text-white">Espace Livreur</h4>
+                  <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5">Tournées & Terrain</p>
                 </div>
               </div>
             </button>
           </div>
         </div>
 
-        {/* CONTENU ACTIF PLEIN ÉCRAN */}
+        {/* CONTENU ACTIF PLEIN ÉCRAN LIBÉRÉ */}
         {userRole === 'home' && (
-          <div className="w-full space-y-6 animate-fadeIn bg-transparent border-none p-0 shadow-none">
+          <div className="w-full space-y-6 sm:space-y-8 animate-fadeIn">
             {homeSubSection === 'hub' ? (
-              <div className="space-y-6 w-full">
+              <div className="space-y-6 sm:space-y-8 w-full">
                 <KoraxScoreCard isDarkMode={isDarkMode} />
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
+                {/* 4 Grandes Cartes d'Accueil Déployées */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5 lg:gap-6 w-full">
                   <div 
                     onClick={() => setHomeSubSection('profile')}
-                    className={`group relative p-5 sm:p-6 rounded-3xl backdrop-blur-2xl shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.01] ${
-                      isDarkMode ? 'bg-white/[0.04] border border-white/10 hover:border-[#00E5FF]' : 'bg-white border border-slate-200 shadow-md hover:shadow-lg'
+                    className={`group relative p-5 sm:p-6 lg:p-7 rounded-2xl sm:rounded-3xl backdrop-blur-2xl shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.015] ${
+                      isDarkMode 
+                        ? 'bg-gradient-to-b from-white/[0.07] via-white/[0.03] to-transparent border border-white/10 hover:border-[#00E5FF]/60 hover:shadow-[0_0_30px_rgba(0,229,255,0.15)]' 
+                        : 'bg-white border border-slate-200 shadow-md hover:shadow-xl hover:border-[#00E5FF]'
                     }`}
                   >
-                    <div className="flex items-center space-x-3 mb-3">
-                      <span className="text-2xl p-2.5 rounded-2xl bg-[#00E5FF]/10 text-[#00E5FF]">👤</span>
+                    <div className="flex items-center space-x-3.5 mb-3.5">
+                      <span className="text-2xl sm:text-3xl p-3 rounded-2xl bg-[#00E5FF]/10 text-[#00E5FF]">👤</span>
                       <div>
-                        <h3 className="text-sm font-black uppercase tracking-wider">Profil</h3>
-                        <p className={`text-[10px] ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Sécurité & Paramètres</p>
+                        <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white">Profil</h3>
+                        <p className={`text-[10px] sm:text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Sécurité & Paramètres</p>
                       </div>
                     </div>
-                    <p className={`text-[11px] ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
-                      Gérez vos informations d'authentification multi-canal.
+                    <p className={`text-xs sm:text-sm leading-relaxed ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+                      Gérez vos informations d'authentification multi-canal et préférences.
                     </p>
                   </div>
 
                   <div 
                     onClick={() => setHomeSubSection('vendor')}
-                    className={`group relative p-5 sm:p-6 rounded-3xl backdrop-blur-2xl shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.01] ${
-                      isDarkMode ? 'bg-white/[0.04] border border-white/10 hover:border-[#00E5FF]' : 'bg-white border border-slate-200 shadow-md hover:shadow-lg'
+                    className={`group relative p-5 sm:p-6 lg:p-7 rounded-2xl sm:rounded-3xl backdrop-blur-2xl shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.015] ${
+                      isDarkMode 
+                        ? 'bg-gradient-to-b from-white/[0.07] via-white/[0.03] to-transparent border border-white/10 hover:border-[#00E5FF]/60 hover:shadow-[0_0_30px_rgba(0,229,255,0.15)]' 
+                        : 'bg-white border border-slate-200 shadow-md hover:shadow-xl hover:border-[#00E5FF]'
                     }`}
                   >
-                    <div className="flex items-center space-x-3 mb-3">
-                      <span className="text-2xl p-2.5 rounded-2xl bg-[#00E5FF]/10 text-[#00E5FF]">🏪</span>
+                    <div className="flex items-center space-x-3.5 mb-3.5">
+                      <span className="text-2xl sm:text-3xl p-3 rounded-2xl bg-[#00E5FF]/10 text-[#00E5FF]">🏪</span>
                       <div>
-                        <h3 className="text-sm font-black uppercase tracking-wider">Gestion Boutique</h3>
-                        <p className={`text-[10px] ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Hub Vendeur</p>
+                        <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white">Gestion Boutique</h3>
+                        <p className={`text-[10px] sm:text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Hub Vendeur</p>
                       </div>
                     </div>
-                    <p className={`text-[11px] ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
-                      Gérez vos catalogues, stocks et privilèges d'abonnement.
+                    <p className={`text-xs sm:text-sm leading-relaxed ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+                      Gérez vos catalogues, stocks et privilèges d'abonnement vendeur.
                     </p>
                   </div>
 
                   <div 
                     onClick={() => setHomeSubSection('market')}
-                    className={`group relative p-5 sm:p-6 rounded-3xl backdrop-blur-2xl shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.01] ${
-                      isDarkMode ? 'bg-white/[0.04] border border-white/10 hover:border-[#00E5FF]' : 'bg-white border border-slate-200 shadow-md hover:shadow-lg'
+                    className={`group relative p-5 sm:p-6 lg:p-7 rounded-2xl sm:rounded-3xl backdrop-blur-2xl shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.015] ${
+                      isDarkMode 
+                        ? 'bg-gradient-to-b from-white/[0.07] via-white/[0.03] to-transparent border border-white/10 hover:border-[#00E5FF]/60 hover:shadow-[0_0_30px_rgba(0,229,255,0.15)]' 
+                        : 'bg-white border border-slate-200 shadow-md hover:shadow-xl hover:border-[#00E5FF]'
                     }`}
                   >
-                    <div className="flex items-center space-x-3 mb-3">
-                      <span className="text-2xl p-2.5 rounded-2xl bg-[#00E5FF]/10 text-[#00E5FF]">🛍️</span>
+                    <div className="flex items-center space-x-3.5 mb-3.5">
+                      <span className="text-2xl sm:text-3xl p-3 rounded-2xl bg-[#00E5FF]/10 text-[#00E5FF]">🛍️</span>
                       <div>
-                        <h3 className="text-sm font-black uppercase tracking-wider">Market</h3>
-                        <p className={`text-[10px] ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Boutique en ligne</p>
+                        <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white">Market</h3>
+                        <p className={`text-[10px] sm:text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Boutique en ligne</p>
                       </div>
                     </div>
-                    <p className={`text-[11px] ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+                    <p className={`text-xs sm:text-sm leading-relaxed ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
                       Explorez les collections exclusives de vêtements et accessoires.
                     </p>
                   </div>
 
                   <div 
                     onClick={() => setHomeSubSection('foundation')}
-                    className={`group relative p-5 sm:p-6 rounded-3xl backdrop-blur-2xl shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.01] ${
-                      isDarkMode ? 'bg-white/[0.04] border border-white/10 hover:border-[#FF7A00]' : 'bg-white border border-slate-200 shadow-md hover:shadow-lg'
+                    className={`group relative p-5 sm:p-6 lg:p-7 rounded-2xl sm:rounded-3xl backdrop-blur-2xl shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.015] ${
+                      isDarkMode 
+                        ? 'bg-gradient-to-b from-white/[0.07] via-white/[0.03] to-transparent border border-white/10 hover:border-[#FF7A00]/60 hover:shadow-[0_0_30px_rgba(255,122,0,0.15)]' 
+                        : 'bg-white border border-slate-200 shadow-md hover:shadow-xl hover:border-[#FF7A00]'
                     }`}
                   >
-                    <div className="flex items-center space-x-3 mb-3">
-                      <span className="text-2xl p-2.5 rounded-2xl bg-[#FF7A00]/10 text-[#FF7A00]">🤝</span>
+                    <div className="flex items-center space-x-3.5 mb-3.5">
+                      <span className="text-2xl sm:text-3xl p-3 rounded-2xl bg-[#FF7A00]/10 text-[#FF7A00]">🤝</span>
                       <div>
-                        <h3 className="text-sm font-black uppercase tracking-wider">Fondation HT</h3>
-                        <p className={`text-[10px] ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Heaven Terrence</p>
+                        <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white">Fondation HT</h3>
+                        <p className={`text-[10px] sm:text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Heaven Terrence</p>
                       </div>
                     </div>
-                    <p className={`text-[11px] ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+                    <p className={`text-xs sm:text-sm leading-relaxed ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
                       Participez aux campagnes humanitaires et actions solidaires.
                     </p>
                   </div>
@@ -379,10 +361,10 @@ export default function MainDashboardHub() {
 
         {userRole === 'vendeur' && (
           <div className="space-y-6 animate-fadeIn w-full">
-            <div className="p-4 sm:p-8 rounded-3xl bg-[#0A1F44]/90 border border-[#FF7A00]/30 backdrop-blur-2xl space-y-6 shadow-2xl w-full">
+            <div className="p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/[0.06] via-white/[0.03] to-transparent border border-white/10 hover:border-[#FF7A00]/30 backdrop-blur-2xl space-y-6 shadow-2xl w-full transition-all">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
                 <div className="flex items-center gap-3">
-                  <div className="p-3.5 rounded-2xl bg-[#FF7A00]/20 text-[#FF7A00] border border-[#FF7A00]/30 shadow-sm">
+                  <div className="p-3 sm:p-3.5 rounded-2xl bg-[#FF7A00]/20 text-[#FF7A00] border border-[#FF7A00]/30 shadow-sm">
                     <Store size={24} />
                   </div>
                   <div>
@@ -392,7 +374,7 @@ export default function MainDashboardHub() {
                 </div>
                 <button 
                   onClick={() => toast.success("Ouverture de la gestion des stocks...")}
-                  className="w-full sm:w-auto px-5 py-3 rounded-xl bg-gradient-to-r from-[#FF7A00] to-amber-600 text-white font-black text-xs uppercase tracking-wider shadow-lg cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-5 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#FF7A00] to-amber-600 text-white font-black text-xs uppercase tracking-wider shadow-lg cursor-pointer flex items-center justify-center gap-2 hover:opacity-95 transition-all"
                 >
                   <Package size={16} /> Gérer mes articles <ArrowRight size={14} />
                 </button>
@@ -448,7 +430,7 @@ export default function MainDashboardHub() {
               </button>
             </div>
 
-            <div className="p-4 sm:p-8 rounded-3xl bg-[#0A1F44]/90 border border-[#00E5FF]/30 backdrop-blur-2xl space-y-6 shadow-2xl w-full">
+            <div className="p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/[0.06] via-white/[0.03] to-transparent border border-white/10 hover:border-[#00E5FF]/30 backdrop-blur-2xl space-y-6 shadow-2xl w-full transition-all">
               {activeClientTab === 'market' && <MarketCatalog isDarkMode={isDarkMode} />}
               {activeClientTab === 'social' && (
                 <div className="space-y-8 w-full">

@@ -5,6 +5,12 @@ import { toast } from 'sonner';
 import { supabase } from '@/utils/supabaseClient';
 import { saveOfflineAction } from '@/lib/offlineSync';
 import { triggerHapticSuccess, triggerHapticWarning, triggerHapticError, triggerHapticClick } from '@/utils/haptic';
+import {
+  notifyCourierInTransit,
+  notifyCourierArrived,
+  notifyOrderDelivered,
+  notifyOrderFailed,
+} from '@/lib/notifications/whatsappNotificationService';
 
 // =========================================================================
 // TYPES
@@ -277,6 +283,30 @@ export function useOrderDeliveryLifecycle(deliveryId: string | null): UseOrderDe
         });
 
         if (error) throw error;
+
+        // ── Notifications WhatsApp automatiques ──────────────────────────
+        // Envoyées silencieusement (les erreurs ne bloquent pas l'UX)
+        if (delivery.clientPhone) {
+          const phone   = delivery.clientPhone;
+          const name    = delivery.clientName   || 'Client';
+          const courier = delivery.shopName     || 'Votre livreur';
+          const orderId = delivery.orderId;
+
+          switch (newStatus) {
+            case 'in_transit':
+              notifyCourierInTransit(phone, name, courier, orderId).catch(() => {});
+              break;
+            case 'arrived':
+              notifyCourierArrived(phone, name, courier, orderId).catch(() => {});
+              break;
+            case 'delivered':
+              notifyOrderDelivered(phone, name, orderId).catch(() => {});
+              break;
+            case 'failed':
+              notifyOrderFailed(phone, name, orderId).catch(() => {});
+              break;
+          }
+        }
 
         triggerHapticSuccess();
         toast.success(STATUS_LABELS[newStatus]);

@@ -4,8 +4,9 @@ import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import {
   X, Truck, Star, MapPin, History, Wallet, Bot, Wifi, Wifi as WifiOff,
-  ChevronRight, CircleDot, Moon, Sun, Signal, Power, RefreshCw
+  ChevronRight, CircleDot, Moon, Sun, Signal, Power, RefreshCw, LogOut
 } from 'lucide-react';
+import { useAuthSignOut } from '@/hooks/useAuthSignOut';
 import { useNetworkStatus, type NetworkQuality } from '@/hooks/useNetworkStatus';
 import { getOfflineActions, syncOfflineActions } from '@/lib/offlineSync';
 import { supabase } from '@/utils/supabaseClient';
@@ -54,6 +55,7 @@ export default function CourierDrawerMenu({
   isOpen, onClose, courierName, courierPhone, vehicleType, rating,
   isDarkMode, onTabSelect, activeTab
 }: CourierDrawerMenuProps) {
+  const { handleSignOut } = useAuthSignOut();
   const { isOnline, quality, downlink, rtt } = useNetworkStatus();
   const [isAvailable, setIsAvailable] = useState(true);
   const [pendingCount, setPendingCount] = useState(0);
@@ -221,13 +223,21 @@ export default function CourierDrawerMenu({
         </nav>
 
         {/* Pied de page */}
-        <div className="p-4 border-t border-white/10">
-          <p className="text-[9px] text-slate-600 font-mono text-center">
-            Novakorax Delivery v2.0 • Certifié KYC Smile ID
-          </p>
-          <p className="text-[8px] text-slate-700 font-mono text-center">
-            2% de chaque livraison reversé à la FHT 🤝
-          </p>
+        <div className="p-4 border-t border-white/10 space-y-3">
+          <button
+            onClick={() => { onClose(); handleSignOut(); }}
+            className="w-full py-2.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 text-xs font-bold hover:bg-red-500/25 transition-all cursor-pointer flex items-center justify-center gap-2"
+          >
+            <LogOut size={14} /> Déconnexion
+          </button>
+          <div>
+            <p className="text-[9px] text-slate-600 font-mono text-center">
+              Novakorax Delivery v2.0 • Certifié KYC Smile ID
+            </p>
+            <p className="text-[8px] text-slate-700 font-mono text-center">
+              2% de chaque livraison reversé à la FHT 🤝
+            </p>
+          </div>
         </div>
       </div>
     </>

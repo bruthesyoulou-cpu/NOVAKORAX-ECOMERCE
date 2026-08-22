@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Menu, X, ShieldAlert, CheckCircle2, UserCheck, Truck, Navigation, Award, LogOut } from 'lucide-react';
+import { useAuthSignOut } from '@/hooks/useAuthSignOut';
 
 type DeliverySidebarProps = {
   currentStep: string;
@@ -10,6 +11,7 @@ type DeliverySidebarProps = {
 };
 
 export default function DeliverySidebar({ currentStep, onNavigate, isIdVerified }: DeliverySidebarProps) {
+  const { handleSignOut } = useAuthSignOut();
   const [isOpen, setIsOpen] = useState(false);
 
   const toggleSidebar = () => setIsOpen(!isOpen);
@@ -117,7 +119,7 @@ export default function DeliverySidebar({ currentStep, onNavigate, isIdVerified 
           </div>
 
           <button
-            onClick={() => { onNavigate('login'); setIsOpen(false); }}
+            onClick={() => { setIsOpen(false); handleSignOut(); }}
             className="w-full py-2.5 px-4 rounded-xl bg-red-500/20 border border-red-500/30 text-red-400 text-xs font-bold hover:bg-red-500/30 transition-all cursor-pointer flex items-center justify-center gap-2"
           >
             <LogOut size={14} /> Déconnexion

@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { ShieldCheck, Users, CreditCard, Lock, Cpu, Activity, ArrowLeft, Bell, RefreshCw, Truck, Check, X, ShieldAlert, Award, Volume2 } from 'lucide-react';
+import { ShieldCheck, Users, CreditCard, Lock, Cpu, Activity, ArrowLeft, Bell, RefreshCw, Truck, Check, X, ShieldAlert, Award, Volume2, LogOut } from 'lucide-react';
 import { supabase } from '@/utils/supabaseClient';
+import { useAuthSignOut } from '@/hooks/useAuthSignOut';
 import { playAdminAlert } from '@/utils/adminAudioAlerts';
 import AdminOverviewTab from '@/components/admin/admin-hub/AdminOverviewTab';
 import AdminProfilesTab from '@/components/admin/admin-hub/AdminProfilesTab';
@@ -12,6 +13,8 @@ import AdminSecurityTab from '@/components/admin/admin-hub/AdminSecurityTab';
 import AdminMasterAITab from '@/components/admin/admin-hub/AdminMasterAITab';
 import NotificationsControl from '@/components/admin/NotificationsControl';
 import AdminUpdatesTab from '@/components/admin/AdminUpdatesTab';
+import AdminNotificationsHub from '@/components/admin/AdminNotificationsHub';
+import SystemSentinelWidget from '@/components/admin/SystemSentinelWidget';
 import { 
   DeliveryMapTracker, 
   DeliveryStatsPanel, 
@@ -28,6 +31,7 @@ type AdminSuperHubProps = {
 };
 
 export default function AdminSuperHub({ isDarkMode, onBack, isEditable = true }: AdminSuperHubProps) {
+  const { handleSignOut } = useAuthSignOut();
   const [activeTab, setActiveTab] = useState<'overview' | 'profiles' | 'finance' | 'security' | 'master-ai' | 'notifications' | 'updates' | 'delivery'>('overview');
   const [unreadAlerts, setUnreadAlerts] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -171,8 +175,10 @@ export default function AdminSuperHub({ isDarkMode, onBack, isEditable = true }:
           </div>
         </div>
 
-        {/* Contrôles en-tête : Sonneries & Badge d'alertes */}
+        {/* Contrôles en-tête : Sentinelle Suprême, Sonneries & Badge d'alertes */}
         <div className="flex items-center gap-3">
+          <SystemSentinelWidget isDarkMode={isDarkMode} compact={true} />
+
           <button
             onClick={() => setSoundEnabled(s => !s)}
             title={soundEnabled ? 'Désactiver les sonneries admin' : 'Activer les sonneries admin'}
@@ -196,6 +202,14 @@ export default function AdminSuperHub({ isDarkMode, onBack, isEditable = true }:
               </span>
             )}
           </div>
+
+          <button
+            onClick={() => handleSignOut()}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 cursor-pointer transition-all"
+            title="Déconnexion"
+          >
+            <LogOut size={13} /> <span className="hidden sm:inline">Déconnexion</span>
+          </button>
         </div>
       </header>
 
@@ -231,11 +245,21 @@ export default function AdminSuperHub({ isDarkMode, onBack, isEditable = true }:
 
       {/* Affichage conditionnel des sous-onglets Admin */}
       <div className="space-y-6">
-        {activeTab === 'overview' && <AdminOverviewTab isDarkMode={isDarkMode} onNavigateToSection={(tabId) => setActiveTab(tabId as any)} />}
+        {activeTab === 'overview' && (
+          <div className="space-y-6 animate-fadeIn">
+            <SystemSentinelWidget isDarkMode={isDarkMode} />
+            <AdminOverviewTab isDarkMode={isDarkMode} onNavigateToSection={(tabId) => setActiveTab(tabId as any)} />
+          </div>
+        )}
         {activeTab === 'profiles' && <AdminProfilesTab isDarkMode={isDarkMode} />}
         {activeTab === 'finance' && <AdminFinanceTab isDarkMode={isDarkMode} />}
         {activeTab === 'security' && <AdminSecurityTab isDarkMode={isDarkMode} />}
-        {activeTab === 'master-ai' && <AdminMasterAITab isDarkMode={isDarkMode} />}
+        {activeTab === 'master-ai' && (
+          <div className="space-y-6 animate-fadeIn">
+            <SystemSentinelWidget isDarkMode={isDarkMode} />
+            <AdminMasterAITab isDarkMode={isDarkMode} />
+          </div>
+        )}
         
         {activeTab === 'delivery' && (
           <div className="space-y-6 animate-fadeIn">
@@ -354,7 +378,7 @@ export default function AdminSuperHub({ isDarkMode, onBack, isEditable = true }:
           </div>
         )}
 
-        {activeTab === 'notifications' && <NotificationsControl isDarkMode={isDarkMode} />}
+        {activeTab === 'notifications' && <AdminNotificationsHub isDarkMode={isDarkMode} />}
         {activeTab === 'updates' && <AdminUpdatesTab isDarkMode={isDarkMode} />}
       </div>
 

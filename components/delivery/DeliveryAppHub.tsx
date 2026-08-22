@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { Truck, QrCode, Camera, PenTool, Wifi, WifiOff, CheckCircle2, ShieldCheck, Phone, MessageSquare, Navigation, X, Send, Mic, PhoneOff, KeyRound, Check, Mail, Lock, User, FileText, Upload, Globe, Menu, Bell, AlertCircle, CheckCheck } from 'lucide-react';
+import { Truck, QrCode, Camera, PenTool, Wifi, WifiOff, CheckCircle2, ShieldCheck, Phone, MessageSquare, Navigation, X, Send, Mic, PhoneOff, KeyRound, Check, Mail, Lock, User, FileText, Upload, Globe, Menu, Bell, AlertCircle, CheckCheck, LogOut } from 'lucide-react';
+import { useAuthSignOut } from '@/hooks/useAuthSignOut';
 import DeliverySignaturePad from './DeliverySignaturePad';
 import DeliveryPhotoCapture from './DeliveryPhotoCapture';
 import DeliveryAdvancedIdVerification from './DeliveryAdvancedIdVerification';
@@ -42,6 +43,7 @@ type DeliveryNotification = {
 };
 
 export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
+  const { handleSignOut } = useAuthSignOut();
   const [isMounted, setIsMounted] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
 
@@ -454,6 +456,14 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
                     <WifiOff size={14} /> Hors Ligne
                   </span>
                 )}
+
+                <button
+                  onClick={() => handleSignOut()}
+                  className="px-3 py-1 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5"
+                  title="Déconnexion"
+                >
+                  <LogOut size={13} /> <span className="hidden sm:inline">Déconnexion</span>
+                </button>
               </div>
             </div>
 

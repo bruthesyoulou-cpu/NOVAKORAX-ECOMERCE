@@ -26,7 +26,7 @@ export default function CollectorCertificate({
   const certificateRef = useRef<HTMLDivElement | null>(null);
   const [exporting, setExporting] = useState(false);
 
-  // Fonction d'exportation PDF Haute Définition
+  // Fonction d'exportation PDF Haute Définition avec Tolérance aux Pannes
   const handleExportPDF = async () => {
     const certificate = certificateRef.current;
     if (!certificate) return;
@@ -35,33 +35,135 @@ export default function CollectorCertificate({
       setExporting(true);
       toast.loading("Génération du certificat d'authenticité officiel...");
 
-      const html2canvas = (await import('html2canvas')).default;
-      const { jsPDF } = await import('jspdf');
+      let exportedWithLib = false;
 
-      const canvas = await html2canvas(certificate, {
-        scale: 3, // HD
-        useCORS: true,
-        backgroundColor: '#030712'
-      });
+      // Tentative 1 : Export via bibliothèques jsPDF / html2canvas si disponibles
+      try {
+        const html2canvasModule = await import('html2canvas');
+        const jsPDFModule = await import('jspdf');
+        
+        const html2canvas = html2canvasModule.default || html2canvasModule;
+        const jsPDF = jsPDFModule.jsPDF || jsPDFModule.default;
 
-      const imgData = canvas.toDataURL('image/png');
+        if (html2canvas && jsPDF) {
+          const canvas = await html2canvas(certificate, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#090d16'
+          });
 
-      // Création du document PDF (A5 paysage : 210mm x 148mm)
-      const pdf = new jsPDF({
-        orientation: 'landscape',
-        unit: 'mm',
-        format: 'a5'
-      });
+          const imgData = canvas.toDataURL('image/png');
+          const pdf = new jsPDF({
+            orientation: 'landscape',
+            unit: 'mm',
+            format: 'a5'
+          });
 
-      pdf.addImage(imgData, 'PNG', 0, 0, 210, 148);
-      pdf.save(`certificat_collector_${serialNumber.toLowerCase()}.pdf`);
+          pdf.addImage(imgData, 'PNG', 0, 0, 210, 148);
+          pdf.save(`certificat_collector_${serialNumber.toLowerCase()}.pdf`);
+          exportedWithLib = true;
+        }
+      } catch (libErr) {
+        console.warn("Module html2canvas/jsPDF non résolu par Turbopack, bascule sur l'export haute fidélité natif :", libErr);
+      }
+
+      // Tentative 2 : Fallback Natif Haute Résolution (Zero-Crash)
+      if (!exportedWithLib) {
+        const printWindow = window.open('', '_blank', 'width=900,height=650');
+        if (printWindow) {
+          printWindow.document.write(`
+            <!DOCTYPE html>
+            <html>
+              <head>
+                <title>Certificat d'Authenticité - ${serialNumber}</title>
+                <style>
+                  @page { size: A5 landscape; margin: 0; }
+                  body {
+                    margin: 0;
+                    padding: 24px;
+                    background: #090d16;
+                    color: #ffffff;
+                    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    min-height: 100vh;
+                    box-sizing: border-box;
+                  }
+                  .cert-box {
+                    width: 100%;
+                    max-width: 800px;
+                    border: 2px solid #FF7A00;
+                    border-radius: 20px;
+                    padding: 30px;
+                    background: radial-gradient(circle at top right, rgba(0, 229, 255, 0.1), transparent), #090d16;
+                    box-shadow: 0 0 30px rgba(0,0,0,0.8);
+                  }
+                  .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 15px; margin-bottom: 20px; }
+                  .title { font-size: 22px; font-weight: 900; letter-spacing: 2px; color: #00E5FF; }
+                  .serial { font-family: monospace; font-size: 16px; color: #FF7A00; font-weight: bold; }
+                  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
+                  .label { font-size: 11px; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px; }
+                  .value { font-size: 15px; font-weight: bold; color: #ffffff; }
+                  .hash { font-family: monospace; font-size: 10px; color: #00E5FF; word-break: break-all; }
+                  .footer { border-top: 1px solid rgba(255,255,255,0.15); padding-top: 15px; display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; }
+                </style>
+              </head>
+              <body>
+                <div class="cert-box">
+                  <div class="header">
+                    <div>
+                      <div class="title">NOVAKORAX × FONDATION FHT</div>
+                      <div style="font-size: 12px; color: #94a3b8;">Certificat Officiel d'Authenticité & Titre de Propriété Numérique</div>
+                    </div>
+                    <div class="serial">${serialNumber}</div>
+                  </div>
+                  <div style="font-size: 20px; font-weight: bold; margin-bottom: 10px; color: #fff;">${productName}</div>
+                  <div class="grid">
+                    <div>
+                      <div class="label">Propriétaire Certifié</div>
+                      <div class="value">${buyerName}</div>
+                    </div>
+                    <div>
+                      <div class="label">Date d'Émission</div>
+                      <div class="value">${purchaseDate}</div>
+                    </div>
+                    <div>
+                      <div class="label">Rétrocession Solidaire FHT</div>
+                      <div class="value" style="color: #FF7A00;">${donationAmount.toLocaleString()} FCFA (100% Reversé)</div>
+                    </div>
+                    <div>
+                      <div class="label">Statut Blockchain</div>
+                      <div class="value" style="color: #10b981;">Sécurisé & Immuable ✓</div>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="label">Empreinte Cryptographique (SHA-256)</div>
+                    <div class="hash">${blockchainHash}</div>
+                  </div>
+                  <div class="footer">
+                    <div>Garantie de Traçabilité Novakorax</div>
+                    <div>Signé Cryptographiquement • Registre Décentralisé FHT</div>
+                  </div>
+                </div>
+                <script>
+                  window.onload = function() {
+                    window.print();
+                  }
+                </script>
+              </body>
+            </html>
+          `);
+          printWindow.document.close();
+        }
+      }
 
       toast.dismiss();
-      toast.success("Certificat d'Authenticité PDF téléchargé avec succès ! 📜");
-    } catch (e) {
+      toast.success("Certificat d'Authenticité généré avec succès ! 📜");
+    } catch (e: any) {
       toast.dismiss();
-      console.error(e);
-      toast.error("Erreur lors de la génération du certificat PDF.");
+      console.error("Erreur génération certificat :", e);
+      toast.error("Erreur lors de la génération du certificat.");
     } finally {
       setExporting(false);
     }
