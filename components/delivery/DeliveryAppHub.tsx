@@ -16,9 +16,10 @@ import { DeliveryOfflineManager } from '@/utils/deliveryOfflineSync';
 import { supabase } from '@/utils/supabaseClient';
 import { useRobustGeolocation } from '@/hooks/useRobustGeolocation';
 import { useScreenWakeLock } from '@/hooks/useScreenWakeLock';
-import { useUniversalPrinter } from '@/hooks/useUniversalPrinter';
 import { Printer } from 'lucide-react';
 import { triggerHapticClick, triggerHapticSuccess, triggerHapticWarning, triggerHapticError } from '@/utils/haptic';
+import ContextualHelpDrawer from '@/components/common/ContextualHelpDrawer';
+import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
 
 type DeliveryAppHubProps = {
   isDarkMode: boolean;
@@ -49,6 +50,7 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
 
   // État pour gérer le menu mobile du dashboard livreur
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isTermsOpen, setIsTermsOpen] = useState(false);
 
   // --- ÉTATS DE NOTIFICATIONS & MESSAGES EN DIRECT ---
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
@@ -419,7 +421,15 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+              <div className="flex items-center gap-2.5 w-full sm:w-auto justify-between sm:justify-end flex-wrap">
+                {/* Guide & Règles Livreur Contextuel */}
+                <ContextualHelpDrawer 
+                  spaceId="courier" 
+                  variant="button" 
+                  buttonLabel="Guide & Charte"
+                  onOpenTermsModal={() => setIsTermsOpen(true)}
+                />
+
                 {/* Bouton Centre de Notifications & Messages */}
                 <button
                   onClick={() => setShowNotificationsModal(true)}
@@ -1169,6 +1179,13 @@ function AdminSecuredGate() {
           </div>
         </div>
       )}
+
+      {/* Modale de consultation des CGU & Charte Livreur */}
+      <TermsAndConductModal
+        isOpen={isTermsOpen}
+        onClose={() => setIsTermsOpen(false)}
+        initialRole="courier"
+      />
     </>
   );
 }

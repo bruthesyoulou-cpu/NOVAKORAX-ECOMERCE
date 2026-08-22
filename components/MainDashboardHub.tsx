@@ -22,11 +22,14 @@ import ProfileHub from '@/components/ProfileHub';
 import HubVendeurCard from '@/components/HubVendeurCard';
 import KoraxScoreCard from '@/components/korax/KoraxScoreCard';
 import AdvancedMarketHub from '@/components/AdvancedMarketHub';
+import ContextualHelpDrawer from '@/components/common/ContextualHelpDrawer';
+import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
 
 export default function MainDashboardHub() {
   const router = useRouter();
   const { handleSignOut } = useAuthSignOut();
   const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
+  const [isTermsOpen, setIsTermsOpen] = useState<boolean>(false);
   const [userRole, setUserRole] = useState<'client' | 'vendeur' | 'livreur' | 'home'>('home');
   const [userEmail, setUserEmail] = useState('');
   const [animatingIcon, setAnimatingIcon] = useState<string | null>(null);
@@ -126,6 +129,19 @@ export default function MainDashboardHub() {
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Guide Contextuel & Règles par Espace */}
+          <ContextualHelpDrawer
+            spaceId={
+              userRole === 'vendeur' ? 'vendor' :
+              userRole === 'livreur' ? 'courier' :
+              userRole === 'client' && activeClientTab === 'foundation' ? 'fht' :
+              'market'
+            }
+            variant="badge"
+            buttonLabel="Guide & Règles"
+            onOpenTermsModal={() => setIsTermsOpen(true)}
+          />
+
           <button
             onClick={() => setIsDarkMode(!isDarkMode)}
             className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer ${
@@ -502,6 +518,13 @@ export default function MainDashboardHub() {
           </div>
         </div>
       )}
+
+      {/* Modale CGU & Charte de Respect Tripartite */}
+      <TermsAndConductModal
+        isOpen={isTermsOpen}
+        onClose={() => setIsTermsOpen(false)}
+        initialRole={userRole === 'vendeur' ? 'vendor' : userRole === 'livreur' ? 'courier' : 'customer'}
+      />
 
     </div>
   );

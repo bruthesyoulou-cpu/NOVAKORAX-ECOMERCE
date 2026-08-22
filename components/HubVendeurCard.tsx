@@ -26,6 +26,8 @@ import DeliveryMapTracker from '@/components/delivery/DeliveryMapTracker';
 import { supabase } from '@/utils/supabaseClient';
 import { StoreTier } from '@/components/market/pro/storeTiersConfig';
 import ShopBusinessCard from '@/components/market/shared/ShopBusinessCard';
+import ContextualHelpDrawer from '@/components/common/ContextualHelpDrawer';
+import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
 
 type HubVendeurCardProps = {
   isDarkMode: boolean;
@@ -33,6 +35,7 @@ type HubVendeurCardProps = {
 
 export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
   const { handleSignOut } = useAuthSignOut();
+  const [isTermsOpen, setIsTermsOpen] = useState(false);
   const [adminBypassActive, setAdminBypassActive] = useState<boolean>(false);
   const [vendorTier, setVendorTier] = useState<StoreTier>('basic');
   const [selectedSubView, setSelectedSubView] = useState<'dashboard' | 'privileges' | 'catalog' | 'logistics' | 'followers'>('dashboard');
@@ -469,8 +472,15 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
           </div>
         </div>
 
-        {/* Indicateur de formule active & Sync */}
-        <div className="flex items-center gap-2">
+        {/* Indicateur de formule active, Aide & Sync */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <ContextualHelpDrawer
+            spaceId="vendor"
+            variant="button"
+            buttonLabel="Guide Vendeur & Charte"
+            onOpenTermsModal={() => setIsTermsOpen(true)}
+          />
+
           <button 
             onClick={() => loadShopData(currentShop.id)}
             className="p-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-slate-400 hover:text-white transition-all cursor-pointer"
@@ -1009,6 +1019,12 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
         )}
       </div>
 
+      {/* Modale de consultation des CGU & Charte Vendeur */}
+      <TermsAndConductModal
+        isOpen={isTermsOpen}
+        onClose={() => setIsTermsOpen(false)}
+        initialRole="vendor"
+      />
     </div>
   );
 }

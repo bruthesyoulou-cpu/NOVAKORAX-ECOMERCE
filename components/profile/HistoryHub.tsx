@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import { History, Filter, Download, Sparkles, Award, ShoppingBag, Truck, User, Activity, HelpCircle, ShieldCheck, ArrowRight, Store, ExternalLink } from 'lucide-react';
 import { ItemCertificate } from '@/types/nfc';
 import ComponentErrorBoundary from '@/components/ui/ComponentErrorBoundary';
+import ContextualHelpDrawer from '@/components/common/ContextualHelpDrawer';
+import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
 
 type HistoryHubProps = {
   isDarkMode: boolean;
@@ -14,6 +16,7 @@ type HistoryHubProps = {
 };
 
 export default function HistoryHub({ isDarkMode, onBack, onNavigateToSection }: HistoryHubProps) {
+  const [isTermsOpen, setIsTermsOpen] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'nfc' | 'payment' | 'delivery' | 'profile' | 'support' | 'status'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isScanningNfc, setIsScanningNfc] = useState(false);
@@ -107,18 +110,24 @@ export default function HistoryHub({ isDarkMode, onBack, onNavigateToSection }: 
           </h2>
           <p className="text-xs text-slate-400 mt-1">Suivi global et chronologique de toutes vos actions sur l'écosystème Novakorax.</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 flex-wrap">
+          <ContextualHelpDrawer 
+            spaceId="profile" 
+            variant="button" 
+            buttonLabel="Guide Dressing & Règles"
+            onOpenTermsModal={() => setIsTermsOpen(true)}
+          />
           <button 
             onClick={() => handleExport('CSV')}
-            className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
           >
-            <Download size={14} /> Export CSV
+            <Download size={14} /> CSV
           </button>
           <button 
             onClick={() => handleExport('PDF')}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-95 transition-all shadow-[0_0_15px_rgba(0,229,255,0.3)] flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-95 transition-all shadow-[0_0_15px_rgba(0,229,255,0.3)] flex items-center gap-1.5 cursor-pointer"
           >
-            <Download size={14} /> Export PDF
+            <Download size={14} /> PDF
           </button>
           <button onClick={onBack} className="text-xs px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer">Retour</button>
         </div>
@@ -313,6 +322,13 @@ export default function HistoryHub({ isDarkMode, onBack, onNavigateToSection }: 
       )}
 
       </div>
+      
+      {/* Modale de consultation des CGU & Charte de Respect */}
+      <TermsAndConductModal
+        isOpen={isTermsOpen}
+        onClose={() => setIsTermsOpen(false)}
+        initialRole="customer"
+      />
     </ComponentErrorBoundary>
   );
 }

@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Store, Video, Users, CheckCircle2, ShoppingBag, ArrowLeft, ShieldCheck, Award, Heart, Sparkles, MessageSquare, Star, Send, Filter, Glasses, Gift, Zap, Lock, Truck, RefreshCcw, Crown, Check, ExternalLink, Globe } from 'lucide-react';
+import ContextualHelpDrawer from '@/components/common/ContextualHelpDrawer';
+import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
 
 type StoreFrontViewProps = {
   isDarkMode: boolean;
@@ -25,6 +27,7 @@ type OfficialProduct = {
 };
 
 export default function StoreFrontView({ isDarkMode, storeName = "Novakorax Ecosystem Official Flagship", onBack, onAddToCart }: StoreFrontViewProps) {
+  const [isTermsOpen, setIsTermsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'catalog' | 'media' | 'followers' | 'transparency' | 'subscription'>('catalog');
   
   // États e-commerce & abonnements
@@ -202,7 +205,13 @@ export default function StoreFrontView({ isDarkMode, storeName = "Novakorax Ecos
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 w-full sm:w-auto pb-1">
+          <div className="flex items-center gap-2.5 w-full sm:w-auto pb-1 flex-wrap">
+            <ContextualHelpDrawer
+              spaceId="market"
+              variant="button"
+              buttonLabel="Guide Achat & Règles"
+              onOpenTermsModal={() => setIsTermsOpen(true)}
+            />
             <button
               onClick={() => setIsChatOpen(true)}
               className="flex-1 sm:flex-none px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 font-black text-xs uppercase tracking-wider text-white transition-all cursor-pointer flex items-center justify-center gap-2"
@@ -792,6 +801,12 @@ export default function StoreFrontView({ isDarkMode, storeName = "Novakorax Ecos
         </div>
       )}
 
+      {/* Modale de consultation des CGU & Charte Client */}
+      <TermsAndConductModal
+        isOpen={isTermsOpen}
+        onClose={() => setIsTermsOpen(false)}
+        initialRole="customer"
+      />
     </div>
   );
 }
