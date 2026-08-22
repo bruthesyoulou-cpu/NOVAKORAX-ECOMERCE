@@ -57,6 +57,7 @@ import {
 // Import du panneau de synchronisation Admin Delivery
 import DeliveryAdminSyncPanel from '@/components/delivery/DeliveryAdminSyncPanel';
 import AdminSupabaseStockManager from '@/components/admin/AdminSupabaseStockManager';
+import HardwareDeviceManager from '@/components/admin/HardwareDeviceManager';
 
 type AdminHubProps = {
   isDarkMode: boolean;
@@ -147,6 +148,7 @@ export default function AdminHub({ isDarkMode, onBack, onOpenPortal }: AdminHubP
     { id: 21, title: '21. Contrôle Total Admin', icon: '⚡', desc: 'Supervision globale absolue, lockdown d\'urgence et sécurité IA Master.' },
     { id: 22, title: '22. Novakorax Delivery', icon: '🚚', desc: 'Supervision des livreurs, tournées IA et micro-dons solidaires FHT.' },
     { id: 23, title: '23. Stocks & Commandes', icon: '📦', desc: 'Gestion en temps réel des stocks et suivi des paniers collaboratifs Supabase.' },
+    { id: 24, title: '24. Télémétrie & Matériel', icon: '📱', desc: 'Contrôle physique des composants, retours haptiques, audio et incidents auto-healed.' },
   ];
 
   return (
@@ -271,6 +273,7 @@ export default function AdminHub({ isDarkMode, onBack, onOpenPortal }: AdminHubP
           {activeAdminModule === 20 && <KoraxScoreKarmaHub isDarkMode={isDarkMode} userName="Malonga Youlou" userType="vendeur" />}
           {activeAdminModule === 21 && <TotalAdminControlCard isDarkMode={isDarkMode} />}
           {activeAdminModule === 23 && <AdminSupabaseStockManager isDarkMode={isDarkMode} />}
+          {activeAdminModule === 24 && <HardwareDeviceManager />}
           
           {/* Rendu du module 22 : Novakorax Delivery & Card 22 d'indentification interactive */}
           {activeAdminModule === 22 && (

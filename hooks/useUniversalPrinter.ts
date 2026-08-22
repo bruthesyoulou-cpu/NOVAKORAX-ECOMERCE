@@ -171,3 +171,5 @@ export function useUniversalPrinter() {
     printBluetoothReceipt
   };
 }
+
+export default useUniversalPrinter;

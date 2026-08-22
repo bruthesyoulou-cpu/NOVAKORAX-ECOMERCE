@@ -21,6 +21,152 @@ import { triggerHapticClick, triggerHapticSuccess, triggerHapticWarning, trigger
 import ContextualHelpDrawer from '@/components/common/ContextualHelpDrawer';
 import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
 
+// --- HOOK IMPRESSION UNIVERSELLE & BLUETOOTH EMBARQUÉ ---
+function useUniversalPrinter() {
+  const [device, setDevice] = useState<any>(null);
+  const [characteristic, setCharacteristic] = useState<any>(null);
+  const [bluetoothConnected, setBluetoothConnected] = useState(false);
+  const [isBluetoothSupported, setIsBluetoothSupported] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'bluetooth' in navigator) {
+      setIsBluetoothSupported(true);
+    }
+  }, []);
+
+  const printSystemElement = (elementId: string, format: 'card' | 'invoice' | 'receipt'): boolean => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+    const element = document.getElementById(elementId);
+    if (!element) {
+      toast.error(`Élément à imprimer introuvable.`);
+      return false;
+    }
+    try {
+      const originalClasses = element.className;
+      let formatClass = 'print-invoice';
+      if (format === 'card') formatClass = 'print-card';
+      if (format === 'receipt') formatClass = 'print-receipt';
+
+      element.classList.add('print-target', formatClass);
+      document.body.classList.add('printing-in-progress');
+      window.print();
+      setTimeout(() => {
+        element.className = originalClasses;
+        document.body.classList.remove('printing-in-progress');
+      }, 500);
+      toast.success("Demande d'impression envoyée.");
+      return true;
+    } catch (err: any) {
+      console.error("Erreur d'impression système :", err);
+      toast.error("Impossible de lancer l'impression.");
+      return false;
+    }
+  };
+
+  const connectBluetoothPrinter = async (): Promise<boolean> => {
+    if (typeof window === 'undefined' || !('bluetooth' in navigator)) {
+      toast.error("Le Web Bluetooth n'est pas supporté par ce navigateur.");
+      return false;
+    }
+    try {
+      toast.loading("Recherche d'imprimantes Bluetooth...");
+      const selectedDevice = await (navigator as any).bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: [
+          '000018f0-0000-1000-8000-00805f9b34fb',
+          'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+          '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+          0x18f0,
+        ]
+      });
+      const server = await selectedDevice.gatt.connect();
+      const services = await server.getPrimaryServices();
+      let writeChar = null;
+      for (const service of services) {
+        const characteristics = await service.getCharacteristics();
+        for (const char of characteristics) {
+          if (char.properties.write || char.properties.writeWithoutResponse) {
+            writeChar = char;
+            break;
+          }
+        }
+        if (writeChar) break;
+      }
+      if (!writeChar) {
+        toast.dismiss();
+        toast.error("Caractéristique d'écriture introuvable.");
+        return false;
+      }
+      setDevice(selectedDevice);
+      setCharacteristic(writeChar);
+      setBluetoothConnected(true);
+      toast.dismiss();
+      toast.success(`Connecté : ${selectedDevice.name || 'Imprimante thermique'}`);
+      return true;
+    } catch (err: any) {
+      toast.dismiss();
+      console.error("Erreur Bluetooth :", err);
+      toast.error("Connexion Bluetooth annulée.");
+      return false;
+    }
+  };
+
+  const disconnectBluetoothPrinter = () => {
+    if (device && device.gatt && device.gatt.connected) {
+      device.gatt.disconnect();
+    }
+    setDevice(null);
+    setCharacteristic(null);
+    setBluetoothConnected(false);
+    toast.info("Imprimante Bluetooth déconnectée.");
+  };
+
+  const printBluetoothReceipt = async (text: string): Promise<boolean> => {
+    if (!characteristic) {
+      toast.error("Aucune imprimante connectée.");
+      return false;
+    }
+    try {
+      toast.loading("Impression en cours...");
+      const encoder = new TextEncoder();
+      const initCommand = new Uint8Array([0x1B, 0x40]);
+      const alignCenter = new Uint8Array([0x1B, 0x61, 0x01]);
+      const cutPaper = new Uint8Array([0x1D, 0x56, 0x41, 0x03]);
+      const textData = encoder.encode(text + '\n\n\n');
+
+      const fullPayload = new Uint8Array(initCommand.length + alignCenter.length + textData.length + cutPaper.length);
+      fullPayload.set(initCommand, 0);
+      fullPayload.set(alignCenter, initCommand.length);
+      fullPayload.set(textData, initCommand.length + alignCenter.length);
+      fullPayload.set(cutPaper, initCommand.length + alignCenter.length + textData.length);
+
+      const CHUNK_SIZE = 100;
+      for (let i = 0; i < fullPayload.length; i += CHUNK_SIZE) {
+        const chunk = fullPayload.slice(i, i + CHUNK_SIZE);
+        await characteristic.writeValue(chunk);
+      }
+      toast.dismiss();
+      toast.success("Ticket imprimé ! 🎉");
+      return true;
+    } catch (err: any) {
+      toast.dismiss();
+      console.error("Erreur d'impression :", err);
+      toast.error("Échec de transmission des données.");
+      return false;
+    }
+  };
+
+  return {
+    isBluetoothSupported,
+    bluetoothConnected,
+    deviceName: device?.name || '',
+    printSystemElement,
+    connectBluetoothPrinter,
+    disconnectBluetoothPrinter,
+    printBluetoothReceipt
+  };
+}
+
 type DeliveryAppHubProps = {
   isDarkMode: boolean;
 };
@@ -1101,6 +1247,13 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
         </div>
       )}
 
+      {/* Modale de consultation des CGU & Charte Livreur */}
+      <TermsAndConductModal
+        isOpen={isTermsOpen}
+        onClose={() => setIsTermsOpen(false)}
+        initialRole="courier"
+      />
+
       {/* 🛡️ PORTE DE SECOURS SÉCURISÉE ADMIN */}
       <AdminSecuredGate />
 
@@ -1200,13 +1353,6 @@ function AdminSecuredGate() {
           </div>
         </div>
       )}
-
-      {/* Modale de consultation des CGU & Charte Livreur */}
-      <TermsAndConductModal
-        isOpen={isTermsOpen}
-        onClose={() => setIsTermsOpen(false)}
-        initialRole="courier"
-      />
     </>
   );
 }

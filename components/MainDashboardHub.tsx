@@ -8,8 +8,10 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Store, ShoppingBag, LogOut, Sun, Moon, ArrowRight, Package, Sparkles, Navigation, Heart, Video, Star, Compass, Menu, X, ShieldCheck, Lock } from 'lucide-react';
+import { Store, ShoppingBag, LogOut, Sun, Moon, ArrowRight, Package, Sparkles, Navigation, Heart, Video, Star, Compass, Menu, X, ShieldCheck, Lock, Volume2, VolumeX, Vibrate } from 'lucide-react';
 import { useAuthSignOut } from '@/hooks/useAuthSignOut';
+import { loadDevicePreferences, saveDevicePreferences } from '@/lib/hardware/devicePreferences';
+import { playAppSound, triggerHaptic } from '@/lib/hardware/deviceBridge';
 
 // Imports des modules de l'écosystème
 import DeliveryAppHub from '@/components/delivery/DeliveryAppHub';
@@ -25,6 +27,7 @@ import AdvancedMarketHub from '@/components/AdvancedMarketHub';
 import ContextualHelpDrawer from '@/components/common/ContextualHelpDrawer';
 import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
 import ComprehensiveInlineGuideSection from '@/components/help/ComprehensiveInlineGuideSection';
+import SentinelErrorBoundary from '@/components/common/SentinelErrorBoundary';
 
 export default function MainDashboardHub() {
   const router = useRouter();
@@ -74,7 +77,16 @@ export default function MainDashboardHub() {
     }
   };
 
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [hapticsEnabled, setHapticsEnabled] = useState<boolean>(true);
+
   useEffect(() => {
+    // Initialisation des préférences matérielles natives
+    const prefs = loadDevicePreferences();
+    setIsDarkMode(prefs.systemTheme === 'dark');
+    setSoundEnabled(prefs.audioSoundEnabled);
+    setHapticsEnabled(prefs.hapticVibrationEnabled);
+
     const session = localStorage.getItem('novakorax_user_session');
     if (session) {
       try {
@@ -93,11 +105,48 @@ export default function MainDashboardHub() {
     }
   }, []);
 
+  const handleToggleTheme = () => {
+    const nextTheme = !isDarkMode;
+    setIsDarkMode(nextTheme);
+    triggerHaptic('light');
+    if (soundEnabled) playAppSound('click', 0.2);
+    saveDevicePreferences({
+      ...loadDevicePreferences(),
+      systemTheme: nextTheme ? 'dark' : 'light',
+    });
+  };
+
+  const handleToggleSound = () => {
+    const nextSound = !soundEnabled;
+    setSoundEnabled(nextSound);
+    triggerHaptic('light');
+    if (nextSound) playAppSound('scan_success', 0.25);
+    saveDevicePreferences({
+      ...loadDevicePreferences(),
+      audioSoundEnabled: nextSound,
+    });
+    toast.info(nextSound ? "🔊 Sons d'interface activés" : "🔇 Mode silencieux activé");
+  };
+
+  const handleToggleHaptics = () => {
+    const nextHaptics = !hapticsEnabled;
+    setHapticsEnabled(nextHaptics);
+    if (nextHaptics) triggerHaptic('success');
+    if (soundEnabled) playAppSound('click', 0.2);
+    saveDevicePreferences({
+      ...loadDevicePreferences(),
+      hapticVibrationEnabled: nextHaptics,
+    });
+    toast.info(nextHaptics ? "📳 Vibrations haptiques activées" : "📴 Vibrations désactivées");
+  };
+
   const handleLogout = () => {
     handleSignOut();
   };
 
   const handleRoleChange = (role: 'client' | 'vendeur' | 'livreur' | 'home') => {
+    if (hapticsEnabled) triggerHaptic('light');
+    if (soundEnabled) playAppSound('click', 0.2);
     setAnimatingIcon(role);
     setUserRole(role);
     setHomeSubSection('hub');
@@ -109,7 +158,6 @@ export default function MainDashboardHub() {
   return (
     <div className={`min-w-0 w-full max-w-full min-h-screen transition-all duration-700 flex flex-col overflow-x-hidden ${isDarkMode ? 'bg-[#090D16] text-slate-100' : 'bg-[#F8FAFC] text-slate-900'}`}>
 
-      
       {/* Barre de navigation supérieure en Plein Écran absolu */}
       <header className={`sticky top-0 z-50 flex items-center justify-between px-4 sm:px-6 lg:px-10 py-3 border-b backdrop-blur-2xl w-full transition-colors ${
         isDarkMode ? 'bg-[#090D16]/95 border-white/10' : 'bg-white/95 border-slate-200 shadow-sm'
@@ -129,13 +177,38 @@ export default function MainDashboardHub() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        {/* Contrôles Matériels Rapides (Son, Haptique, Thème, Déconnexion) */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <button
-            onClick={() => setIsDarkMode(!isDarkMode)}
+            onClick={handleToggleSound}
+            className={`p-2 rounded-xl border transition-all cursor-pointer ${
+              soundEnabled 
+                ? (isDarkMode ? 'border-white/10 bg-white/5 text-[#00E5FF] hover:bg-white/10' : 'border-slate-200 bg-white text-[#00E5FF] shadow-sm')
+                : (isDarkMode ? 'border-white/5 bg-transparent text-slate-600' : 'border-slate-200 bg-slate-100 text-slate-400')
+            }`}
+            title={soundEnabled ? "Couper les sons d'interface" : "Activer les sons d'interface"}
+          >
+            {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+          </button>
+
+          <button
+            onClick={handleToggleHaptics}
+            className={`p-2 rounded-xl border transition-all cursor-pointer ${
+              hapticsEnabled 
+                ? (isDarkMode ? 'border-white/10 bg-white/5 text-[#FF7A00] hover:bg-white/10' : 'border-slate-200 bg-white text-[#FF7A00] shadow-sm')
+                : (isDarkMode ? 'border-white/5 bg-transparent text-slate-600' : 'border-slate-200 bg-slate-100 text-slate-400')
+            }`}
+            title={hapticsEnabled ? "Désactiver les vibrations haptiques" : "Activer les vibrations haptiques"}
+          >
+            <Vibrate size={16} />
+          </button>
+
+          <button
+            onClick={handleToggleTheme}
             className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer ${
               isDarkMode ? 'border-white/10 bg-white/5 text-[#00E5FF] hover:bg-white/10' : 'border-slate-200 bg-white text-[#FF7A00] shadow-sm'
             }`}
-            title="Basculer le thème"
+            title="Basculer le thème (Mode Sombre / Clair)"
           >
             {isDarkMode ? <Sun size={16} /> : <Moon size={16} />}
           </button>
@@ -348,10 +421,26 @@ export default function MainDashboardHub() {
                     ← Retour au Hub Central
                   </button>
                 </div>
-                {homeSubSection === 'profile' && <ProfileHub isDarkMode={isDarkMode} onBack={() => setHomeSubSection('hub')} />}
-                {homeSubSection === 'vendor' && <HubVendeurCard isDarkMode={isDarkMode} />}
-                {homeSubSection === 'market' && <MarketCatalog isDarkMode={isDarkMode} />}
-                {homeSubSection === 'foundation' && <FoundationHub isDarkMode={isDarkMode} />}
+                {homeSubSection === 'profile' && (
+                  <SentinelErrorBoundary componentName="ProfileHub" fallbackTitle="Espace Profil & Vault NFC">
+                    <ProfileHub isDarkMode={isDarkMode} onBack={() => setHomeSubSection('hub')} />
+                  </SentinelErrorBoundary>
+                )}
+                {homeSubSection === 'vendor' && (
+                  <SentinelErrorBoundary componentName="HubVendeurCard" fallbackTitle="Hub Vendeur Pro">
+                    <HubVendeurCard isDarkMode={isDarkMode} />
+                  </SentinelErrorBoundary>
+                )}
+                {homeSubSection === 'market' && (
+                  <SentinelErrorBoundary componentName="MarketCatalog" fallbackTitle="Catalogue Novakorax">
+                    <MarketCatalog isDarkMode={isDarkMode} />
+                  </SentinelErrorBoundary>
+                )}
+                {homeSubSection === 'foundation' && (
+                  <SentinelErrorBoundary componentName="FoundationHub" fallbackTitle="Fondation FHT">
+                    <FoundationHub isDarkMode={isDarkMode} />
+                  </SentinelErrorBoundary>
+                )}
               </div>
             )}
           </div>
@@ -359,33 +448,37 @@ export default function MainDashboardHub() {
 
         {userRole === 'livreur' && (
           <div className="space-y-6 animate-fadeIn w-full">
-            <DeliveryAppHub isDarkMode={isDarkMode} />
+            <SentinelErrorBoundary componentName="DeliveryAppHub" fallbackTitle="Espace Livreur Pro">
+              <DeliveryAppHub isDarkMode={isDarkMode} />
+            </SentinelErrorBoundary>
           </div>
         )}
 
         {userRole === 'vendeur' && (
           <div className="space-y-6 animate-fadeIn w-full">
-            <div className="p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/[0.06] via-white/[0.03] to-transparent border border-white/10 hover:border-[#FF7A00]/30 backdrop-blur-2xl space-y-6 shadow-2xl w-full transition-all">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
-                <div className="flex items-center gap-3">
-                  <div className="p-3 sm:p-3.5 rounded-2xl bg-[#FF7A00]/20 text-[#FF7A00] border border-[#FF7A00]/30 shadow-sm">
-                    <Store size={24} />
+            <SentinelErrorBoundary componentName="VendorDashboard" fallbackTitle="Espace Vendeur Pro">
+              <div className="p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/[0.06] via-white/[0.03] to-transparent border border-white/10 hover:border-[#FF7A00]/30 backdrop-blur-2xl space-y-6 shadow-2xl w-full transition-all">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="p-3 sm:p-3.5 rounded-2xl bg-[#FF7A00]/20 text-[#FF7A00] border border-[#FF7A00]/30 shadow-sm">
+                      <Store size={24} />
+                    </div>
+                    <div>
+                      <h2 className="text-lg sm:text-xl font-black uppercase text-white">Tableau de Bord Vendeur</h2>
+                      <p className="text-xs text-slate-400 font-mono">Boutique : {userEmail || 'vendeur_pro@novakorax.com'}</p>
+                    </div>
                   </div>
-                  <div>
-                    <h2 className="text-lg sm:text-xl font-black uppercase text-white">Tableau de Bord Vendeur</h2>
-                    <p className="text-xs text-slate-400 font-mono">Boutique : {userEmail || 'vendeur_pro@novakorax.com'}</p>
-                  </div>
+                  <button 
+                    onClick={() => toast.success("Ouverture de la gestion des stocks...")}
+                    className="w-full sm:w-auto px-5 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#FF7A00] to-amber-600 text-white font-black text-xs uppercase tracking-wider shadow-lg cursor-pointer flex items-center justify-center gap-2 hover:opacity-95 transition-all"
+                  >
+                    <Package size={16} /> Gérer mes articles <ArrowRight size={14} />
+                  </button>
                 </div>
-                <button 
-                  onClick={() => toast.success("Ouverture de la gestion des stocks...")}
-                  className="w-full sm:w-auto px-5 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#FF7A00] to-amber-600 text-white font-black text-xs uppercase tracking-wider shadow-lg cursor-pointer flex items-center justify-center gap-2 hover:opacity-95 transition-all"
-                >
-                  <Package size={16} /> Gérer mes articles <ArrowRight size={14} />
-                </button>
-              </div>
 
-              <VendorDashboard isDarkMode={isDarkMode} />
-            </div>
+                <VendorDashboard isDarkMode={isDarkMode} />
+              </div>
+            </SentinelErrorBoundary>
           </div>
         )}
 
@@ -435,18 +528,32 @@ export default function MainDashboardHub() {
             </div>
 
             <div className="p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/[0.06] via-white/[0.03] to-transparent border border-white/10 hover:border-[#00E5FF]/30 backdrop-blur-2xl space-y-6 shadow-2xl w-full transition-all">
-              {activeClientTab === 'market' && <MarketCatalog isDarkMode={isDarkMode} />}
-              {activeClientTab === 'social' && (
-                <div className="space-y-8 w-full">
-                  <MultimediaFeed isDarkMode={isDarkMode} />
-                  <div className="pt-8 border-t border-white/10 w-full">
-                    <h3 className="text-sm font-black uppercase tracking-wider text-white mb-4">Hub Avancé & Social</h3>
-                    <AdvancedMarketHub isDarkMode={isDarkMode} />
-                  </div>
-                </div>
+              {activeClientTab === 'market' && (
+                <SentinelErrorBoundary componentName="MarketCatalog" fallbackTitle="Catalogue Market">
+                  <MarketCatalog isDarkMode={isDarkMode} />
+                </SentinelErrorBoundary>
               )}
-              {activeClientTab === 'foundation' && <FoundationHub isDarkMode={isDarkMode} />}
-              {activeClientTab === 'reviews' && <MarketReviewsHub isDarkMode={isDarkMode} />}
+              {activeClientTab === 'social' && (
+                <SentinelErrorBoundary componentName="MultimediaFeed" fallbackTitle="Fil Social & Hub Avancé">
+                  <div className="space-y-8 w-full">
+                    <MultimediaFeed isDarkMode={isDarkMode} />
+                    <div className="pt-8 border-t border-white/10 w-full">
+                      <h3 className="text-sm font-black uppercase tracking-wider text-white mb-4">Hub Avancé & Social</h3>
+                      <AdvancedMarketHub isDarkMode={isDarkMode} />
+                    </div>
+                  </div>
+                </SentinelErrorBoundary>
+              )}
+              {activeClientTab === 'foundation' && (
+                <SentinelErrorBoundary componentName="FoundationHub" fallbackTitle="Fondation FHT">
+                  <FoundationHub isDarkMode={isDarkMode} />
+                </SentinelErrorBoundary>
+              )}
+              {activeClientTab === 'reviews' && (
+                <SentinelErrorBoundary componentName="MarketReviewsHub" fallbackTitle="Avis Vérifiés">
+                  <MarketReviewsHub isDarkMode={isDarkMode} />
+                </SentinelErrorBoundary>
+              )}
             </div>
           </div>
         )}

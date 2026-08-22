@@ -170,9 +170,9 @@ export default function TermsAndConductModal({
 
             {/* Liste des Articles */}
             <div className="space-y-4">
-              {filteredArticles.map((article) => (
+              {filteredArticles.map((article, index) => (
                 <div 
-                  key={article.id}
+                  key={`${currentSection.id}-${article.articleNumber}-${index}`}
                   className="p-5 rounded-2xl bg-white/[0.02] border border-white/10 hover:border-[#00E5FF]/30 transition-all space-y-2"
                 >
                   <div className="flex items-center gap-2">

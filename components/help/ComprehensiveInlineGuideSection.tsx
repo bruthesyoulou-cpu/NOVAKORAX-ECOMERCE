@@ -360,9 +360,9 @@ export default function ComprehensiveInlineGuideSection({
 
                 {/* Articles affichés */}
                 <div className="space-y-4">
-                  {filteredLegalArticles.map((art) => (
+                  {filteredLegalArticles.map((art, index) => (
                     <div 
-                      key={art.articleNumber}
+                      key={`${selectedLegalRole}-${art.articleNumber}-${index}`}
                       className="p-6 rounded-2xl bg-black/40 border border-white/10 space-y-3"
                     >
                       <div className="flex items-center gap-2.5">
