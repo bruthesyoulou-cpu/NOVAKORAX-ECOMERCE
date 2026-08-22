@@ -206,12 +206,6 @@ export default function StoreFrontView({ isDarkMode, storeName = "Novakorax Ecos
           </div>
 
           <div className="flex items-center gap-2.5 w-full sm:w-auto pb-1 flex-wrap">
-            <ContextualHelpDrawer
-              spaceId="market"
-              variant="button"
-              buttonLabel="Guide Achat & Règles"
-              onOpenTermsModal={() => setIsTermsOpen(true)}
-            />
             <button
               onClick={() => setIsChatOpen(true)}
               className="flex-1 sm:flex-none px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 font-black text-xs uppercase tracking-wider text-white transition-all cursor-pointer flex items-center justify-center gap-2"
@@ -800,6 +794,34 @@ export default function StoreFrontView({ isDarkMode, storeName = "Novakorax Ecos
           </div>
         </div>
       )}
+
+      {/* --- BAS DE PAGE DÉDIÉ : MARKETPLACE, SÉQUESTRE & GUIDE D'ACHAT --- */}
+      <div className="p-4 sm:p-8 pt-6 border-t border-white/10">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-black/40 border border-white/10">
+          <div className="space-y-1">
+            <h4 className="text-xs font-black uppercase tracking-wider text-[#FF7A00] flex items-center gap-2">
+              🛍️ Marketplace Novakorax • Protection Séquestre & Achats Dégressifs
+            </h4>
+            <p className="text-[11px] text-slate-400">
+              Paiement bloqué jusqu'à livraison • -15% achats groupés • Authenticité NFC NTAG213 garantie.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 w-full sm:w-auto flex-wrap justify-end">
+            <ContextualHelpDrawer
+              spaceId="market"
+              variant="button"
+              buttonLabel="Ouvrir le Guide Achat"
+              onOpenTermsModal={() => setIsTermsOpen(true)}
+            />
+            <button
+              onClick={() => setIsTermsOpen(true)}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-all cursor-pointer"
+            >
+              Charte Acheteur & CGU
+            </button>
+          </div>
+        </div>
+      </div>
 
       {/* Modale de consultation des CGU & Charte Client */}
       <TermsAndConductModal

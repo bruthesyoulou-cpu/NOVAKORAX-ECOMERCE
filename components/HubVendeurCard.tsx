@@ -472,15 +472,8 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
           </div>
         </div>
 
-        {/* Indicateur de formule active, Aide & Sync */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <ContextualHelpDrawer
-            spaceId="vendor"
-            variant="button"
-            buttonLabel="Guide Vendeur & Charte"
-            onOpenTermsModal={() => setIsTermsOpen(true)}
-          />
-
+        {/* Indicateur de formule active & Actions */}
+        <div className="flex items-center gap-2">
           <button 
             onClick={() => loadShopData(currentShop.id)}
             className="p-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-slate-400 hover:text-white transition-all cursor-pointer"
@@ -1017,6 +1010,34 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
             )}
           </div>
         )}
+      </div>
+
+      {/* --- BAS DE PAGE DÉDIÉ : GUIDE MARCHAND & CHARTE ÉTHIQUE --- */}
+      <div className="pt-6 mt-6 border-t border-white/10 space-y-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-black/40 border border-white/10">
+          <div className="space-y-1">
+            <h4 className="text-xs font-black uppercase tracking-wider text-orange-400 flex items-center gap-2">
+              🏪 Espace Marchand Novakorax • Déontologie & Support Pro
+            </h4>
+            <p className="text-[11px] text-slate-400">
+              Délais 24/48h • Tolérance Zéro Contrefaçon • Rétrocession 2% FHT • Puces NFC NTAG213 certifiées.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 w-full sm:w-auto flex-wrap justify-end">
+            <ContextualHelpDrawer
+              spaceId="vendor"
+              variant="button"
+              buttonLabel="Ouvrir le Guide Vendeur"
+              onOpenTermsModal={() => setIsTermsOpen(true)}
+            />
+            <button
+              onClick={() => setIsTermsOpen(true)}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-all cursor-pointer"
+            >
+              Charte & CGU Vendeur
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Modale de consultation des CGU & Charte Vendeur */}

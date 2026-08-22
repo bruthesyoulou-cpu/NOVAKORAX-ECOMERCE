@@ -422,14 +422,6 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
               </div>
 
               <div className="flex items-center gap-2.5 w-full sm:w-auto justify-between sm:justify-end flex-wrap">
-                {/* Guide & Règles Livreur Contextuel */}
-                <ContextualHelpDrawer 
-                  spaceId="courier" 
-                  variant="button" 
-                  buttonLabel="Guide & Charte"
-                  onOpenTermsModal={() => setIsTermsOpen(true)}
-                />
-
                 {/* Bouton Centre de Notifications & Messages */}
                 <button
                   onClick={() => setShowNotificationsModal(true)}
@@ -587,6 +579,35 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
             {blockchainHash && (
               <DeliveryBlockchainBadge hash={blockchainHash} />
             )}
+
+            {/* --- BAS DE PAGE DÉDIÉ : GUIDE COURSIER & CHARTE DE RESPECT --- */}
+            <div className="pt-6 border-t border-white/10 space-y-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-black/40 border border-white/10">
+                <div className="space-y-1">
+                  <h4 className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-2">
+                    🛵 Espace Coursier Terrain • Protocole de Sécurité & Primes
+                  </h4>
+                  <p className="text-[11px] text-slate-400">
+                    Remise sécurisée QR/Code • Zéro tolérance litiges abusifs • Déblocage instantané séquestre.
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 w-full sm:w-auto flex-wrap justify-end">
+                  <ContextualHelpDrawer 
+                    spaceId="courier" 
+                    variant="button" 
+                    buttonLabel="Ouvrir le Guide Livreur"
+                    onOpenTermsModal={() => setIsTermsOpen(true)}
+                  />
+                  <button
+                    onClick={() => setIsTermsOpen(true)}
+                    className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-all cursor-pointer"
+                  >
+                    Charte Coursier & CGU
+                  </button>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
       ) : (

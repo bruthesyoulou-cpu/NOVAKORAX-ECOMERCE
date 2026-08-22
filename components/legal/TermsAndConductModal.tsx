@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { 
   X, 
   FileText, 
@@ -13,7 +14,8 @@ import {
   CheckCircle2, 
   Download,
   Lock,
-  ArrowRight
+  ArrowRight,
+  ExternalLink
 } from 'lucide-react';
 import { LEGAL_TERMS_SECTIONS } from '@/config/helpContent';
 import { UserRole } from '@/types/help';
@@ -32,6 +34,17 @@ export default function TermsAndConductModal({
 }: TermsAndConductModalProps) {
   const [selectedRole, setSelectedRole] = useState<UserRole>(initialRole);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Gestion de la touche Échap pour retour instantané
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -70,19 +83,19 @@ export default function TermsAndConductModal({
           {/* Lueur d'ambiance */}
           <div className="absolute top-0 right-1/4 w-96 h-96 bg-gradient-to-b from-[#00E5FF]/10 to-transparent blur-3xl pointer-events-none" />
 
-          {/* En-tête de la Modale */}
-          <div className="p-6 border-b border-white/10 flex items-start justify-between gap-4 z-10 bg-black/40 backdrop-blur-xl">
+          {/* En-tête de la Modale avec Bouton X Très Visible */}
+          <div className="p-5 sm:p-6 border-b border-white/10 flex items-center justify-between gap-4 z-10 bg-black/40 backdrop-blur-xl">
             <div className="flex items-center gap-3">
-              <div className="p-3.5 rounded-2xl bg-gradient-to-br from-[#00E5FF]/20 to-[#FF7A00]/20 text-[#00E5FF] border border-[#00E5FF]/30">
-                <FileText size={24} />
+              <div className="p-3 rounded-2xl bg-gradient-to-br from-[#00E5FF]/20 to-[#FF7A00]/20 text-[#00E5FF] border border-[#00E5FF]/30 shrink-0">
+                <FileText size={22} />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-lg sm:text-xl font-black tracking-wider uppercase text-white">
+                  <h2 className="text-base sm:text-lg font-black tracking-wider uppercase text-white">
                     Conditions Générales & Charte de Respect
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hidden sm:inline-block">
-                    Standard Tripartite v2.4
+                    v2.4
                   </span>
                 </div>
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -91,11 +104,14 @@ export default function TermsAndConductModal({
               </div>
             </div>
 
+            {/* Bouton de Fermeture X Très Visible */}
             <button
               onClick={onClose}
-              className="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition-all cursor-pointer"
+              className="w-10 h-10 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 flex items-center justify-center transition-all cursor-pointer shadow-sm hover:scale-105 shrink-0"
+              title="Fermer la fenêtre (Échap)"
+              aria-label="Fermer la fenêtre"
             >
-              <X size={18} />
+              <X size={20} />
             </button>
           </div>
 
@@ -138,72 +154,75 @@ export default function TermsAndConductModal({
           {/* Contenu Défilant des Articles */}
           <div className="flex-1 overflow-y-auto p-6 space-y-6 z-10">
             
-            {/* Résumé de la section */}
-            <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 flex items-start gap-3">
-              <div className="p-2 rounded-xl bg-[#FF7A00]/10 text-[#FF7A00] shrink-0">
-                <Lock size={16} />
+            {/* Présentation de la Section */}
+            <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <ShieldCheck size={20} className="text-[#00E5FF] shrink-0" />
+                <div>
+                  <h3 className="text-sm font-bold text-white">{currentSection.title}</h3>
+                  <p className="text-xs text-slate-400">{currentSection.description}</p>
+                </div>
               </div>
-              <div className="space-y-0.5">
-                <h4 className="text-xs font-bold text-white">{currentSection.title}</h4>
-                <p className="text-xs text-slate-300 leading-relaxed">{currentSection.summary}</p>
-                <span className="text-[10px] text-slate-500 font-mono block pt-1">
-                  Dernière révision officielle : {currentSection.lastUpdated}
-                </span>
-              </div>
+              <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                Mis à jour le {currentSection.lastUpdated}
+              </span>
             </div>
 
             {/* Liste des Articles */}
             <div className="space-y-4">
-              {filteredArticles.length === 0 ? (
-                <div className="p-8 text-center text-slate-400 text-xs font-mono">
+              {filteredArticles.map((article) => (
+                <div 
+                  key={article.id}
+                  className="p-5 rounded-2xl bg-white/[0.02] border border-white/10 hover:border-[#00E5FF]/30 transition-all space-y-2"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded bg-[#00E5FF]/10 text-[#00E5FF] font-mono font-bold text-xs border border-[#00E5FF]/20">
+                      {article.articleNumber}
+                    </span>
+                    <h4 className="text-xs sm:text-sm font-black text-white">{article.title}</h4>
+                  </div>
+                  
+                  <div className="space-y-1.5 pl-2 text-xs text-slate-300 leading-relaxed">
+                    {article.content.map((paragraph, idx) => (
+                      <p key={idx}>{paragraph}</p>
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              {filteredArticles.length === 0 && (
+                <div className="p-8 text-center text-slate-400 text-xs italic">
                   Aucun article ne correspond à votre recherche "{searchQuery}".
                 </div>
-              ) : (
-                filteredArticles.map((art) => (
-                  <div 
-                    key={art.articleNumber}
-                    className="p-5 rounded-2xl bg-black/40 border border-white/10 hover:border-white/20 transition-all space-y-3"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-lg bg-[#00E5FF]/20 text-[#00E5FF] font-mono font-black text-xs border border-[#00E5FF]/30">
-                        {art.articleNumber}
-                      </span>
-                      <h3 className="text-sm font-bold text-white">{art.title}</h3>
-                    </div>
-
-                    <div className="space-y-2 text-xs text-slate-300 leading-relaxed pl-1">
-                      {art.content.map((paragraph, pIdx) => (
-                        <p key={pIdx} className="flex items-start gap-2">
-                          <span className="text-[#FF7A00] shrink-0 mt-0.5">•</span>
-                          <span>{paragraph}</span>
-                        </p>
-                      ))}
-                    </div>
-
-                    {art.importantNotice && (
-                      <div className="p-3 rounded-xl bg-rose-950/30 border border-rose-500/30 text-xs text-rose-200 flex items-start gap-2">
-                        <AlertTriangle size={14} className="text-rose-400 shrink-0 mt-0.5" />
-                        <span><strong>Règle Impérative :</strong> {art.importantNotice}</span>
-                      </div>
-                    )}
-                  </div>
-                ))
               )}
             </div>
 
           </div>
 
-          {/* Pied de la Modale */}
-          <div className="p-5 border-t border-white/10 bg-black/50 z-10 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p className="text-[10px] text-slate-400 font-mono text-center sm:text-left">
-              En utilisant Novakorax, vous acceptez sans réserve ces conditions et le protocole de respect tripartite.
-            </p>
-            <button
-              onClick={onClose}
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-90 transition-all cursor-pointer shadow-md w-full sm:w-auto text-center"
-            >
-              J'ai Compris & J'Accepte
-            </button>
+          {/* Pied de la Modale avec Lien Pleine Page et Bouton Fermer */}
+          <div className="p-4 sm:p-5 border-t border-white/10 bg-black/60 z-10 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-[11px] text-slate-400 font-mono">
+              <Lock size={13} className="text-emerald-400" />
+              <span>Contrat opposable sous le droit OHADA / international</span>
+            </div>
+
+            <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+              <Link
+                href="/terms"
+                onClick={onClose}
+                className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300 hover:text-white border border-white/10 flex items-center gap-1.5 transition-all"
+              >
+                <ExternalLink size={13} />
+                <span>Ouvrir en pleine page</span>
+              </Link>
+
+              <button
+                onClick={onClose}
+                className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 transition-all cursor-pointer"
+              >
+                Fermer (X)
+              </button>
+            </div>
           </div>
 
         </div>

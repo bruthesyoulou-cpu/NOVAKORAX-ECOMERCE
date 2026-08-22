@@ -110,26 +110,20 @@ export default function HistoryHub({ isDarkMode, onBack, onNavigateToSection }: 
           </h2>
           <p className="text-xs text-slate-400 mt-1">Suivi global et chronologique de toutes vos actions sur l'écosystème Novakorax.</p>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <ContextualHelpDrawer 
-            spaceId="profile" 
-            variant="button" 
-            buttonLabel="Guide Dressing & Règles"
-            onOpenTermsModal={() => setIsTermsOpen(true)}
-          />
+        <div className="flex items-center gap-2.5">
           <button 
             onClick={() => handleExport('CSV')}
-            className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
           >
-            <Download size={14} /> CSV
+            <Download size={14} /> Export CSV
           </button>
           <button 
             onClick={() => handleExport('PDF')}
-            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-95 transition-all shadow-[0_0_15px_rgba(0,229,255,0.3)] flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-95 transition-all shadow-[0_0_15px_rgba(0,229,255,0.3)] flex items-center gap-1.5 cursor-pointer"
           >
-            <Download size={14} /> PDF
+            <Download size={14} /> Export PDF
           </button>
-          <button onClick={onBack} className="text-xs px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer">Retour</button>
+          <button onClick={onBack} className="text-xs px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer font-bold">Retour</button>
         </div>
       </div>
 
@@ -320,6 +314,34 @@ export default function HistoryHub({ isDarkMode, onBack, onNavigateToSection }: 
         )}
         </div>
       )}
+
+      {/* --- BAS DE PAGE DÉDIÉ : GUIDE DRESSING DIGITAL & TITRES NFC --- */}
+      <div className="pt-6 border-t border-white/10 space-y-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-black/40 border border-white/10">
+          <div className="space-y-1">
+            <h4 className="text-xs font-black uppercase tracking-wider text-[#00E5FF] flex items-center gap-2">
+              🛡️ Dressing Digital Novakorax • Titres de Propriété Cryptographiques
+            </h4>
+            <p className="text-[11px] text-slate-400">
+              Puces NXP NTAG213 • SHA-256 • Revente officielle 3% FHT • Traçabilité Blockchain immuable.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 w-full sm:w-auto flex-wrap justify-end">
+            <ContextualHelpDrawer 
+              spaceId="profile" 
+              variant="button" 
+              buttonLabel="Guide Dressing & NFC"
+              onOpenTermsModal={() => setIsTermsOpen(true)}
+            />
+            <button
+              onClick={() => setIsTermsOpen(true)}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-all cursor-pointer"
+            >
+              Règles de Revente & CGU
+            </button>
+          </div>
+        </div>
+      </div>
 
       </div>
       

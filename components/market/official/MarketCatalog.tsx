@@ -393,6 +393,41 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
         )}
       </div>
 
+      {/* --- BANDEAU DÉDIÉ PANIER INTELLIGENT & COLLABORATIF (SANS CHEVAUCHEMENT) --- */}
+      <div className="mt-8 mb-6 p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-[#00E5FF]/10 via-[#FF7A00]/10 to-black/60 border border-white/15 backdrop-blur-xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#00E5FF] to-[#FF7A00] flex items-center justify-center text-slate-950 font-black shadow-[0_0_20px_rgba(0,229,255,0.4)] shrink-0">
+            <ShoppingBag size={24} />
+          </div>
+          <div className="space-y-0.5 text-center sm:text-left">
+            <div className="flex items-center gap-2 justify-center sm:justify-start flex-wrap">
+              <h4 className="text-sm sm:text-base font-black text-white uppercase tracking-wider">
+                Panier Intelligent IA & Achats Groupés
+              </h4>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#00E5FF]/20 text-[#00E5FF] border border-[#00E5FF]/30">
+                -15% Réduction Groupée
+              </span>
+            </div>
+            <p className="text-xs text-slate-300">
+              Cumulez vos articles en toute liberté ou validez votre commande solo avec protection séquestre.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0 w-full sm:w-auto justify-center sm:justify-end">
+          <button
+            onClick={() => setIsSmartCartOpen(true)}
+            className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-[0_0_25px_rgba(0,229,255,0.5)] hover:scale-105 transition-all cursor-pointer flex items-center justify-center gap-3 border border-white/20"
+          >
+            <ShoppingBag size={18} />
+            <span>Ouvrir Mon Panier IA</span>
+            <span className="px-2.5 py-0.5 rounded-full bg-slate-950 text-[#00E5FF] text-xs font-mono font-bold">
+              {cartItemsCount}
+            </span>
+          </button>
+        </div>
+      </div>
+
       {filteredProducts.length === 0 && (
         <div className="text-center py-12 text-slate-400 text-xs font-mono">
           Aucun produit disponible dans cette catégorie pour le moment.
@@ -643,20 +678,6 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
         onClose={() => setIsSmartCartOpen(false)} 
         isDarkMode={isDarkMode} 
       />
-
-      {/* Panier Flottant Miniature (Toujours accessible en bas de l'écran) */}
-      <div className="fixed bottom-6 right-6 z-40 animate-bounce">
-        <button
-          onClick={() => setIsSmartCartOpen(true)}
-          className="px-5 py-3.5 rounded-2xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-[0_0_25px_rgba(0,229,255,0.6)] flex items-center gap-3 cursor-pointer hover:scale-105 transition-all border border-white/20"
-        >
-          <ShoppingBag size={18} />
-          <span>Panier IA</span>
-          <span className="px-2 py-0.5 rounded-full bg-slate-950 text-[#00E5FF] text-xs font-mono font-bold">
-            {cartItemsCount}
-          </span>
-        </button>
-      </div>
 
       {/* FICHE BOUTIQUE DÉTAILLÉE MODALE */}
       <ShopInfoModal

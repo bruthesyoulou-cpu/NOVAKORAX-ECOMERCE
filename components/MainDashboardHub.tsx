@@ -24,6 +24,7 @@ import KoraxScoreCard from '@/components/korax/KoraxScoreCard';
 import AdvancedMarketHub from '@/components/AdvancedMarketHub';
 import ContextualHelpDrawer from '@/components/common/ContextualHelpDrawer';
 import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
+import ComprehensiveInlineGuideSection from '@/components/help/ComprehensiveInlineGuideSection';
 
 export default function MainDashboardHub() {
   const router = useRouter();
@@ -106,7 +107,7 @@ export default function MainDashboardHub() {
   };
 
   return (
-    <div className={`min-w-0 w-full max-w-full min-h-screen-dvh transition-all duration-700 flex flex-col overflow-x-hidden ${isDarkMode ? 'bg-[#090D16] text-slate-100' : 'bg-[#F8FAFC] text-slate-900'}`}>
+    <div className={`min-w-0 w-full max-w-full min-h-screen transition-all duration-700 flex flex-col overflow-x-hidden ${isDarkMode ? 'bg-[#090D16] text-slate-100' : 'bg-[#F8FAFC] text-slate-900'}`}>
 
       
       {/* Barre de navigation supérieure en Plein Écran absolu */}
@@ -129,19 +130,6 @@ export default function MainDashboardHub() {
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Guide Contextuel & Règles par Espace */}
-          <ContextualHelpDrawer
-            spaceId={
-              userRole === 'vendeur' ? 'vendor' :
-              userRole === 'livreur' ? 'courier' :
-              userRole === 'client' && activeClientTab === 'foundation' ? 'fht' :
-              'market'
-            }
-            variant="badge"
-            buttonLabel="Guide & Règles"
-            onOpenTermsModal={() => setIsTermsOpen(true)}
-          />
-
           <button
             onClick={() => setIsDarkMode(!isDarkMode)}
             className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer ${
@@ -465,11 +453,60 @@ export default function MainDashboardHub() {
 
       </main>
 
-      {/* Footer Plein Écran */}
-      <footer className={`w-full text-center py-5 border-t mt-auto ${isDarkMode ? 'border-white/5 bg-black/30' : 'border-slate-200 bg-slate-100'}`}>
-        <p className={`text-[10px] uppercase tracking-widest font-mono ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-          NOVAKORAX • Tous droits réservés
-        </p>
+      {/* --- SECTION DÉDIÉE DE DOCUMENTATION & GUIDES INTÉGRÉS DÉROULABLES --- */}
+      <ComprehensiveInlineGuideSection 
+        currentRole={userRole}
+        isDarkMode={isDarkMode}
+      />
+
+      {/* Footer Haut Standing Pleine Largeur */}
+      <footer className={`w-full py-6 px-4 sm:px-8 md:px-12 border-t mt-auto backdrop-blur-xl ${
+        isDarkMode ? 'border-white/10 bg-black/50 text-slate-400' : 'border-slate-200 bg-white/90 text-slate-600 shadow-inner'
+      }`}>
+        <div className="w-full max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs">
+          
+          {/* Bloc Marque */}
+          <div className="flex items-center gap-2.5">
+            <span className="w-2 h-2 rounded-full bg-[#00E5FF] animate-pulse" />
+            <span className="font-black tracking-widest text-white uppercase text-xs">
+              NOVAKORAX <span className="text-[#FF7A00]">ECOSYSTEM</span>
+            </span>
+            <span className="text-[10px] font-mono text-slate-500 hidden sm:inline">• Unir Vendre Partager</span>
+          </div>
+
+          {/* Bloc Centre : Mode d'Emploi de l'Espace Actif */}
+          <div className="flex items-center gap-2">
+            <ContextualHelpDrawer
+              spaceId={
+                userRole === 'vendeur' ? 'vendor' :
+                userRole === 'livreur' ? 'courier' :
+                userRole === 'client' && activeClientTab === 'foundation' ? 'fht' :
+                'market'
+              }
+              variant="footer_link"
+              buttonLabel={`📖 Guide & Bonnes Pratiques (${userRole === 'home' ? 'Hub Central' : userRole === 'client' ? 'Acheteur' : userRole === 'vendeur' ? 'Vendeur' : 'Livreur'})`}
+              onOpenTermsModal={() => setIsTermsOpen(true)}
+            />
+          </div>
+
+          {/* Bloc Droite : Liens Légaux & Charte Tripartite */}
+          <div className="flex items-center gap-4 text-[11px] font-mono">
+            <button
+              onClick={() => setIsTermsOpen(true)}
+              className="text-slate-400 hover:text-[#00E5FF] transition-colors cursor-pointer hover:underline"
+            >
+              Charte de Respect & Conduite
+            </button>
+            <span className="text-slate-600">•</span>
+            <button
+              onClick={() => setIsTermsOpen(true)}
+              className="text-slate-400 hover:text-[#FF7A00] transition-colors cursor-pointer hover:underline"
+            >
+              CGU & Protection Séquestre
+            </button>
+          </div>
+
+        </div>
       </footer>
 
       {/* --- MODALE DE SÉCURITÉ ADMIN (TRIPLE CLIC) --- */}
