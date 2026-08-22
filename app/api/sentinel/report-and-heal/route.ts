@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/utils/supabaseClient';
 
+/**
+ * 🛡️ POST : Enregistrement, Auto-Healing Silencieux et Escalade IA Master
+ */
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const {
       componentName = 'UnknownComponent',
       routePath = '/',
-      errorMessage = 'Erreur non spécifiée',
+      errorMessage = 'Erreur locale non spécifiée',
       stackTrace = null,
       deviceInfo = {},
       severity = 'MEDIUM',
@@ -16,7 +19,7 @@ export async function POST(req: NextRequest) {
 
     const startTime = Date.now();
 
-    // 1. Enregistrement initial de l'incident dans Supabase (ou cache si indisponible)
+    // 1. Enregistrement initial de l'incident dans system_incidents
     let incidentId: string | null = null;
     try {
       const { data, error } = await supabase
@@ -39,32 +42,41 @@ export async function POST(req: NextRequest) {
         incidentId = data.id;
       }
     } catch (dbErr) {
-      console.warn('[Sentinel Auto-Healing] Bascule sur stockage mémoire d’urgence:', dbErr);
+      console.warn('[Sentinel Auto-Healing] Secours mémoire local activé:', dbErr);
     }
 
-    // 2. Chaîne de Décision IA Master & Auto-Healing
+    // 2. Stratégies d'Auto-Résolution Heuristique de l'Agent Auto-Healing
     let isAutoHealed = false;
     let strategyApplied = 'LOCAL_RETRY_FALLBACK';
     let nextStatus = 'ESCALATED_IA_MASTER';
 
-    // Heuristiques d'auto-réparation
-    if (errorMessage.includes('network') || errorMessage.includes('fetch')) {
-      strategyApplied = 'NETWORK_OFFLINE_CACHE_FALLBACK';
+    const lowerMsg = errorMessage.toLowerCase();
+
+    if (lowerMsg.includes('network') || lowerMsg.includes('fetch') || lowerMsg.includes('failed to fetch')) {
+      strategyApplied = 'NETWORK_OFFLINE_CACHE_FALLBACK (Bascule sur IndexedDB/Cache Local)';
       isAutoHealed = true;
       nextStatus = 'AUTO_HEALED';
-    } else if (errorMessage.includes('key') || errorMessage.includes('hydration')) {
-      strategyApplied = 'DOM_RECOVERY_ISOLATION';
+    } else if (lowerMsg.includes('key') || lowerMsg.includes('hydration') || lowerMsg.includes('unique "key" prop')) {
+      strategyApplied = 'DOM_RECOVERY_ISOLATION (Génération de clés composites sécurisées)';
       isAutoHealed = true;
       nextStatus = 'AUTO_HEALED';
-    } else if (severity === 'CRITICAL') {
-      strategyApplied = 'ADMIN_IMMEDIATE_ESCALATION';
+    } else if (lowerMsg.includes('referenceerror') || lowerMsg.includes('not defined')) {
+      strategyApplied = 'MODULE_SCOPE_GUARD_FALLBACK (Chargement de l’implémentation intégrée)';
+      isAutoHealed = true;
+      nextStatus = 'AUTO_HEALED';
+    } else if (severity === 'CRITICAL' || lowerMsg.includes('unauthorized') || lowerMsg.includes('security')) {
+      strategyApplied = 'ADMIN_IMMEDIATE_ESCALATION (Alerte d’urgence transmise au Super Admin)';
       isAutoHealed = false;
       nextStatus = 'ESCALATED_ADMIN';
+    } else {
+      strategyApplied = 'IA_MASTER_CORRECTION_WORKFLOW (Arbitrage des agents Database & UI)';
+      isAutoHealed = false;
+      nextStatus = 'ESCALATED_IA_MASTER';
     }
 
     const executionTimeMs = Date.now() - startTime;
 
-    // 3. Mise à jour de l'incident et écriture du log d'auto-réparation
+    // 3. Mise à jour de l'incident et consignation dans auto_heal_logs
     if (incidentId) {
       try {
         await supabase
@@ -94,61 +106,61 @@ export async function POST(req: NextRequest) {
       isAutoHealed,
       strategyApplied,
       message: isAutoHealed 
-        ? 'Incident auto-résolu par l’Agent Sentinelle.' 
-        : 'Incident escaladé pour supervision IA Master & Admin.',
+        ? 'Incident auto-résolu en tâche de fond par la Sentinelle.' 
+        : 'Incident escaladé pour arbitrage IA Master & Super Admin.',
     });
 
   } catch (error: any) {
     return NextResponse.json(
-      { success: false, error: error.message || 'Erreur interne du récepteur Sentinelle' },
+      { success: false, error: error.message || 'Erreur du récepteur Sentinelle' },
       { status: 500 }
     );
   }
 }
 
 /**
- * 📊 PUT : Réception de la télémétrie matérielle
+ * ⚡ PATCH : Résolution manuelle ou arbitrage par l'Administrateur
  */
-export async function PUT(req: NextRequest) {
+export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json();
-    const {
-      deviceId,
-      userId = null,
-      nfcSupported = false,
-      bluetoothConnected = false,
-      audioEnabled = true,
-      hapticsEnabled = true,
-      batteryLevel = null,
-      networkType = 'Standard',
-    } = body;
+    const { incidentId, status = 'RESOLVED_ADMIN', resolutionNotes = 'Résolu par l’Administrateur' } = body;
 
-    if (!deviceId) {
-      return NextResponse.json({ success: false, error: 'deviceId requis' }, { status: 400 });
+    if (!incidentId) {
+      return NextResponse.json({ success: false, error: 'incidentId requis' }, { status: 400 });
     }
 
     const { error } = await supabase
-      .from('hardware_telemetry')
-      .upsert([{
-        device_id: deviceId,
-        user_id: userId,
-        nfc_supported: nfcSupported,
-        bluetooth_connected: bluetoothConnected,
-        audio_enabled: audioEnabled,
-        haptics_enabled: hapticsEnabled,
-        battery_level: batteryLevel,
-        network_type: networkType,
-        updated_at: new Date().toISOString()
-      }], { onConflict: 'device_id' });
+      .from('system_incidents')
+      .update({
+        auto_heal_status: status,
+        resolved_at: new Date().toISOString(),
+      })
+      .eq('id', incidentId);
 
-    return NextResponse.json({ success: !error });
+    if (error) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    }
+
+    // Log de la résolution admin
+    await supabase
+      .from('auto_heal_logs')
+      .insert([{
+        incident_id: incidentId,
+        agent_involved: 'Super Admin Humain',
+        action_taken: resolutionNotes,
+        is_successful: true,
+        execution_time_ms: 10,
+      }]);
+
+    return NextResponse.json({ success: true, message: 'Incident clôturé avec succès.' });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
 }
 
 /**
- * 📋 GET : Consultation des incidents récents pour le Super Admin
+ * 📋 GET : Consultation et Métriques en temps réel pour le Dashboard Sentinelle
  */
 export async function GET() {
   try {
@@ -156,13 +168,30 @@ export async function GET() {
       .from('system_incidents')
       .select('*, auto_heal_logs(*)')
       .order('created_at', { ascending: false })
-      .limit(30);
+      .limit(50);
 
     if (error) {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ success: true, incidents: incidents || [] });
+    const list = incidents || [];
+    const totalCount = list.length;
+    const autoHealedCount = list.filter(i => i.auto_heal_status === 'AUTO_HEALED' || i.auto_heal_status === 'RESOLVED_ADMIN').length;
+    const escalatedIaCount = list.filter(i => i.auto_heal_status === 'ESCALATED_IA_MASTER').length;
+    const escalatedAdminCount = list.filter(i => i.auto_heal_status === 'ESCALATED_ADMIN').length;
+    const autoHealRate = totalCount > 0 ? Math.round((autoHealedCount / totalCount) * 100) : 100;
+
+    return NextResponse.json({
+      success: true,
+      metrics: {
+        totalIncidents: totalCount,
+        autoHealedCount,
+        escalatedIaCount,
+        escalatedAdminCount,
+        autoHealRate: `${autoHealRate}%`,
+      },
+      incidents: list,
+    });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }

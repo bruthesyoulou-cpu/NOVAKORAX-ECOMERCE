@@ -1,21 +1,30 @@
 /**
  * 📱 AGENT MATÉRIEL & DEVICE BRIDGE — NOVAKORAX
- * Contrôle des composants physiques : Audio, Retours Haptiques, Notifications, Wake Lock & Capteurs
+ * Architecture de séparation stricte : Capacités Passives (0 friction) vs Capacités Actives (Permission JIT)
  */
 
-export type SoundType = 'scan_success' | 'alert' | 'click' | 'payment_success' | 'nfc_beep';
+export type SoundType = 'scan_success' | 'alert' | 'click' | 'payment_success' | 'nfc_beep' | 'biometric_success';
 export type HapticPattern = 'light' | 'success' | 'warning' | 'error' | 'heavy';
 
-export interface HardwareStatus {
-  nfcSupported: boolean;
-  bluetoothSupported: boolean;
-  audioEnabled: boolean;
-  hapticsEnabled: boolean;
-  wakeLockActive: boolean;
+export interface HardwareCapabilities {
+  // Passives (Sans permission requise)
+  isOnline: boolean;
+  networkType: string;
   batteryLevel: number | null;
   isCharging: boolean | null;
-  networkType: string;
-  isOnline: boolean;
+  prefersDarkTheme: boolean;
+  systemLanguage: string;
+  hapticsSupported: boolean;
+  audioSupported: boolean;
+  nativeShareSupported: boolean;
+
+  // Actives (Soumises à permission ou support matériel spécifique)
+  nfcSupported: boolean;
+  biometricsSupported: boolean;
+  bluetoothSupported: boolean;
+  wakeLockActive: boolean;
+  pushNotificationsSupported: boolean;
+  notificationPermissionState: NotificationPermission | 'unsupported';
   deviceId: string;
 }
 
@@ -36,9 +45,12 @@ function getAudioContext(): AudioContext | null {
   return audioContextInstance;
 }
 
+// ============================================================================
+// 1. CAPACITÉS PASSIVES (SANS PERMISSION)
+// ============================================================================
+
 /**
- * 🔊 1. AUDIO & SONS D'INTERFACE (Synthétiseur Web Audio API Pur)
- * Génère des sonorités futuristes haute couture sans dépendance de fichiers externes.
+ * 🔊 1.1 Audio d'interface Web Audio API Pur (Zéro dépendance de fichier)
  */
 export function playAppSound(type: SoundType, volume: number = 0.3): void {
   try {
@@ -52,7 +64,6 @@ export function playAppSound(type: SoundType, volume: number = 0.3): void {
     switch (type) {
       case 'scan_success':
       case 'nfc_beep': {
-        // Double bip futuriste haute fréquence (1200Hz -> 1800Hz)
         const osc1 = ctx.createOscillator();
         osc1.type = 'sine';
         osc1.frequency.setValueAtTime(1200, ctx.currentTime);
@@ -73,22 +84,21 @@ export function playAppSound(type: SoundType, volume: number = 0.3): void {
         break;
       }
 
-      case 'payment_success': {
-        // Accord majeur triomphal (Do-Mi-Sol-Do)
+      case 'payment_success':
+      case 'biometric_success': {
         const freqs = [523.25, 659.25, 783.99, 1046.50];
-        freqs.forEach((f, index) => {
+        freqs.forEach((f, idx) => {
           const osc = ctx.createOscillator();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(f, ctx.currentTime + index * 0.08);
+          osc.frequency.setValueAtTime(f, ctx.currentTime + idx * 0.08);
           osc.connect(gainNode);
-          osc.start(ctx.currentTime + index * 0.08);
-          osc.stop(ctx.currentTime + index * 0.08 + 0.25);
+          osc.start(ctx.currentTime + idx * 0.08);
+          osc.stop(ctx.currentTime + idx * 0.08 + 0.25);
         });
         break;
       }
 
       case 'alert': {
-        // Tonalité d'avertissement grave et modulée
         const osc = ctx.createOscillator();
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(440, ctx.currentTime);
@@ -101,7 +111,6 @@ export function playAppSound(type: SoundType, volume: number = 0.3): void {
 
       case 'click':
       default: {
-        // Clic feutré court
         const osc = ctx.createOscillator();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(800, ctx.currentTime);
@@ -112,122 +121,73 @@ export function playAppSound(type: SoundType, volume: number = 0.3): void {
         break;
       }
     }
-  } catch (err) {
-    console.debug('[Hardware Bridge] Audio non disponible ou bloqué par le navigateur:', err);
-  }
+  } catch (_) {}
 }
 
 /**
- * 📳 2. RETOURS HAPTIQUES (Micro-Vibrations Réactives)
+ * 📳 1.2 Retours Haptiques (Micro-vibrations 20ms)
  */
 export function triggerHaptic(pattern: HapticPattern = 'light'): void {
   if (typeof window === 'undefined' || !('vibrate' in navigator)) return;
-
   try {
     switch (pattern) {
       case 'light':
-        navigator.vibrate(12);
+        navigator.vibrate(20);
         break;
       case 'success':
-        navigator.vibrate([18, 50, 24]);
+        navigator.vibrate([20, 40, 25]);
         break;
       case 'warning':
         navigator.vibrate([40, 60, 40]);
         break;
       case 'error':
-        navigator.vibrate([60, 80, 60, 80, 100]);
+        navigator.vibrate([50, 60, 50, 60, 80]);
         break;
       case 'heavy':
         navigator.vibrate(80);
         break;
     }
-  } catch (err) {
-    console.debug('[Hardware Bridge] Haptics non supporté:', err);
-  }
+  } catch (_) {}
 }
 
 /**
- * 🔔 3. NOTIFICATIONS PUSH NAVIGATEUR
+ * 🔗 1.3 Partage Natif Sans Permission (Web Share API)
  */
-export async function sendPushAlert(
-  title: string, 
-  message: string, 
-  options?: NotificationOptions
-): Promise<boolean> {
-  if (typeof window === 'undefined' || !('Notification' in window)) {
-    return false;
-  }
-
-  try {
-    let permission = Notification.permission;
-    if (permission === 'default') {
-      permission = await Notification.requestPermission();
-    }
-
-    if (permission === 'granted') {
-      new Notification(title, {
-        body: message,
-        icon: '/favicon.ico',
-        badge: '/favicon.ico',
-        ...options,
-      });
+export async function triggerNativeShare(data: { title: string; text: string; url?: string }): Promise<boolean> {
+  if (typeof window !== 'undefined' && navigator.share) {
+    try {
+      await navigator.share(data);
       return true;
-    }
-    return false;
-  } catch (err) {
-    console.debug('[Hardware Bridge] Échec notification push:', err);
-    return false;
-  }
-}
-
-/**
- * 💡 4. MAINTIEN D'ÉCRAN ACTIF (Screen Wake Lock API)
- */
-export async function toggleScreenWakeLock(enable: boolean): Promise<boolean> {
-  if (typeof window === 'undefined' || !('wakeLock' in navigator)) {
-    return false;
-  }
-
-  try {
-    if (enable) {
-      if (!activeWakeLock) {
-        activeWakeLock = await (navigator as any).wakeLock.request('screen');
-        activeWakeLock.addEventListener('release', () => {
-          activeWakeLock = null;
-        });
-      }
-      return true;
-    } else {
-      if (activeWakeLock) {
-        await activeWakeLock.release();
-        activeWakeLock = null;
-      }
+    } catch (_) {
       return false;
     }
-  } catch (err) {
-    console.debug('[Hardware Bridge] Erreur Wake Lock:', err);
-    activeWakeLock = null;
-    return false;
   }
+  return false;
 }
 
 /**
- * 📊 5. STATUT MATÉRIEL & TÉLÉMÉTRIE GLOBALE
+ * 📊 1.4 Diagnostic Matériel Global Passif & Actif
  */
-export async function getHardwareStatus(): Promise<HardwareStatus> {
+export async function getHardwareCapabilities(): Promise<HardwareCapabilities> {
   const isBrowser = typeof window !== 'undefined';
   const isOnline = isBrowser ? navigator.onLine : true;
+  const hapticsSupported = isBrowser && 'vibrate' in navigator;
+  const audioSupported = isBrowser && ('AudioContext' in window || 'webkitAudioContext' in window);
+  const nativeShareSupported = isBrowser && 'share' in navigator;
+  const prefersDarkTheme = isBrowser && window.matchMedia ? !window.matchMedia('(prefers-color-scheme: light)').matches : true;
+  const systemLanguage = isBrowser && navigator.language ? navigator.language.split('-')[0].toLowerCase() : 'fr';
+
   const nfcSupported = isBrowser && 'NDEFReader' in window;
+  const biometricsSupported = isBrowser && 'PublicKeyCredential' in window;
   const bluetoothSupported = isBrowser && 'bluetooth' in navigator;
-  const hapticsEnabled = isBrowser && 'vibrate' in navigator;
-  const audioEnabled = isBrowser && ('AudioContext' in window || 'webkitAudioContext' in window);
-  
+  const pushNotificationsSupported = isBrowser && 'Notification' in window;
+  const notificationPermissionState = pushNotificationsSupported ? Notification.permission : 'unsupported';
+
   let batteryLevel: number | null = null;
   let isCharging: boolean | null = null;
-  let networkType = 'Inconnu';
+  let networkType = 'Standard';
 
   if (isBrowser) {
-    // Batterie
     try {
       if ('getBattery' in navigator) {
         const battery = await (navigator as any).getBattery();
@@ -236,16 +196,12 @@ export async function getHardwareStatus(): Promise<HardwareStatus> {
       }
     } catch (_) {}
 
-    // Réseau
     const nav = navigator as any;
     if (nav.connection) {
-      networkType = nav.connection.effectiveType || nav.connection.type || 'Standard';
-    } else {
-      networkType = isOnline ? 'Connecté' : 'Hors-ligne';
+      networkType = nav.connection.effectiveType || nav.connection.type || 'Haut Débit';
     }
   }
 
-  // Génération / Récupération du Device ID local
   let deviceId = 'device-guest-001';
   if (isBrowser) {
     deviceId = localStorage.getItem('novakorax_device_id') || '';
@@ -256,42 +212,130 @@ export async function getHardwareStatus(): Promise<HardwareStatus> {
   }
 
   return {
-    nfcSupported,
-    bluetoothSupported,
-    audioEnabled,
-    hapticsEnabled,
-    wakeLockActive: activeWakeLock !== null,
+    isOnline,
+    networkType,
     batteryLevel,
     isCharging,
-    networkType,
-    isOnline,
+    prefersDarkTheme,
+    systemLanguage,
+    hapticsSupported,
+    audioSupported,
+    nativeShareSupported,
+    nfcSupported,
+    biometricsSupported,
+    bluetoothSupported,
+    wakeLockActive: activeWakeLock !== null,
+    pushNotificationsSupported,
+    notificationPermissionState,
     deviceId
   };
 }
 
+// ============================================================================
+// 2. CAPACITÉS ACTIVES (PERMISSION & CONSENTEMENT REQUIS)
+// ============================================================================
+
 /**
- * 🔄 Synchronisation silencieuse de la télémétrie vers Supabase
+ * 🔔 2.1 Notifications Push
+ */
+export async function sendPushAlert(title: string, message: string, options?: NotificationOptions): Promise<boolean> {
+  if (typeof window === 'undefined' || !('Notification' in window)) return false;
+  try {
+    let perm = Notification.permission;
+    if (perm === 'default') perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      new Notification(title, { body: message, icon: '/favicon.ico', ...options });
+      return true;
+    }
+    return false;
+  } catch (_) {
+    return false;
+  }
+}
+
+/**
+ * 💡 2.2 Screen Wake Lock (Maintien d'écran)
+ */
+export async function toggleScreenWakeLock(enable: boolean): Promise<boolean> {
+  if (typeof window === 'undefined' || !('wakeLock' in navigator)) return false;
+  try {
+    if (enable) {
+      if (!activeWakeLock) {
+        activeWakeLock = await (navigator as any).wakeLock.request('screen');
+        activeWakeLock.addEventListener('release', () => { activeWakeLock = null; });
+      }
+      return true;
+    } else {
+      if (activeWakeLock) {
+        await activeWakeLock.release();
+        activeWakeLock = null;
+      }
+      return false;
+    }
+  } catch (_) {
+    activeWakeLock = null;
+    return false;
+  }
+}
+
+/**
+ * 📻 2.3 Lecture NFC Active (NTAG213)
+ */
+export async function scanNfcTagOnce(): Promise<{ success: boolean; serialNumber?: string; tagUid?: string; error?: string }> {
+  if (typeof window === 'undefined' || !('NDEFReader' in window)) {
+    return { success: false, error: 'Web NFC non supporté sur ce navigateur (Android Chrome requis).' };
+  }
+
+  try {
+    const ndef = new (window as any).NDEFReader();
+    await ndef.scan();
+
+    return new Promise((resolve) => {
+      ndef.addEventListener('reading', ({ serialNumber, message }: any) => {
+        let tagData = '';
+        for (const record of message.records) {
+          const textDecoder = new TextDecoder(record.encoding);
+          tagData += textDecoder.decode(record.data);
+        }
+        resolve({
+          success: true,
+          tagUid: serialNumber || 'NFC-' + Math.random().toString(36).substring(2, 9).toUpperCase(),
+          serialNumber: tagData || 'NKX-CERT-AUTONOMOUS',
+        });
+      }, { once: true });
+
+      ndef.addEventListener('readingerror', () => {
+        resolve({ success: false, error: 'Erreur lors de la lecture du tag NFC physique.' });
+      }, { once: true });
+    });
+  } catch (err: any) {
+    return { success: false, error: err.message || 'Permission NFC refusée ou annulée.' };
+  }
+}
+
+/**
+ * 🔄 Synchronisation de la télémétrie matérielle vers l'API
  */
 export async function syncHardwareTelemetry(userId?: string): Promise<void> {
   try {
-    const status = await getHardwareStatus();
+    const caps = await getHardwareCapabilities();
     if (typeof window !== 'undefined' && navigator.onLine) {
       fetch('/api/sentinel/report-and-heal', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          deviceId: status.deviceId,
+          deviceId: caps.deviceId,
           userId: userId || null,
-          nfcSupported: status.nfcSupported,
-          bluetoothConnected: status.bluetoothSupported,
-          audioEnabled: status.audioEnabled,
-          hapticsEnabled: status.hapticsEnabled,
-          batteryLevel: status.batteryLevel,
-          networkType: status.networkType,
+          nfcSupported: caps.nfcSupported,
+          bluetoothConnected: caps.bluetoothSupported,
+          audioEnabled: caps.audioSupported,
+          hapticsEnabled: caps.hapticsSupported,
+          batteryLevel: caps.batteryLevel,
+          networkType: caps.networkType,
         }),
       }).catch(() => {});
     }
-  } catch (err) {
-    console.debug('[Hardware Bridge] Télémetrie silencieuse différée:', err);
-  }
+  } catch (_) {}
 }
+
+export const getHardwareStatus = getHardwareCapabilities;

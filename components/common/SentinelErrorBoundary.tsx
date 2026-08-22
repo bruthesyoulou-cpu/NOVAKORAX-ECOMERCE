@@ -2,7 +2,7 @@
 
 import React, { Component, ReactNode, ErrorInfo } from 'react';
 import { Sparkles, RefreshCw, ShieldAlert, CheckCircle2 } from 'lucide-react';
-import { playAppSound, triggerHaptic, getHardwareStatus } from '@/lib/hardware/deviceBridge';
+import { playAppSound, triggerHaptic, getHardwareCapabilities } from '@/lib/hardware/deviceBridge';
 
 interface SentinelErrorBoundaryProps {
   children: ReactNode;
@@ -53,7 +53,7 @@ export class SentinelErrorBoundary extends Component<SentinelErrorBoundaryProps,
 
   private async reportIncidentToSentinel(error: Error, errorInfo: ErrorInfo): Promise<void> {
     try {
-      const hardware = await getHardwareStatus();
+      const hardware = await getHardwareCapabilities();
       const payload = {
         componentName: this.props.componentName || 'Composant Inconnu',
         routePath: typeof window !== 'undefined' ? window.location.pathname : '/',
@@ -134,7 +134,7 @@ export class SentinelErrorBoundary extends Component<SentinelErrorBoundaryProps,
                   )}
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed max-w-xl">
-                  Nous optimisons actuellement cette fonctionnalité pour vous. Vos autres services restent pleinement disponibles et sécurisés.
+                  Nous optimisons actuellement cette fonctionnalité pour vous. Le reste de l'application reste pleinement fonctionnel.
                 </p>
               </div>
             </div>
