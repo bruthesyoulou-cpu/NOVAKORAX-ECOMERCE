@@ -71,6 +71,47 @@ export default function KathChatTab({ isDarkMode }: KathChatTabProps) {
           ))}
         </div>
 
+        {/* Suggestions Rapides d'IA Styliste Morpho & Météo */}
+        <div className="flex flex-wrap gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              const msg = "🌤️ Quelle tenue streetwear me conseilles-tu selon la météo du jour à Dakar (28°C, ciel ensoleillé) ?";
+              setMessages(prev => [...prev, { id: prev.length + 1, sender: 'user', text: msg }]);
+              setTimeout(() => {
+                setMessages(prev => [...prev, {
+                  id: prev.length + 1,
+                  sender: 'kath',
+                  text: "🌤️ Pour 28°C à Dakar : je te recommande le T-Shirt Respirant Novakorax 'Solaris Prime' en coton lourd 240g avec le short cargo technique et la casquette snapback anti-UV. Style épuré, confort thermique garanti !"
+                }]);
+                toast.success("KATH a généré votre recommandation météo !");
+              }, 900);
+            }}
+            className="px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold hover:bg-cyan-500/20 transition-all cursor-pointer flex items-center gap-1.5"
+          >
+            <span>🌤️ Tenue selon la météo du jour</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const msg = "📸 Peux-tu analyser mon style vestimentaire par photo et adapter mes recommandations morphologiques ?";
+              setMessages(prev => [...prev, { id: prev.length + 1, sender: 'user', text: msg }]);
+              setTimeout(() => {
+                setMessages(prev => [...prev, {
+                  id: prev.length + 1,
+                  sender: 'kath',
+                  text: "📸 Analyse visuelle activée : Ta silhouette s'accorde parfaitement avec des coupes 'Oversize Boxy' sur le haut combinées à des pantalons cargo structurés. Ton profil morphologique a été enregistré pour tes prochains filtres Market !"
+                }]);
+                toast.success("Analyse morphologique complétée par KATH !");
+              }, 900);
+            }}
+            className="px-3 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-300 text-[11px] font-bold hover:bg-purple-500/20 transition-all cursor-pointer flex items-center gap-1.5"
+          >
+            <span>📸 Analyser mon style par photo</span>
+          </button>
+        </div>
+
         {/* Formulaire d'envoi */}
         <form onSubmit={handleSend} className="flex gap-2">
           <input

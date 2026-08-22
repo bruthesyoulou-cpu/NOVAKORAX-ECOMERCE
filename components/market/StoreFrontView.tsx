@@ -284,18 +284,23 @@ export default function StoreFrontView({ isDarkMode, storeName = "Novakorax Ecos
               
               {/* Filtres & Showroom */}
               <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-black/30 border border-white/10">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <Filter size={14} className="text-[#00E5FF]" />
                   <span className="text-xs font-bold text-slate-300">Filtres :</span>
-                  {['all', 'textile', 'accessoires'].map((cat) => (
+                  {[
+                    { id: 'all', label: 'Tous' },
+                    { id: 'textile', label: 'Textile' },
+                    { id: 'accessoires', label: 'Accessoires' },
+                    { id: 'launchpad', label: '🔮 Prochains Drops (Vote)' },
+                  ].map((cat) => (
                     <button
-                      key={cat}
-                      onClick={() => setSelectedCategory(cat)}
+                      key={cat.id}
+                      onClick={() => setSelectedCategory(cat.id)}
                       className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase transition-all cursor-pointer ${
-                        selectedCategory === cat ? 'bg-[#00E5FF] text-slate-950 shadow-md' : 'bg-white/5 text-slate-400 hover:text-white'
+                        selectedCategory === cat.id ? 'bg-[#00E5FF] text-slate-950 shadow-md font-black' : 'bg-white/5 text-slate-400 hover:text-white'
                       }`}
                     >
-                      {cat === 'all' ? 'Tous' : cat}
+                      {cat.label}
                     </button>
                   ))}
                 </div>
@@ -308,80 +313,171 @@ export default function StoreFrontView({ isDarkMode, storeName = "Novakorax Ecos
                 </button>
               </div>
 
-              {/* GRILLE PRODUITS AVEC DESCRIPTION VISIBLE EN TEMPS RÉEL */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {filteredProducts.map((p) => {
-                  const finalPrice = isVipSubscribed ? p.price * 0.8 : p.price;
-                  const isFav = favorites.includes(p.id);
-                  return (
-                    <div key={p.id} className="p-5 rounded-2xl bg-black/40 border border-white/10 flex flex-col justify-between space-y-4 relative overflow-hidden shadow-lg">
-                      {isVipSubscribed && (
-                        <div className="absolute top-0 right-0 bg-amber-500 text-slate-950 text-[9px] font-black px-3 py-0.5 rounded-bl-xl uppercase">
-                          -20% VIP Appliqué 👑
-                        </div>
-                      )}
-                      
-                      {/* Image optionnelle du produit */}
-                      {p.imageUrl && (
-                        <div className="w-full h-36 rounded-xl overflow-hidden bg-black/60 border border-white/10 relative">
-                          <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover" />
-                        </div>
-                      )}
+              {/* VUE LAUNCHPAD : PROCHAINS DROPS & VOTES KARMA */}
+              {selectedCategory === 'launchpad' ? (
+                <div className="space-y-4 animate-fadeIn">
+                  <div className="p-4 rounded-2xl bg-gradient-to-r from-purple-500/15 via-[#00E5FF]/10 to-transparent border border-purple-500/30 flex items-center justify-between">
+                    <div>
+                      <h4 className="text-xs font-black uppercase text-purple-300">🔮 Launchpad Novakorax & Précommandes 3D</h4>
+                      <p className="text-[11px] text-slate-300">Votez avec vos points Karma pour financer la production des futurs prototypes streetwear.</p>
+                    </div>
+                  </div>
 
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="px-2 py-0.5 rounded text-[9px] font-mono bg-cyan-500/20 text-cyan-300 uppercase">{p.category}</span>
-                          <div className="flex items-center gap-2">
-                            {p.isCollector && (
-                              <button
-                                onClick={() => setSelectedBlockchainItem(p)}
-                                className="px-2 py-0.5 rounded text-[9px] font-mono bg-purple-500/20 text-purple-300 border border-purple-500/30 uppercase flex items-center gap-1 cursor-pointer hover:bg-purple-500/30"
-                              >
-                                <Lock size={10} /> Blockchain
-                              </button>
-                            )}
-                            <button
-                              onClick={() => toggleFavorite(p.id, p.name)}
-                              className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
-                                isFav ? 'bg-rose-500 text-white border-rose-600' : 'bg-black/40 text-slate-400 border-white/10 hover:text-white'
-                              }`}
-                              title="Ajouter aux favoris"
-                            >
-                              <Heart size={14} fill={isFav ? 'currentColor' : 'none'} />
-                            </button>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {[
+                      {
+                        id: 'proto-1',
+                        title: "Veste Holographique 'Nebula X'",
+                        target: 50,
+                        currentPreorders: 38,
+                        votes: 420,
+                        price: 52000,
+                        tag: "En phase de vote Karma"
+                      },
+                      {
+                        id: 'proto-2',
+                        title: "Sneakers Streetwear Bio-Matrix",
+                        target: 100,
+                        currentPreorders: 84,
+                        votes: 890,
+                        price: 65000,
+                        tag: "Financé à 84%"
+                      }
+                    ].map(proto => (
+                      <div key={proto.id} className="p-5 rounded-2xl bg-black/40 border border-white/10 hover:border-purple-500/40 transition-all space-y-3">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <span className="text-[9px] font-mono font-bold text-purple-400 uppercase">{proto.tag}</span>
+                            <h5 className="text-sm font-bold text-white mt-0.5">{proto.title}</h5>
+                          </div>
+                          <span className="text-xs font-mono text-cyan-300 font-bold">{proto.votes} Karma Votes</span>
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-[10px] text-slate-400">
+                            <span>Précommandes : {proto.currentPreorders} / {proto.target}</span>
+                            <span>{Math.round((proto.currentPreorders / proto.target) * 100)}%</span>
+                          </div>
+                          <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                            <div className="h-full bg-gradient-to-r from-purple-500 to-cyan-400 rounded-full" style={{ width: `${(proto.currentPreorders / proto.target) * 100}%` }} />
                           </div>
                         </div>
 
-                        <h5 className="text-sm font-black text-white">{p.name}</h5>
-                        
-                        {/* DESCRIPTION CLAIRE ET DIRECTEMENT VISIBLE */}
-                        <p className="text-xs text-slate-300 leading-relaxed bg-black/30 p-3 rounded-xl border border-white/5">
-                          {p.description || "Aucune description détaillée fournie pour cet article."}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center justify-between pt-3 border-t border-white/10">
-                        <div>
-                          {isVipSubscribed ? (
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-mono text-slate-400 line-through">{p.price.toLocaleString()} FCFA</span>
-                              <span className="text-sm font-mono font-black text-amber-300">{finalPrice.toLocaleString()} FCFA</span>
-                            </div>
-                          ) : (
-                            <span className="text-sm font-mono font-bold text-[#00E5FF]">{p.price.toLocaleString()} FCFA</span>
-                          )}
+                        <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                          <span className="text-xs font-mono font-bold text-white">{proto.price.toLocaleString()} FCFA</span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => toast.success(`🗳️ +10 Karma attribués à "${proto.title}" !`)}
+                              className="px-3 py-1.5 rounded-xl bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px] font-bold hover:bg-purple-500/30 cursor-pointer"
+                            >
+                              Voter (10 Karma)
+                            </button>
+                            <button
+                              onClick={() => toast.success(`📦 Précommande enregistrée pour "${proto.title}" (-20% garanti) !`)}
+                              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 text-[10px] font-black uppercase cursor-pointer"
+                            >
+                              Précommander
+                            </button>
+                          </div>
                         </div>
-                        <button 
-                          onClick={() => handleAddToCartAction(p, finalPrice)}
-                          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-[10px] uppercase cursor-pointer flex items-center gap-1 shadow-md hover:opacity-90"
-                        >
-                          <ShoppingBag size={12} /> Ajouter
-                        </button>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                /* GRILLE PRODUITS AVEC DESCRIPTION VISIBLE EN TEMPS RÉEL */
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {filteredProducts.map((p) => {
+                    const finalPrice = isVipSubscribed ? p.price * 0.8 : p.price;
+                    const isFav = favorites.includes(p.id);
+                    return (
+                      <div key={p.id} className="p-5 rounded-2xl bg-black/40 border border-white/10 flex flex-col justify-between space-y-4 relative overflow-hidden shadow-lg">
+                        {isVipSubscribed && (
+                          <div className="absolute top-0 right-0 bg-amber-500 text-slate-950 text-[9px] font-black px-3 py-0.5 rounded-bl-xl uppercase">
+                            -20% VIP Appliqué 👑
+                          </div>
+                        )}
+                        
+                        {/* Image optionnelle du produit */}
+                        {p.imageUrl && (
+                          <div className="w-full h-36 rounded-xl overflow-hidden bg-black/60 border border-white/10 relative">
+                            <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover" />
+                          </div>
+                        )}
+
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="px-2 py-0.5 rounded text-[9px] font-mono bg-cyan-500/20 text-cyan-300 uppercase">{p.category}</span>
+                            <div className="flex items-center gap-2">
+                              {p.isCollector && (
+                                <button
+                                  onClick={() => setSelectedBlockchainItem(p)}
+                                  className="px-2 py-0.5 rounded text-[9px] font-mono bg-purple-500/20 text-purple-300 border border-purple-500/30 uppercase flex items-center gap-1 cursor-pointer hover:bg-purple-500/30"
+                                >
+                                  <Lock size={10} /> Blockchain
+                                </button>
+                              )}
+                              <button
+                                onClick={() => toggleFavorite(p.id, p.name)}
+                                className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
+                                  isFav ? 'bg-rose-500 text-white border-rose-600' : 'bg-black/40 text-slate-400 border-white/10 hover:text-white'
+                                }`}
+                                title="Ajouter aux favoris"
+                              >
+                                <Heart size={14} fill={isFav ? 'currentColor' : 'none'} />
+                              </button>
+                            </div>
+                          </div>
+
+                          <h5 className="text-sm font-black text-white">{p.name}</h5>
+
+                          {/* Innovation 1 : Badge Puce NFC & Certificat Numérique */}
+                          {p.isCollector && (
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-[10px] font-mono text-cyan-300">
+                              <span>🏷️ Puce NFC & Certificat Numérique Inclus</span>
+                            </div>
+                          )}
+                          
+                          {/* DESCRIPTION CLAIRE ET DIRECTEMENT VISIBLE */}
+                          <p className="text-xs text-slate-300 leading-relaxed bg-black/30 p-3 rounded-xl border border-white/5">
+                            {p.description || "Aucune description détaillée fournie pour cet article."}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-3 border-t border-white/10">
+                          <div>
+                            {isVipSubscribed ? (
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-mono text-slate-400 line-through">{p.price.toLocaleString()} FCFA</span>
+                                <span className="text-sm font-mono font-black text-amber-300">{finalPrice.toLocaleString()} FCFA</span>
+                              </div>
+                            ) : (
+                              <span className="text-sm font-mono font-bold text-[#00E5FF]">{p.price.toLocaleString()} FCFA</span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            {p.isCollector && (
+                              <button 
+                                onClick={() => toast.success(`🎲 Inscription au Tirage Anti-Bots (Raffle) validée ! Votre ticket VRF sécurisé a été généré.`)}
+                                className="px-3 py-2.5 rounded-xl bg-purple-500/20 border border-purple-500/40 text-purple-300 font-bold text-[10px] uppercase cursor-pointer hover:bg-purple-500/30 flex items-center gap-1"
+                              >
+                                🎲 Raffle
+                              </button>
+                            )}
+                            <button 
+                              onClick={() => handleAddToCartAction(p, finalPrice)}
+                              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-[10px] uppercase cursor-pointer flex items-center gap-1 shadow-md hover:opacity-90"
+                            >
+                              <ShoppingBag size={12} /> Ajouter
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           ) : activeTab === 'media' ? (
             <div className="space-y-6">

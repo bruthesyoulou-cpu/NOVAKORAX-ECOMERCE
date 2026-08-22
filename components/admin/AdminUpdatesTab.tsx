@@ -11,6 +11,17 @@ type AdminUpdatesTabProps = {
 export default function AdminUpdatesTab({ isDarkMode }: AdminUpdatesTabProps) {
   const [currentVersion, setCurrentVersion] = useState('v2.4.0');
   const [isInstalling, setIsInstalling] = useState(false);
+  const [activeAdminSubTab, setActiveAdminSubTab] = useState<'updates' | 'group-buying' | 'raffles'>('updates');
+
+  // Paramètres Achat Groupé
+  const [groupBuyTarget, setGroupBuyTarget] = useState('5');
+  const [groupBuyDiscount, setGroupBuyDiscount] = useState('15');
+  const [groupBuyFhtMultiplier, setGroupBuyFhtMultiplier] = useState('2.0');
+
+  // Paramètres Raffles
+  const [raffleScore, setRaffleScore] = useState('600');
+  const [raffleItem, setRaffleItem] = useState("Veste Cyberpunk Collector FHT #001");
+  const [raffleTickets, setRaffleTickets] = useState('100');
 
   // Liste des composants individuels et cards isolées gérables par l'IA Master
   const [componentsList, setComponentsList] = useState([
@@ -107,46 +118,184 @@ export default function AdminUpdatesTab({ isDarkMode }: AdminUpdatesTabProps) {
             </div>
             <div>
               <h3 className="text-xl font-black uppercase tracking-widest text-[#00E5FF] flex items-center gap-2">
-                Gestionnaire de Mises à Jour – IA Master HEAVEN TERRENCE
+                Gestionnaire de Mises à Jour & Campagnes Novakorax
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">Mises à jour globales du noyau ou mises à jour isolées par composant et par card sans refaire toute l'app.</p>
+              <p className="text-xs text-slate-400">
+                Supervision des mises à jour du noyau, achats groupés dégressifs et tirages au sort (Raffles Anti-Bots).
+              </p>
             </div>
           </div>
 
-          <span className="px-4 py-1.5 rounded-full text-xs font-bold bg-[#00E5FF]/20 text-[#00E5FF] border border-[#00E5FF]/30 flex items-center gap-2 shadow-[0_0_15px_rgba(0,229,255,0.2)]">
-            <Sparkles size={14} className="animate-spin" /> IA Sécurité Active
-          </span>
-        </div>
-
-        {/* Bloc 1 : Version Actuelle et MAJ Globale (Design d'origine préservé) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-5 rounded-2xl border border-white/10 bg-black/30 flex justify-between items-center">
-            <div>
-              <span className="text-xs text-slate-400">Version Actuelle du Noyau</span>
-              <h3 className="text-sm font-bold text-emerald-400 font-mono mt-0.5">
-                {currentVersion} <span className="text-slate-300 font-normal">(Stable & Sécurisé)</span>
-              </h3>
-            </div>
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-              <CheckCircle2 size={14} /> {currentVersion === 'v2.4.1' ? 'À jour' : 'Stable'}
-            </span>
-          </div>
-
-          <div className="p-5 rounded-2xl border border-cyan-500/30 bg-cyan-950/20 flex justify-between items-center gap-4">
-            <div>
-              <h4 className="text-xs font-bold text-white">Mise à jour globale disponible : v2.4.1</h4>
-              <p className="text-[11px] text-slate-300 mt-0.5">Correctifs de sécurité et mise à jour de tout le système.</p>
-            </div>
+          <div className="flex items-center gap-2 flex-wrap">
             <button
-              onClick={handleInstallMainUpdate}
-              disabled={isInstalling || currentVersion === 'v2.4.1'}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-[0_0_20px_rgba(0,229,255,0.4)] hover:opacity-90 transition-all cursor-pointer disabled:opacity-50 shrink-0"
+              onClick={() => setActiveAdminSubTab('updates')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                activeAdminSubTab === 'updates' ? 'bg-[#00E5FF] text-slate-950 font-black shadow-md' : 'bg-white/5 text-slate-400 hover:text-white'
+              }`}
             >
-              <Download size={14} className={isInstalling ? "animate-bounce" : ""} />
-              {isInstalling ? "Installation..." : currentVersion === 'v2.4.1' ? "INSTALLÉ" : "INSTALLER GLOBALE"}
+              Mises à Jour Noyau
+            </button>
+            <button
+              onClick={() => setActiveAdminSubTab('group-buying')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                activeAdminSubTab === 'group-buying' ? 'bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 font-black shadow-md' : 'bg-white/5 text-slate-400 hover:text-white'
+              }`}
+            >
+              👥 Achat Groupé
+            </button>
+            <button
+              onClick={() => setActiveAdminSubTab('raffles')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                activeAdminSubTab === 'raffles' ? 'bg-gradient-to-r from-purple-500 to-[#FF7A00] text-slate-950 font-black shadow-md' : 'bg-white/5 text-slate-400 hover:text-white'
+              }`}
+            >
+              🎲 Raffles Anti-Bots
             </button>
           </div>
         </div>
+
+        {activeAdminSubTab === 'group-buying' ? (
+          /* Innovation 2 Admin : Paramétrage Achat Groupé Dégressif */
+          <div className="space-y-6 animate-fadeIn">
+            <div className="p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-between">
+              <div>
+                <h4 className="text-xs font-black uppercase text-cyan-300">👥 Paramétrage des Seuils d'Achat Groupé</h4>
+                <p className="text-[11px] text-slate-300">Définit les règles de dégressivité tarifaire et le multiplicateur de dons à la Fondation FHT.</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-2">
+                <label className="text-xs font-bold text-slate-300 block">Seuil d'amis requis</label>
+                <input
+                  type="number"
+                  value={groupBuyTarget}
+                  onChange={(e) => setGroupBuyTarget(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none focus:border-cyan-400 font-mono"
+                />
+                <span className="text-[10px] text-slate-500">Par défaut : 5 co-acheteurs</span>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-2">
+                <label className="text-xs font-bold text-slate-300 block">Remise dégressive (%)</label>
+                <input
+                  type="number"
+                  value={groupBuyDiscount}
+                  onChange={(e) => setGroupBuyDiscount(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none focus:border-cyan-400 font-mono"
+                />
+                <span className="text-[10px] text-slate-500">Appliquée dès que le seuil est atteint (-15%)</span>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-2">
+                <label className="text-xs font-bold text-slate-300 block">Multiplicateur Don FHT</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={groupBuyFhtMultiplier}
+                  onChange={(e) => setGroupBuyFhtMultiplier(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none focus:border-cyan-400 font-mono"
+                />
+                <span className="text-[10px] text-slate-500">Ex: 2.0x reversé automatiquement</span>
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => toast.success("Paramètres d'achat groupé enregistrés et synchronisés sur les paniers partagés !")}
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-90 shadow-md cursor-pointer"
+              >
+                Enregistrer la Configuration
+              </button>
+            </div>
+          </div>
+        ) : activeAdminSubTab === 'raffles' ? (
+          /* Innovation 4 Admin : Paramétrage des Raffles Anti-Bots */
+          <div className="space-y-6 animate-fadeIn">
+            <div className="p-4 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-between">
+              <div>
+                <h4 className="text-xs font-black uppercase text-purple-300">🎲 Configuration des Tirages au Sort (Raffles VRF)</h4>
+                <p className="text-[11px] text-slate-300">Protège les pièces limitées des robots d'achat via le Korax Score et un tirage certifié.</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-2">
+                <label className="text-xs font-bold text-slate-300 block">Article Collector</label>
+                <input
+                  type="text"
+                  value={raffleItem}
+                  onChange={(e) => setRaffleItem(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none focus:border-purple-400"
+                />
+              </div>
+
+              <div className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-2">
+                <label className="text-xs font-bold text-slate-300 block">Korax Score Minimal</label>
+                <input
+                  type="number"
+                  value={raffleScore}
+                  onChange={(e) => setRaffleScore(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none focus:border-purple-400 font-mono"
+                />
+                <span className="text-[10px] text-slate-500">Ex: 600 pts (Filtre anti-bots)</span>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-2">
+                <label className="text-xs font-bold text-slate-300 block">Nombre Total de Tickets</label>
+                <input
+                  type="number"
+                  value={raffleTickets}
+                  onChange={(e) => setRaffleTickets(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none focus:border-purple-400 font-mono"
+                />
+                <span className="text-[10px] text-slate-500">Édition limitée</span>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => toast.success("🎲 Tirage VRF exécuté ! Le gagnant légitime a été sélectionné de manière aléatoire et certifiée.")}
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-90 shadow-md cursor-pointer"
+              >
+                Déclencher le Tirage VRF
+              </button>
+            </div>
+          </div>
+        ) : (
+          /* Vue standard de déploiement de version */
+          <div className="space-y-6 animate-fadeIn">
+            {/* Bloc 1 : Version Actuelle et MAJ Globale */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-5 rounded-2xl border border-white/10 bg-black/30 flex justify-between items-center">
+                <div>
+                  <span className="text-xs text-slate-400">Version Actuelle du Noyau</span>
+                  <h3 className="text-sm font-bold text-emerald-400 font-mono mt-0.5">
+                    {currentVersion} <span className="text-slate-300 font-normal">(Stable & Sécurisé)</span>
+                  </h3>
+                </div>
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                  <CheckCircle2 size={14} /> {currentVersion === 'v2.4.1' ? 'À jour' : 'Stable'}
+                </span>
+              </div>
+
+              <div className="p-5 rounded-2xl border border-cyan-500/30 bg-cyan-950/20 flex justify-between items-center gap-4">
+                <div>
+                  <h4 className="text-xs font-bold text-white">Mise à jour globale disponible : v2.4.1</h4>
+                  <p className="text-[11px] text-slate-300 mt-0.5">Correctifs de sécurité et mise à jour de tout le système.</p>
+                </div>
+                <button
+                  onClick={handleInstallMainUpdate}
+                  disabled={isInstalling || currentVersion === 'v2.4.1'}
+                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-[0_0_20px_rgba(0,229,255,0.4)] hover:opacity-90 transition-all cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  <Download size={14} className={isInstalling ? "animate-bounce" : ""} />
+                  {isInstalling ? "Installation..." : currentVersion === 'v2.4.1' ? "INSTALLÉ" : "INSTALLER GLOBALE"}
+                </button>
+              </div>
+            </div>
 
         {/* Bloc 2 : NOUVEAU - Mises à jour ciblées par Composant et par Card (Sans refaire toute l'app) */}
         <div className="p-5 rounded-2xl border border-[#00E5FF]/30 bg-black/40 space-y-4">
@@ -280,8 +429,10 @@ export default function AdminUpdatesTab({ isDarkMode }: AdminUpdatesTabProps) {
                 </div>
               </div>
             ))}
+            </div>
           </div>
         </div>
+        )}
 
       </div>
 

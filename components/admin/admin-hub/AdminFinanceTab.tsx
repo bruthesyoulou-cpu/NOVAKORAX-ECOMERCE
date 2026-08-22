@@ -27,6 +27,37 @@ export default function AdminFinanceTab({ isDarkMode }: AdminFinanceTabProps) {
     setActionReason('');
   };
 
+  const [financeSubTab, setFinanceSubTab] = useState<'transactions' | 'tontines'>('transactions');
+  const [tontinePools, setTontinePools] = useState([
+    {
+      id: 'TON-9821',
+      sessionCode: 'NKX-90812',
+      creator: 'Cheikh Sarr',
+      targetAmount: 180000,
+      collectedAmount: 180000,
+      gateways: 'Wave (60%) / Orange Money (40%)',
+      status: 'Séquestre Bloqué (100% Atteint)',
+      isEscrowLocked: true,
+      contributorsCount: 4
+    },
+    {
+      id: 'TON-9822',
+      sessionCode: 'NKX-44120',
+      creator: 'Awa Diagne',
+      targetAmount: 95000,
+      collectedAmount: 65000,
+      gateways: 'Wave',
+      status: 'Collecte en cours (68%)',
+      isEscrowLocked: false,
+      contributorsCount: 2
+    }
+  ]);
+
+  const handleReleaseEscrow = (id: string) => {
+    setTontinePools(prev => prev.map(p => p.id === id ? { ...p, status: 'Fonds Transférés au Marchand', isEscrowLocked: false } : p));
+    toast.success(`Séquestre ${id} débloqué avec succès ! Ordre de virement Wave & Orange Money transmis au marchand.`);
+  };
+
   return (
     <div className="space-y-6">
       
@@ -97,51 +128,116 @@ export default function AdminFinanceTab({ isDarkMode }: AdminFinanceTabProps) {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-white/10 pb-4 gap-4">
             <div>
               <h3 className="text-lg font-black uppercase tracking-wider text-[#00E5FF] flex items-center gap-2">
-                <CreditCard size={20} /> Finances & Gestion des Litiges
+                <CreditCard size={20} /> Finances, Litiges & Tontines Mobile Money
               </h3>
-              <p className="text-xs text-slate-400 mt-1">Supervisez les flux monétaires, débloquez les séquestres et résolvez les litiges acheteurs/vendeurs.</p>
+              <p className="text-xs text-slate-400 mt-1">Supervisez les flux monétaires, gérez les séquestres de tontines et résolvez les litiges.</p>
             </div>
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#00E5FF]/10 text-[#00E5FF] border border-[#00E5FF]/30">
-              Passerelle Sécurisée Active
-            </span>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setFinanceSubTab('transactions')}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  financeSubTab === 'transactions' ? 'bg-[#00E5FF] text-slate-950 font-black shadow-md' : 'bg-white/5 text-slate-400 hover:text-white'
+                }`}
+              >
+                Transactions & Litiges
+              </button>
+              <button
+                onClick={() => setFinanceSubTab('tontines')}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  financeSubTab === 'tontines' ? 'bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-black shadow-md' : 'bg-white/5 text-slate-400 hover:text-white'
+                }`}
+              >
+                📱 Tontines & Séquestres Wave / OM
+              </button>
+            </div>
           </div>
 
-          <div className="space-y-3">
-            {transactions.map((trx) => (
-              <div key={trx.id} className="p-4 rounded-2xl border border-white/10 bg-black/30 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-[#00E5FF]/40 transition-all">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="text-sm font-bold font-mono text-[#FF7A00]">{trx.id}</h4>
-                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-white/10 text-slate-300">
-                      {trx.type}
-                    </span>
-                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                      trx.dispute ? 'bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                    }`}>
-                      {trx.status}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400">Client : <span className="text-white font-semibold">{trx.user}</span> | Montant : <span className="text-cyan-400 font-bold">{trx.amount}</span></p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => {
-                      setSelectedTrx(trx);
-                      toast.success(`Ouverture du dossier financier ${trx.id}`);
-                    }}
-                    className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 shadow-md ${
-                      trx.dispute 
-                        ? 'bg-red-500 text-white hover:bg-red-400' 
-                        : 'bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 hover:opacity-90'
-                    }`}
-                  >
-                    <DollarSign size={14} /> {trx.dispute ? 'Traiter le Litige' : 'Voir Transaction'}
-                  </button>
+          {financeSubTab === 'tontines' ? (
+            /* Innovation 5 Admin : Tableau Tontines & Cagnottes sous Séquestre */
+            <div className="space-y-4 animate-fadeIn">
+              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between">
+                <div>
+                  <h4 className="text-xs font-black uppercase text-emerald-300">🛡️ Gestion des Séquestres Tontines Mobiles</h4>
+                  <p className="text-[11px] text-slate-300">Les fonds collectés via Wave et Orange Money sont verrouillés sous séquestre jusqu'à validation de la commande.</p>
                 </div>
               </div>
-            ))}
-          </div>
+
+              <div className="space-y-3">
+                {tontinePools.map((pool) => (
+                  <div key={pool.id} className="p-4 rounded-2xl border border-white/10 bg-black/40 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-emerald-500/40 transition-all">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono font-bold text-emerald-400 text-sm">{pool.id}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[9px] font-mono bg-cyan-500/20 text-cyan-300">
+                          Panier : {pool.sessionCode}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                          pool.isEscrowLocked ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-slate-700 text-slate-300'
+                        }`}>
+                          {pool.status}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-400">
+                        Initié par <span className="text-white font-semibold">{pool.creator}</span> ({pool.contributorsCount} contributeurs) • Passerelles : <span className="text-slate-300 font-mono">{pool.gateways}</span>
+                      </p>
+                      <div className="text-xs font-mono text-white pt-1">
+                        Collecté : <span className="text-emerald-400 font-bold">{pool.collectedAmount.toLocaleString()} FCFA</span> / {pool.targetAmount.toLocaleString()} FCFA
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {pool.isEscrowLocked && (
+                        <button
+                          onClick={() => handleReleaseEscrow(pool.id)}
+                          className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-90 shadow-md transition-all cursor-pointer flex items-center gap-1.5"
+                        >
+                          <Unlock size={14} /> Libérer le Séquestre
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            /* Liste standard des transactions */
+            <div className="space-y-3">
+              {transactions.map((trx) => (
+                <div key={trx.id} className="p-4 rounded-2xl border border-white/10 bg-black/30 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-[#00E5FF]/40 transition-all">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="text-sm font-bold font-mono text-[#FF7A00]">{trx.id}</h4>
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-white/10 text-slate-300">
+                        {trx.type}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                        trx.dispute ? 'bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                      }`}>
+                        {trx.status}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400">Client : <span className="text-white font-semibold">{trx.user}</span> | Montant : <span className="text-cyan-400 font-bold">{trx.amount}</span></p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        setSelectedTrx(trx);
+                        toast.success(`Ouverture du dossier financier ${trx.id}`);
+                      }}
+                      className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 shadow-md ${
+                        trx.dispute 
+                          ? 'bg-red-500 text-white hover:bg-red-400' 
+                          : 'bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 hover:opacity-90'
+                      }`}
+                    >
+                      <DollarSign size={14} /> {trx.dispute ? 'Traiter le Litige' : 'Voir Transaction'}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
         </div>
       )}

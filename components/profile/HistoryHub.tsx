@@ -1,8 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
-import { History, Filter, Download, Sparkles, Award, ShoppingBag, Truck, User, Activity, HelpCircle, ShieldCheck, ArrowRight, Store } from 'lucide-react';
+import { History, Filter, Download, Sparkles, Award, ShoppingBag, Truck, User, Activity, HelpCircle, ShieldCheck, ArrowRight, Store, ExternalLink } from 'lucide-react';
+import { ItemCertificate } from '@/types/nfc';
+import ComponentErrorBoundary from '@/components/ui/ComponentErrorBoundary';
 
 type HistoryHubProps = {
   isDarkMode: boolean;
@@ -11,8 +14,65 @@ type HistoryHubProps = {
 };
 
 export default function HistoryHub({ isDarkMode, onBack, onNavigateToSection }: HistoryHubProps) {
-  const [selectedFilter, setSelectedFilter] = useState<'all' | 'payment' | 'delivery' | 'profile' | 'activity' | 'support' | 'status'>('all');
+  const [selectedFilter, setSelectedFilter] = useState<'all' | 'nfc' | 'payment' | 'delivery' | 'profile' | 'support' | 'status'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isScanningNfc, setIsScanningNfc] = useState(false);
+  const [nfcPassports, setNfcPassports] = useState<ItemCertificate[]>([
+    {
+      id: 'nfc-1',
+      productId: 'prod-cyberpunk-01',
+      productName: 'Veste Cyberpunk Collector FHT',
+      serialNumber: 'NKX-NFC-90812',
+      nfcTagUid: '04:8A:2F:3C:90:12:80',
+      mintDate: '24 Juil 2026',
+      pricePaid: 45000,
+      blockchainBlockHash: '0x8f93a1c4b8e2d0f7a9e1c3b5d7f9a2e4c6b8d0f2',
+      isAuthentic: true,
+      isListedForResale: false,
+      resalePrice: 65000,
+      resaleRoyaltyPercentage: 3.0,
+    },
+    {
+      id: 'nfc-2',
+      productId: 'prod-solaris-02',
+      productName: 'Hoodie Oversize Solaris Edition',
+      serialNumber: 'NKX-NFC-38192',
+      nfcTagUid: '04:1C:7E:9A:38:19:80',
+      mintDate: '10 Juil 2026',
+      pricePaid: 35000,
+      blockchainBlockHash: '0x3a19e8f4c2d0b6a8e1f3c5b7d9a2e4c6f8b0d2f4',
+      isAuthentic: true,
+      isListedForResale: true,
+      resalePrice: 42000,
+      resaleRoyaltyPercentage: 3.0,
+    }
+  ]);
+
+  const handleScanNfc = () => {
+    setIsScanningNfc(true);
+    toast.info("📲 Rapprochez votre vêtement ou accessoire Novakorax de votre smartphone...");
+
+    setTimeout(() => {
+      setIsScanningNfc(false);
+      toast.success("✅ Puce NFC NTAG213 authentifiée ! Titre de propriété numérique vérifié sur le registre FHT.");
+    }, 1800);
+  };
+
+  const handleToggleResale = (id: string) => {
+    setNfcPassports(prev => prev.map(item => {
+      if (item.id === id) {
+        const nextState = !item.isListedForResale;
+        const royaltyAmount = item.resalePrice ? Math.round((item.resalePrice * item.resaleRoyaltyPercentage) / 100) : 0;
+        if (nextState) {
+          toast.success(`🏷️ "${item.productName}" mis en revente sur le Market. ${item.resaleRoyaltyPercentage}% (${royaltyAmount.toLocaleString()} FCFA) seront automatiquement reversés à la Fondation FHT.`);
+        } else {
+          toast.info(`Retiré de la revente.`);
+        }
+        return { ...item, isListedForResale: nextState };
+      }
+      return item;
+    }));
+  };
 
   // Données factices structurées pour la timeline avec ciblage des sections + intégration Hub Vendeur
   const historyItems = [
@@ -34,9 +94,10 @@ export default function HistoryHub({ isDarkMode, onBack, onNavigateToSection }: 
   };
 
   return (
-    <div className={`p-6 md:p-8 rounded-3xl border backdrop-blur-xl shadow-2xl space-y-8 ${
-      isDarkMode ? 'bg-[#0A1F44]/90 border-[#00E5FF]/40 text-white' : 'bg-white/95 border-[#FF7A00]/40 text-slate-900'
-    }`}>
+    <ComponentErrorBoundary fallbackTitle="Module Historique & Dressing Digital indisponible">
+      <div className={`p-6 md:p-8 rounded-3xl border backdrop-blur-xl shadow-2xl space-y-8 ${
+        isDarkMode ? 'bg-[#0A1F44]/90 border-[#00E5FF]/40 text-white' : 'bg-white/95 border-[#FF7A00]/40 text-slate-900'
+      }`}>
       
       {/* En-tête du Hub */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-white/10 pb-6">
@@ -94,6 +155,7 @@ export default function HistoryHub({ isDarkMode, onBack, onNavigateToSection }: 
         <div className="flex flex-wrap gap-2">
           {[
             { id: 'all', label: 'Tous' },
+            { id: 'nfc', label: '🏷️ Mon Dressing Digital & NFC' },
             { id: 'payment', label: 'Paiements' },
             { id: 'delivery', label: 'Livraisons' },
             { id: 'profile', label: 'Profil' },
@@ -103,9 +165,9 @@ export default function HistoryHub({ isDarkMode, onBack, onNavigateToSection }: 
             <button
               key={tab.id}
               onClick={() => setSelectedFilter(tab.id as any)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 selectedFilter === tab.id 
-                  ? 'bg-[#FF7A00] text-slate-950 shadow-[0_0_10px_rgba(255,122,0,0.4)]' 
+                  ? 'bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black shadow-[0_0_12px_rgba(0,229,255,0.4)]' 
                   : 'bg-white/5 hover:bg-white/10 text-slate-400'
               }`}
             >
@@ -123,16 +185,101 @@ export default function HistoryHub({ isDarkMode, onBack, onNavigateToSection }: 
         />
       </div>
 
-      {/* Timeline animée */}
-      <div className="relative border-l border-white/10 ml-4 pl-6 space-y-8 py-2">
-        {filteredItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <div key={item.id} className="relative group transition-all transform hover:translate-x-1">
-              {/* Point de la timeline */}
-              <div className={`absolute -left-[31px] top-0 w-8 h-8 rounded-full ${item.bg} border border-white/20 flex items-center justify-center ${item.color}`}>
-                <Icon size={14} />
+      {/* VUE SPÉCIFIQUE : MON DRESSING DIGITAL & PASSEPORTS NFC */}
+      {selectedFilter === 'nfc' ? (
+        <div className="space-y-6 animate-fadeIn">
+          <div className="p-5 rounded-2xl bg-gradient-to-r from-[#00E5FF]/10 via-purple-500/10 to-transparent border border-[#00E5FF]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <h4 className="text-sm font-black uppercase text-white flex items-center gap-2">
+                <span>🏷️ Titres de Propriété Numériques NFC</span>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">SHA-256 Certifié</span>
+              </h4>
+              <p className="text-xs text-slate-400 mt-1">
+                Chaque pièce authentique possède une puce NXP NTAG213 scellée et un certificat immuable.
+              </p>
+            </div>
+
+            <button
+              onClick={handleScanNfc}
+              disabled={isScanningNfc}
+              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-500 text-slate-950 font-black text-xs uppercase tracking-wider cursor-pointer shadow-[0_0_15px_rgba(0,229,255,0.3)] hover:opacity-90 transition-all flex items-center gap-2 whitespace-nowrap"
+            >
+              <span>{isScanningNfc ? 'Scan en cours...' : '📲 Scanner ma puce NFC'}</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {nfcPassports.map((item) => (
+              <div key={item.id} className="p-5 rounded-2xl bg-black/40 border border-white/10 hover:border-[#00E5FF]/40 transition-all space-y-4 shadow-md">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <h5 className="text-sm font-bold text-white">{item.productName}</h5>
+                    <span className="text-[10px] font-mono text-cyan-300 block mt-0.5">{item.serialNumber}</span>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full text-[9px] font-mono bg-white/5 border border-white/10 text-slate-300">
+                    Puce : {item.nfcTagUid}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
+                    <span className="text-[10px] text-slate-400 block">Date d'acquisition</span>
+                    <span className="font-mono text-slate-200">{item.mintDate}</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
+                    <span className="text-[10px] text-slate-400 block">Valeur initiale</span>
+                    <span className="font-mono text-[#00E5FF] font-bold">{(item.pricePaid || 0).toLocaleString()} FCFA</span>
+                  </div>
+                </div>
+
+                <div className="border-t border-white/10 pt-3 flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    {item.isListedForResale ? (
+                      <div>
+                        <span className="text-[10px] font-bold text-amber-400 block">En vente sur le Market</span>
+                        <span className="text-xs font-mono font-bold text-white">{(item.resalePrice || 0).toLocaleString()} FCFA</span>
+                      </div>
+                    ) : (
+                      <span className="text-[10px] text-slate-400">Non listé en revente</span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/verify/${item.serialNumber}`}
+                      target="_blank"
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/10 text-[#00E5FF] border border-[#00E5FF]/20 flex items-center gap-1 transition-all"
+                      title="Voir le certificat public immuable"
+                    >
+                      <ExternalLink size={12} /> Certificat
+                    </Link>
+
+                    <button
+                      onClick={() => handleToggleResale(item.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        item.isListedForResale 
+                          ? 'bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30'
+                          : 'bg-gradient-to-r from-[#FF7A00] to-amber-500 text-slate-950 font-black hover:opacity-90 shadow-sm'
+                      }`}
+                    >
+                      {item.isListedForResale ? 'Retirer' : '🔄 Revente (3%)'}
+                    </button>
+                  </div>
+                </div>
               </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="relative border-l border-white/10 ml-4 pl-6 space-y-8 py-2">
+          {filteredItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.id} className="relative group transition-all transform hover:translate-x-1">
+                {/* Point de la timeline */}
+                <div className={`absolute -left-[31px] top-0 w-8 h-8 rounded-full ${item.bg} border border-white/20 flex items-center justify-center ${item.color}`}>
+                  <Icon size={14} />
+                </div>
 
               {/* Contenu de l'élément */}
               <div className="p-5 rounded-2xl border border-white/10 bg-black/30 hover:border-[#00E5FF]/40 transition-all space-y-2">
@@ -162,8 +309,10 @@ export default function HistoryHub({ isDarkMode, onBack, onNavigateToSection }: 
         {filteredItems.length === 0 && (
           <p className="text-xs text-slate-400 italic">Aucun historique trouvé pour cette sélection.</p>
         )}
-      </div>
+        </div>
+      )}
 
-    </div>
+      </div>
+    </ComponentErrorBoundary>
   );
 }

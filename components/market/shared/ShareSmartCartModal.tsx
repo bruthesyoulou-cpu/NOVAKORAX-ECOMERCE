@@ -549,70 +549,84 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
 
         {/* Bandeau d'informations Collaboratives (Si session active) */}
         {collabSessionCode && (
-          <div className="bg-slate-950/60 border-b border-[#00E5FF]/20 px-6 py-3 flex flex-wrap items-center justify-between gap-4 animate-slideDown">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 bg-[#00E5FF]/10 border border-[#00E5FF]/30 px-3 py-1 rounded-xl">
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Session :</span>
-                <span className="text-sm font-black font-mono text-[#00E5FF]">{collabSessionCode}</span>
-                <button 
-                  onClick={copySessionCode} 
-                  className="text-slate-400 hover:text-white cursor-pointer p-0.5"
-                  title="Copier le code"
-                >
-                  <Copy size={12} />
-                </button>
+          <div className="bg-slate-950/60 border-b border-[#00E5FF]/20 animate-slideDown">
+            <div className="px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 bg-[#00E5FF]/10 border border-[#00E5FF]/30 px-3 py-1 rounded-xl">
+                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Session :</span>
+                  <span className="text-sm font-black font-mono text-[#00E5FF]">{collabSessionCode}</span>
+                  <button 
+                    onClick={copySessionCode} 
+                    className="text-slate-400 hover:text-white cursor-pointer p-0.5"
+                    title="Copier le code"
+                  >
+                    <Copy size={12} />
+                  </button>
+                </div>
+
+                {/* Présence des Co-Acheteurs */}
+                <div className="flex items-center gap-1">
+                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mr-1">Co-acheteurs :</span>
+                  <div className="flex -space-x-1.5 overflow-hidden">
+                    {collabMembers.map((member, idx) => (
+                      <div 
+                        key={member.user_id} 
+                        className={`w-6 h-6 rounded-full border border-[#0A1F44] flex items-center justify-center text-[9px] font-black text-white uppercase tracking-wider shadow-md`}
+                        style={{ 
+                          backgroundColor: `hsl(${(idx * 137) % 360}, 70%, 50%)`,
+                          zIndex: 10 - idx
+                        }}
+                        title={`${member.name} (En ligne)`}
+                      >
+                        {member.name.substring(0, 2)}
+                      </div>
+                    ))}
+                  </div>
+                  <span className="text-[10px] font-bold text-emerald-400 pl-1">({collabMembers.length} en ligne)</span>
+                </div>
               </div>
 
-              {/* Présence des Co-Acheteurs */}
-              <div className="flex items-center gap-1">
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mr-1">Co-acheteurs :</span>
-                <div className="flex -space-x-1.5 overflow-hidden">
-                  {collabMembers.map((member, idx) => (
-                    <div 
-                      key={member.user_id} 
-                      className={`w-6 h-6 rounded-full border border-[#0A1F44] flex items-center justify-center text-[9px] font-black text-white uppercase tracking-wider shadow-md`}
-                      style={{ 
-                        backgroundColor: `hsl(${(idx * 137) % 360}, 70%, 50%)`,
-                        zIndex: 10 - idx
-                      }}
-                      title={`${member.name} (En ligne)`}
-                    >
-                      {member.name.substring(0, 2)}
-                    </div>
-                  ))}
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1.5">
+                  {collabIsLocked ? (
+                    <span className="text-xs px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center gap-1 font-bold">
+                      <Lock size={12} /> Gelé
+                    </span>
+                  ) : (
+                    <span className="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1 font-bold">
+                      <Unlock size={12} /> Modifiable
+                    </span>
+                  )}
                 </div>
-                <span className="text-[10px] font-bold text-emerald-400 pl-1">({collabMembers.length} en ligne)</span>
+
+                <button
+                  onClick={handleLeaveSession}
+                  className="px-2.5 py-1 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-300 text-xs font-bold flex items-center gap-1 transition-all cursor-pointer"
+                >
+                  <LogOut size={12} /> Quitter
+                </button>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              {/* Statut du verrouillage */}
-              <div className="flex items-center gap-1.5">
-                {collabIsLocked ? (
-                  <span className="text-xs px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center gap-1 font-bold">
-                    <Lock size={12} /> Gelé pour finalisation
-                  </span>
-                ) : (
-                  <span className="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1 font-bold">
-                    <Unlock size={12} /> Modifiable
-                  </span>
-                )}
-                {/* Permettre le verrouillage/déverrouillage manuel à des fins de démo */}
-                <button
-                  onClick={() => setCollabSessionLock(!collabIsLocked)}
-                  className="p-1 rounded-md bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-all cursor-pointer"
-                  title={collabIsLocked ? "Déverrouiller le panier" : "Geler le panier"}
-                >
-                  {collabIsLocked ? <Unlock size={12} /> : <Lock size={12} />}
-                </button>
+            {/* Innovation 2 : Jauge d'Achat Groupé Dégressif & Don FHT Multiplié */}
+            <div className="w-full bg-gradient-to-r from-cyan-500/10 via-purple-500/10 to-orange-500/10 border-t border-cyan-500/20 px-6 py-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="text-sm">👥</span>
+                <span className="font-bold text-white">
+                  {collabMembers.length >= 5 
+                    ? '🎉 Achat Groupé Activé (-15% Débloqué & Don FHT x2) !' 
+                    : `${collabMembers.length}/5 amis — Invitez ${Math.max(1, 5 - collabMembers.length)} ami${5 - collabMembers.length > 1 ? 's' : ''} pour débloquer -15% et doubler le don FHT`}
+                </span>
               </div>
-
-              <button
-                onClick={handleLeaveSession}
-                className="px-2.5 py-1 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-300 text-xs font-bold flex items-center gap-1 transition-all cursor-pointer"
-              >
-                <LogOut size={12} /> Quitter
-              </button>
+              <div className="flex items-center gap-2 w-full sm:w-48">
+                <div className="flex-1 h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div 
+                    className="h-full bg-gradient-to-r from-cyan-400 to-[#FF7A00] transition-all duration-500 rounded-full"
+                    style={{ width: `${Math.min(100, (collabMembers.length / 5) * 100)}%` }}
+                  />
+                </div>
+                <span className="font-mono text-[10px] text-cyan-300 font-bold">{Math.min(100, Math.round((collabMembers.length / 5) * 100))}%</span>
+              </div>
             </div>
           </div>
         )}
@@ -1052,6 +1066,20 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
                               <span>{isDeferredPayment ? 'Activer le Paiement Différé' : 'Pré-autoriser & Valider'}</span>
                             </>
                           )}
+                        </button>
+
+                        {/* Innovation 6 : Tontine Digitale & Smart Split Mobile Money */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const count = collabMembers.length > 0 ? collabMembers.length : 2;
+                            const splitAmount = Math.round(finalTotal / count);
+                            toast.success(`📱 Tontine Digitale & Smart Split activé ! Cagnotte divisée en ${count} parts de ${splitAmount.toLocaleString()} FCFA.`);
+                            toast.info(`Liens de paiement Wave & Orange Money envoyés aux co-acheteurs.`);
+                          }}
+                          className="w-full py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-bold text-xs hover:bg-emerald-500/20 transition-all cursor-pointer flex items-center justify-center gap-2"
+                        >
+                          <span>📱 Diviser l'addition / Tontine (Wave / Orange Money)</span>
                         </button>
                       </div>
 

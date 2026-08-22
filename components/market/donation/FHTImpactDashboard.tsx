@@ -448,6 +448,35 @@ export default function FHTImpactDashboard({ isDarkMode }: FHTImpactDashboardPro
                   </div>
                 );
               })}
+
+              {/* Innovation 4 : Carte Noble Mystery Box Solidaire FHT */}
+              <div className="p-5 rounded-2xl bg-gradient-to-br from-amber-500/15 via-purple-500/10 to-black/40 border border-amber-500/30 flex flex-col justify-between space-y-3 shadow-lg">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <span className="text-[9px] font-mono font-bold text-amber-400 uppercase tracking-widest">Édition Caritative Limitée</span>
+                    <h4 className="text-sm font-bold text-white mt-0.5">🎁 Mystery Box Solidaire FHT</h4>
+                  </div>
+                  <span className="px-2 py-0.5 rounded text-[9px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30 uppercase font-bold">
+                    100% Reversé FHT
+                  </span>
+                </div>
+
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Chaque boîte mystère contient des pièces collector exclusives, des réductions à vie et des accès prioritaires aux prochains drops. L'intégralité des fonds finance directement nos programmes d'éducation.
+                </p>
+
+                <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                  <span className="text-xs font-mono font-black text-amber-300">15 000 FCFA</span>
+                  <button
+                    type="button"
+                    onClick={() => toast.success("🎁 Mystery Box Solidaire débloquée ! Votre don de 15 000 FCFA a été scellé sur le registre FHT.")}
+                    className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-[#FF7A00] text-slate-950 font-black text-xs uppercase cursor-pointer hover:opacity-90 shadow-md transition-all"
+                  >
+                    Ouvrir la Mystery Box
+                  </button>
+                </div>
+              </div>
+
             </div>
           )}
         </div>

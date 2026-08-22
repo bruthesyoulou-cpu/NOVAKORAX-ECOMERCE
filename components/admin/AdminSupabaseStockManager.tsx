@@ -152,9 +152,12 @@ export default function AdminSupabaseStockManager({ isDarkMode }: { isDarkMode: 
       return;
     }
 
-    if (!isSupabaseConfigured) {
+    // Validation du format UUID pour PostgreSQL
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId);
+
+    if (!isSupabaseConfigured || !isUuid) {
       setProducts(products.map(p => p.id === productId ? { ...p, stock: newStock } : p));
-      toast.warning("Mise à jour simulée (Hors-ligne).");
+      toast.info("Stock mis à jour en local (Produit de démonstration).");
       return;
     }
 

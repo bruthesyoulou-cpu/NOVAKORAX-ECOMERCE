@@ -15,6 +15,7 @@ import NotificationsControl from '@/components/admin/NotificationsControl';
 import AdminUpdatesTab from '@/components/admin/AdminUpdatesTab';
 import AdminNotificationsHub from '@/components/admin/AdminNotificationsHub';
 import SystemSentinelWidget from '@/components/admin/SystemSentinelWidget';
+import ComponentErrorBoundary from '@/components/ui/ComponentErrorBoundary';
 import { 
   DeliveryMapTracker, 
   DeliveryStatsPanel, 
@@ -243,143 +244,145 @@ export default function AdminSuperHub({ isDarkMode, onBack, isEditable = true }:
         })}
       </div>
 
-      {/* Affichage conditionnel des sous-onglets Admin */}
+      {/* Affichage conditionnel des sous-onglets Admin avec Isolation Anti-Crash */}
       <div className="space-y-6">
-        {activeTab === 'overview' && (
-          <div className="space-y-6 animate-fadeIn">
-            <SystemSentinelWidget isDarkMode={isDarkMode} />
-            <AdminOverviewTab isDarkMode={isDarkMode} onNavigateToSection={(tabId) => setActiveTab(tabId as any)} />
-          </div>
-        )}
-        {activeTab === 'profiles' && <AdminProfilesTab isDarkMode={isDarkMode} />}
-        {activeTab === 'finance' && <AdminFinanceTab isDarkMode={isDarkMode} />}
-        {activeTab === 'security' && <AdminSecurityTab isDarkMode={isDarkMode} />}
-        {activeTab === 'master-ai' && (
-          <div className="space-y-6 animate-fadeIn">
-            <SystemSentinelWidget isDarkMode={isDarkMode} />
-            <AdminMasterAITab isDarkMode={isDarkMode} />
-          </div>
-        )}
-        
-        {activeTab === 'delivery' && (
-          <div className="space-y-6 animate-fadeIn">
-            {/* Module Approbation Candidatures & Anti-Fraude */}
-            <div className="p-6 rounded-3xl bg-black/40 border border-white/10 space-y-4">
-              <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                <h3 className="text-sm font-black uppercase tracking-wider flex items-center gap-2 text-orange-500">
-                  <ShieldAlert size={18} /> Demandes d'Enrôlement & KYC Smile ID ({applications.filter(a => a.status === 'pending').length})
-                </h3>
-                <span className="text-[11px] text-[#00E5FF] font-mono font-bold">Liveness 3D & FingerprintJS actif</span>
-              </div>
+        <ComponentErrorBoundary fallbackTitle="Erreur dans l'onglet d'administration sélectionné">
+          {activeTab === 'overview' && (
+            <div className="space-y-6 animate-fadeIn">
+              <SystemSentinelWidget isDarkMode={isDarkMode} />
+              <AdminOverviewTab isDarkMode={isDarkMode} onNavigateToSection={(tabId) => setActiveTab(tabId as any)} />
+            </div>
+          )}
+          {activeTab === 'profiles' && <AdminProfilesTab isDarkMode={isDarkMode} />}
+          {activeTab === 'finance' && <AdminFinanceTab isDarkMode={isDarkMode} />}
+          {activeTab === 'security' && <AdminSecurityTab isDarkMode={isDarkMode} />}
+          {activeTab === 'master-ai' && (
+            <div className="space-y-6 animate-fadeIn">
+              <SystemSentinelWidget isDarkMode={isDarkMode} />
+              <AdminMasterAITab isDarkMode={isDarkMode} />
+            </div>
+          )}
+          
+          {activeTab === 'delivery' && (
+            <div className="space-y-6 animate-fadeIn">
+              {/* Module Approbation Candidatures & Anti-Fraude */}
+              <div className="p-6 rounded-3xl bg-black/40 border border-white/10 space-y-4">
+                <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                  <h3 className="text-sm font-black uppercase tracking-wider flex items-center gap-2 text-orange-500">
+                    <ShieldAlert size={18} /> Demandes d'Enrôlement & KYC Smile ID ({applications.filter(a => a.status === 'pending').length})
+                  </h3>
+                  <span className="text-[11px] text-[#00E5FF] font-mono font-bold">Liveness 3D & FingerprintJS actif</span>
+                </div>
 
-              {applications.length === 0 ? (
-                <p className="text-xs text-slate-400 font-mono py-2">Aucun dossier d'inscription en attente.</p>
-              ) : (
-                <div className="space-y-3">
-                  {applications.map((app) => (
-                    <div key={app.id} className="p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                      <div className="space-y-1.5 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-bold text-white">{app.full_name}</span>
-                          <span className="text-[10px] font-mono text-slate-400">({app.contact_phone})</span>
-                          <span className={`text-[9px] px-2 py-0.5 rounded font-black uppercase ${
-                            app.status === 'approved' ? 'bg-emerald-500/20 text-emerald-400' :
-                            app.status === 'rejected' ? 'bg-red-500/20 text-red-400' : 'bg-amber-500/20 text-amber-300'
-                          }`}>
-                            {app.status === 'approved' ? 'Approuvé' : app.status === 'rejected' ? 'Rejeté' : 'En examen'}
-                          </span>
+                {applications.length === 0 ? (
+                  <p className="text-xs text-slate-400 font-mono py-2">Aucun dossier d'inscription en attente.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {applications.map((app) => (
+                      <div key={app.id} className="p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <div className="space-y-1.5 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-bold text-white">{app.full_name}</span>
+                            <span className="text-[10px] font-mono text-slate-400">({app.contact_phone})</span>
+                            <span className={`text-[9px] px-2 py-0.5 rounded font-black uppercase ${
+                              app.status === 'approved' ? 'bg-emerald-500/20 text-emerald-400' :
+                              app.status === 'rejected' ? 'bg-red-500/20 text-red-400' : 'bg-amber-500/20 text-amber-300'
+                            }`}>
+                              {app.status === 'approved' ? 'Approuvé' : app.status === 'rejected' ? 'Rejeté' : 'En examen'}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-300">
+                            📍 Zone : <b>{app.delivery_zone}</b> • Véhicule : <span className="capitalize"><b>{app.vehicle_type}</b></span>
+                          </p>
+                          <div className="flex flex-wrap gap-2 text-[9px] font-mono">
+                            <span className="px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 border border-cyan-500/20">
+                              ID OCR : {app.document_ocr_data?.document_number || 'N/A'}
+                            </span>
+                            <span className="px-2 py-0.5 rounded bg-purple-950 text-purple-400 border border-purple-500/20">
+                              Face Match : {app.kyc_score || 95}%
+                            </span>
+                            <span className="px-2 py-0.5 rounded bg-teal-950 text-teal-400 border border-teal-500/20">
+                              Liveness 3D : {app.liveness_score || 98}%
+                            </span>
+                            <span className="px-2 py-0.5 rounded bg-orange-950 text-orange-400 border border-orange-500/20" title={app.device_id}>
+                              Device Fingerprint : {app.device_id ? app.device_id.substring(0, 14) + '...' : 'Inconnu'}
+                            </span>
+                          </div>
                         </div>
-                        <p className="text-[11px] text-slate-300">
-                          📍 Zone : <b>{app.delivery_zone}</b> • Véhicule : <span className="capitalize"><b>{app.vehicle_type}</b></span>
-                        </p>
-                        <div className="flex flex-wrap gap-2 text-[9px] font-mono">
-                          <span className="px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 border border-cyan-500/20">
-                            ID OCR : {app.document_ocr_data?.document_number || 'N/A'}
-                          </span>
-                          <span className="px-2 py-0.5 rounded bg-purple-950 text-purple-400 border border-purple-500/20">
-                            Face Match : {app.kyc_score || 95}%
-                          </span>
-                          <span className="px-2 py-0.5 rounded bg-teal-950 text-teal-400 border border-teal-500/20">
-                            Liveness 3D : {app.liveness_score || 98}%
-                          </span>
-                          <span className="px-2 py-0.5 rounded bg-orange-950 text-orange-400 border border-orange-500/20" title={app.device_id}>
-                            Device Fingerprint : {app.device_id ? app.device_id.substring(0, 14) + '...' : 'Inconnu'}
-                          </span>
-                        </div>
-                      </div>
 
-                      {app.status === 'pending' && (
-                        <div className="flex gap-2 w-full md:w-auto">
-                          <button
-                            onClick={() => handleApproveApplication(app.id, app.user_id)}
-                            className="flex-1 md:flex-initial px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-[10px] uppercase flex items-center justify-center gap-1 cursor-pointer"
-                          >
-                            <Check size={12} /> Approuver
-                          </button>
-                          <button
-                            onClick={() => handleRejectApplication(app.id)}
-                            className="flex-1 md:flex-initial px-3 py-1.5 rounded-xl bg-red-500 hover:bg-red-600 text-white font-bold text-[10px] uppercase flex items-center justify-center gap-1 cursor-pointer"
-                          >
-                            <X size={12} /> Rejeter
-                          </button>
-                          {app.device_id && (
+                        {app.status === 'pending' && (
+                          <div className="flex gap-2 w-full md:w-auto">
                             <button
-                              onClick={() => handleBlacklistDevice(app.device_id, `Fraude livreur ${app.full_name}`)}
-                              className="px-2.5 py-1.5 rounded-xl bg-white/5 text-rose-400 hover:bg-rose-500/10 border border-rose-500/20 font-bold text-[10px] uppercase flex items-center justify-center gap-1 cursor-pointer"
-                              title="Bannir définitivement l'appareil"
+                              onClick={() => handleApproveApplication(app.id, app.user_id)}
+                              className="flex-1 md:flex-initial px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-[10px] uppercase flex items-center justify-center gap-1 cursor-pointer"
                             >
-                              <ShieldAlert size={12} /> Bannir
+                              <Check size={12} /> Approuver
                             </button>
-                          )}
+                            <button
+                              onClick={() => handleRejectApplication(app.id)}
+                              className="flex-1 md:flex-initial px-3 py-1.5 rounded-xl bg-red-500 hover:bg-red-600 text-white font-bold text-[10px] uppercase flex items-center justify-center gap-1 cursor-pointer"
+                            >
+                              <X size={12} /> Rejeter
+                            </button>
+                            {app.device_id && (
+                              <button
+                                onClick={() => handleBlacklistDevice(app.device_id, `Fraude livreur ${app.full_name}`)}
+                                className="px-2.5 py-1.5 rounded-xl bg-white/5 text-rose-400 hover:bg-rose-500/10 border border-rose-500/20 font-bold text-[10px] uppercase flex items-center justify-center gap-1 cursor-pointer"
+                                title="Bannir définitivement l'appareil"
+                              >
+                                <ShieldAlert size={12} /> Bannir
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="p-6 rounded-3xl bg-black/40 border border-white/10 space-y-4">
+                <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                  <h3 className="text-sm font-black uppercase tracking-wider flex items-center gap-2 text-cyan-400">
+                    <Truck size={18} /> Livreurs Actifs sur le Terrain ({SYSTEM_COURIERS.length})
+                  </h3>
+                  <span className="text-[11px] text-slate-400 font-mono">Actualisation en direct</span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {SYSTEM_COURIERS.map((courier) => (
+                    <div key={courier.id} className="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold text-white">{courier.name}</span>
+                          <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">{courier.badge}</span>
                         </div>
-                      )}
+                        <p className="text-xs text-slate-400 font-mono">{courier.phone} • Note : {courier.rating} ⭐</p>
+                      </div>
+                      <span className="px-3 py-1 rounded-xl bg-emerald-500/20 text-emerald-400 text-xs font-mono font-bold">
+                        Actif 🟢
+                      </span>
                     </div>
                   ))}
                 </div>
-              )}
-            </div>
-            <div className="p-6 rounded-3xl bg-black/40 border border-white/10 space-y-4">
-              <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                <h3 className="text-sm font-black uppercase tracking-wider flex items-center gap-2 text-cyan-400">
-                  <Truck size={18} /> Livreurs Actifs sur le Terrain ({SYSTEM_COURIERS.length})
-                </h3>
-                <span className="text-[11px] text-slate-400 font-mono">Actualisation en direct</span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {SYSTEM_COURIERS.map((courier) => (
-                  <div key={courier.id} className="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-white">{courier.name}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">{courier.badge}</span>
-                      </div>
-                      <p className="text-xs text-slate-400 font-mono">{courier.phone} • Note : {courier.rating} ⭐</p>
-                    </div>
-                    <span className="px-3 py-1 rounded-xl bg-emerald-500/20 text-emerald-400 text-xs font-mono font-bold">
-                      Actif 🟢
-                    </span>
-                  </div>
-                ))}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <DeliveryStatsPanel isDarkMode={isDarkMode} />
+                <DeliveryMapTracker isDarkMode={isDarkMode} />
               </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <DeliveryBillingReport isDarkMode={isDarkMode} />
+                <DeliveryAIPreferences isDarkMode={isDarkMode} />
+              </div>
+
+              <FoundationDonationTracker isDarkMode={isDarkMode} />
             </div>
+          )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <DeliveryStatsPanel isDarkMode={isDarkMode} />
-              <DeliveryMapTracker isDarkMode={isDarkMode} />
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <DeliveryBillingReport isDarkMode={isDarkMode} />
-              <DeliveryAIPreferences isDarkMode={isDarkMode} />
-            </div>
-
-            <FoundationDonationTracker isDarkMode={isDarkMode} />
-          </div>
-        )}
-
-        {activeTab === 'notifications' && <AdminNotificationsHub isDarkMode={isDarkMode} />}
-        {activeTab === 'updates' && <AdminUpdatesTab isDarkMode={isDarkMode} />}
+          {activeTab === 'notifications' && <AdminNotificationsHub isDarkMode={isDarkMode} />}
+          {activeTab === 'updates' && <AdminUpdatesTab isDarkMode={isDarkMode} />}
+        </ComponentErrorBoundary>
       </div>
 
     </div>
