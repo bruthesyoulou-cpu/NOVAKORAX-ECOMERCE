@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeft, Mail, Phone, Share2, QrCode, FileText, Image as ImageIcon, Bluetooth, Smartphone, History, Eye, ShieldCheck, Bot, CheckCircle, Lock, Unlock } from "lucide-react";
+import { triggerCardDownload } from '@/lib/export/businessCardExport';
 
 type ContactCardProps = {
   isDarkMode: boolean;
@@ -21,12 +22,34 @@ export default function ContactCard({ isDarkMode, onBack, sharedPhone, sharedEma
   const [emailVisiblity, setEmailVisiblity] = useState<'public' | 'contacts'>('public');
   const [activeTab, setActiveTab] = useState<'details' | 'digitalcard' | 'sharing' | 'history'>('details');
 
-  const handleExportPDF = () => {
-    toast.success("Fiche contact stylisée exportée au format PDF avec succès !");
+  const handleExportPDF = async () => {
+    toast.loading("Génération du document PDF de la carte de visite...");
+    await triggerCardDownload({
+      firstName,
+      lastName,
+      nickname: profileType === 'vendeur' ? '⭐ Vendeur Pro' : '🛡️ Client VIP',
+      email: sharedEmail,
+      phone: sharedPhone,
+      role: profileType === 'vendeur' ? 'Vendeur Pro' : 'Client VIP',
+      koraxScore: 785
+    }, 'pdf');
+    toast.dismiss();
+    toast.success("Carte de visite PDF exportée avec succès !");
   };
 
-  const handleExportPNG = () => {
-    toast.success("Carte visuelle textile exportée au format PNG avec succès !");
+  const handleExportPNG = async () => {
+    toast.loading("Génération de l'image PNG de la carte de visite...");
+    await triggerCardDownload({
+      firstName,
+      lastName,
+      nickname: profileType === 'vendeur' ? '⭐ Vendeur Pro' : '🛡️ Client VIP',
+      email: sharedEmail,
+      phone: sharedPhone,
+      role: profileType === 'vendeur' ? 'Vendeur Pro' : 'Client VIP',
+      koraxScore: 785
+    }, 'png');
+    toast.dismiss();
+    toast.success("Carte de visite PNG exportée avec succès !");
   };
 
   const handleShareBluetooth = () => {

@@ -22,6 +22,21 @@ export default function DevicePermissionsTab({ isDarkMode }: { isDarkMode: boole
     setLoading(true);
     const updatedPermissions: PermissionState[] = [
       {
+        name: 'biometrics',
+        label: 'Authentification Biométrique',
+        icon: Shield,
+        description: 'Sécurise vos clés API, vos connexions et vos transactions financières par détection d\'empreinte ou reconnaissance faciale.',
+        status: 'prompt',
+        requestFn: async () => {
+          try {
+            const { verifyUserBiometrics } = await import('@/lib/hardware/biometrics');
+            return await verifyUserBiometrics();
+          } catch (e) {
+            return false;
+          }
+        }
+      },
+      {
         name: 'geolocation',
         label: 'Géolocalisation (GPS Légal)',
         icon: MapPin,
@@ -102,7 +117,13 @@ export default function DevicePermissionsTab({ isDarkMode }: { isDarkMode: boole
     // Vérifier les états via la Permissions API si disponible
     for (const perm of updatedPermissions) {
       // Cas particuliers non pris en charge directement par navigator.permissions.query
-      if (perm.name === 'camera') {
+      if (perm.name === 'biometrics') {
+        if (typeof window !== 'undefined' && 'PublicKeyCredential' in window) {
+          perm.status = 'prompt';
+        } else {
+          perm.status = 'unsupported';
+        }
+      } else if (perm.name === 'camera') {
         try {
           const deviceQuery = await navigator.permissions.query({ name: 'camera' as any });
           perm.status = deviceQuery.state;

@@ -175,11 +175,6 @@ export default function HomePage() {
   const navigateTo = (section: 'profile' | 'portal' | 'market' | 'foundation' | 'vendor') => {
     setActiveSection(section);
     setSelectedStore(null);
-    if (section === 'profile') toast.info("Ouverture du Profil utilisateur...");
-    if (section === 'vendor') toast.info("Ouverture de la Gestion de Boutique & Hub Vendeur...");
-    if (section === 'portal') toast.info("Chargement du Portail d'Administration Sécurisé...");
-    if (section === 'market') toast.info("Chargement du Market NOVAKORAX...");
-    if (section === 'foundation') toast.info("Accès à la Fondation HT...");
   };
 
   const adminMenuItems = [
@@ -417,7 +412,7 @@ export default function HomePage() {
                   <>
                     <div className="flex flex-wrap p-1 rounded-2xl bg-black/30 border border-white/10 w-full max-w-4xl mx-auto">
                       <button
-                        onClick={() => { setMarketTab('official'); toast.info("Affichage : Market Officiel"); }}
+                        onClick={() => { setMarketTab('official'); }}
                         style={marketTab === 'official' ? { backgroundColor: accentColorHex, color: '#0A1F44' } : {}}
                         className={`flex-1 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                           marketTab === 'official' ? 'shadow-[0_0_15px_rgba(0,229,255,0.4)]' : 'text-slate-400 hover:text-white'
@@ -426,7 +421,7 @@ export default function HomePage() {
                         <ShoppingBag size={14} /> Officiel
                       </button>
                       <button
-                        onClick={() => { setMarketTab('pro'); toast.info("Affichage : Market Pro Vendeurs"); }}
+                        onClick={() => { setMarketTab('pro'); }}
                         style={marketTab === 'pro' ? { backgroundColor: accentColorHex, color: '#0A1F44' } : {}}
                         className={`flex-1 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                           marketTab === 'pro' ? 'shadow-[0_0_15px_rgba(255,122,0,0.4)]' : 'text-slate-400 hover:text-white'
@@ -435,7 +430,7 @@ export default function HomePage() {
                         <Store size={14} /> Pro
                       </button>
                       <button
-                        onClick={() => { setMarketTab('media'); toast.info("Affichage : Fil Multimédia & Reels Live"); }}
+                        onClick={() => { setMarketTab('media'); }}
                         style={marketTab === 'media' ? { backgroundColor: accentColorHex, color: '#0A1F44' } : {}}
                         className={`flex-1 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                           marketTab === 'media' ? 'shadow-[0_0_15px_rgba(0,229,255,0.4)]' : 'text-slate-400 hover:text-white'
@@ -444,7 +439,7 @@ export default function HomePage() {
                         <Video size={14} /> Fil Social
                       </button>
                       <button
-                        onClick={() => { setMarketTab('donation'); toast.info("Affichage : Passerelle Solidaire Panier ⇄ Fondation"); }}
+                        onClick={() => { setMarketTab('donation'); }}
                         style={marketTab === 'donation' ? { backgroundColor: accentColorHex, color: '#0A1F44' } : {}}
                         className={`flex-1 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                           marketTab === 'donation' ? 'shadow-[0_0_15px_rgba(255,122,0,0.4)]' : 'text-slate-400 hover:text-white'
@@ -453,7 +448,7 @@ export default function HomePage() {
                         <Heart size={14} className="fill-current" /> Dons IA
                       </button>
                       <button
-                        onClick={() => { setMarketTab('reviews'); toast.info("Affichage : Espace Notes & Avis Market"); }}
+                        onClick={() => { setMarketTab('reviews'); }}
                         style={marketTab === 'reviews' ? { backgroundColor: accentColorHex, color: '#0A1F44' } : {}}
                         className={`flex-1 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                           marketTab === 'reviews' ? 'shadow-[0_0_15px_rgba(255,191,0,0.4)]' : 'text-slate-400 hover:text-white'
@@ -470,13 +465,13 @@ export default function HomePage() {
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <button 
-                          onClick={() => { setSelectedStore({ name: `${dynamicPlatformName} Official Flagship`, isOfficial: true }); toast.info("Ouverture Boutique Officielle"); }}
+                          onClick={() => { setSelectedStore({ name: `${dynamicPlatformName} Official Flagship`, isOfficial: true }); }}
                           className="px-3.5 py-2 rounded-xl bg-[#00E5FF]/20 border border-[#00E5FF]/40 text-[#00E5FF] text-xs font-bold uppercase cursor-pointer hover:bg-[#00E5FF]/30"
                         >
                           👑 {dynamicPlatformName} Official
                         </button>
                         <button 
-                          onClick={() => { setSelectedStore({ name: "Pro Store : CyberStreet Wear", isOfficial: false }); toast.info("Ouverture Boutique Pro"); }}
+                          onClick={() => { setSelectedStore({ name: "Pro Store : CyberStreet Wear", isOfficial: false }); }}
                           className="px-3.5 py-2 rounded-xl bg-[#FF7A00]/20 border border-[#FF7A00]/40 text-[#FF7A00] text-xs font-bold uppercase cursor-pointer hover:bg-[#FF7A00]/30"
                         >
                           🏪 CyberStreet Wear (Pro)

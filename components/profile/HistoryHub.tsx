@@ -8,6 +8,8 @@ import { ItemCertificate } from '@/types/nfc';
 import ComponentErrorBoundary from '@/components/ui/ComponentErrorBoundary';
 import ContextualHelpDrawer from '@/components/common/ContextualHelpDrawer';
 import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
+import NfcIcon from '@/components/ui/icons/NfcIcon';
+import ScannerIcon from '@/components/ui/icons/ScannerIcon';
 
 type HistoryHubProps = {
   isDarkMode: boolean;
@@ -194,7 +196,8 @@ export default function HistoryHub({ isDarkMode, onBack, onNavigateToSection }: 
           <div className="p-5 rounded-2xl bg-gradient-to-r from-[#00E5FF]/10 via-purple-500/10 to-transparent border border-[#00E5FF]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <h4 className="text-sm font-black uppercase text-white flex items-center gap-2">
-                <span>🏷️ Titres de Propriété Numériques NFC</span>
+                <NfcIcon size={18} className="shrink-0" />
+                <span>Titres de Propriété Numériques NFC</span>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">SHA-256 Certifié</span>
               </h4>
               <p className="text-xs text-slate-400 mt-1">
@@ -207,7 +210,8 @@ export default function HistoryHub({ isDarkMode, onBack, onNavigateToSection }: 
               disabled={isScanningNfc}
               className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-500 text-slate-950 font-black text-xs uppercase tracking-wider cursor-pointer shadow-[0_0_15px_rgba(0,229,255,0.3)] hover:opacity-90 transition-all flex items-center gap-2 whitespace-nowrap"
             >
-              <span>{isScanningNfc ? 'Scan en cours...' : '📲 Scanner ma puce'}</span>
+              <ScannerIcon size={16} className="text-slate-950 shrink-0" />
+              <span>{isScanningNfc ? 'Scan en cours...' : 'Scanner ma puce'}</span>
             </button>
           </div>
 

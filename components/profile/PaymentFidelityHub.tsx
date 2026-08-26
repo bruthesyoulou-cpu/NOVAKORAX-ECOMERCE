@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { CreditCard, Award, Repeat, Wallet, Sparkles, Download, ArrowRight, ShieldCheck, AlertCircle, TrendingUp, DollarSign, PackageCheck } from 'lucide-react';
+import { exportTransactionsToCSV, exportTransactionsToPDF, Transaction } from '@/lib/export/financialReports';
+import { WebSocketHub } from '@/lib/realtime/websocketHub';
 
 type PaymentFidelityHubProps = {
   isDarkMode: boolean;
@@ -19,12 +21,37 @@ export default function PaymentFidelityHub({ isDarkMode, onBack, onNavigateToSec
     { id: 2, type: 'Mobile Money', details: '+221 77 123 45 67 (Orange/Wave)', default: false },
   ]);
 
+  const dummyTransactions: Transaction[] = [
+    { id: 'TX-94281', date: '2026-08-25', amount: 45000, currency: 'FCFA', type: 'purchase', gateway: 'wave', status: 'completed' },
+    { id: 'TX-94282', date: '2026-08-26', amount: 18500, currency: 'FCFA', type: 'purchase', gateway: 'orange_money', status: 'completed' },
+    { id: 'TX-94283', date: '2026-08-27', amount: 75000, currency: 'FCFA', type: 'withdrawal', gateway: 'card', status: 'failed' }
+  ];
+
+  const triggerCriticalAlert = async (type: string, message: string) => {
+    // Émettre un événement immédiat vers le Super Admin pour chaque transaction suspecte
+    const hub = WebSocketHub.getInstance();
+    hub.joinChannel('drops', 'admin-critical-events', () => {});
+    await hub.broadcast('drops', 'admin-critical-events', {
+      severity: 'critical',
+      category: type,
+      message,
+      timestamp: new Date().toISOString()
+    });
+    toast.error(`🚨 [Alerte Admin Émise] ${message}`);
+  };
+
   const handleAddMethod = () => {
     toast.success("Ouverture du module d'ajout de moyen de paiement...");
   };
 
   const handleExport = (format: 'PDF' | 'CSV') => {
-    toast.success(`Exportation des données de paiement au format ${format} réussie !`);
+    if (format === 'CSV') {
+      exportTransactionsToCSV(dummyTransactions);
+      toast.success("Rapport financier CSV généré et téléchargé !");
+    } else {
+      exportTransactionsToPDF(dummyTransactions);
+      toast.success("Rapport financier PDF généré et téléchargé !");
+    }
   };
 
   return (
@@ -241,7 +268,10 @@ export default function PaymentFidelityHub({ isDarkMode, onBack, onNavigateToSec
             <div className="flex justify-between items-center">
               <h3 className="text-sm font-bold uppercase tracking-wider text-[#FF7A00]">Flux Financiers Vendeur & Commissions</h3>
               <button
-                onClick={() => toast.success("Demande de virement des commissions envoyée au système bancaire.")}
+                onClick={() => {
+                  toast.success("Demande de virement des commissions envoyée au système bancaire.");
+                  triggerCriticalAlert("Withdrawal", "Demande de retrait de fonds de commissions vendeur (297,500 XOF) initiée.");
+                }}
                 className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF7A00] to-[#00E5FF] text-slate-950 font-black text-xs uppercase tracking-wider cursor-pointer shadow-[0_0_15px_rgba(255,122,0,0.3)]"
               >
                 Demander un retrait

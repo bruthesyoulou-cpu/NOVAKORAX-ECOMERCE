@@ -1,13 +1,34 @@
 'use client';
 
+import { useEffect } from 'react';
 import { toast } from 'sonner';
 import { Sparkles, BellRing, Award, Clock, CheckCircle2 } from 'lucide-react';
+import { MasterBridgeFederation } from '@/lib/ai/masterBridgeFederation';
 
 type KathSmartHubProps = {
   isDarkMode: boolean;
 };
 
 export default function KathSmartHub({ isDarkMode }: KathSmartHubProps) {
+  useEffect(() => {
+    // Publier automatiquement la télémétrie KATH locale vers le pont IA Master
+    const bridge = MasterBridgeFederation.getInstance();
+    bridge.publishTelemetry({
+      userName: 'Malonga Youlou',
+      userType: 'vendeur',
+      koraxScore: 945,
+      karmaPoints: 4850,
+      modulesCompletion: {
+        identity: true,
+        contacts: true,
+        payments: true,
+        delivery: true,
+        security: true
+      },
+      hasNfcPassport: true
+    });
+  }, []);
+
   const handleTestAlert = () => {
     toast.success("Alerte KATH : Paiement validé et sécurisé avec succès pour la commande #NX-9842.");
   };

@@ -4,6 +4,8 @@ import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/utils/supabaseClient';
 import { MapPin, Navigation, Radio, Play, Pause, RefreshCw, Send, Compass } from 'lucide-react';
 import { toast } from 'sonner';
+import PermissionRequestModal from '@/components/mobile/PermissionRequestModal';
+import { HapticFeedback } from '@/lib/hardware/hapticFeedback';
 
 type DeliveryMapTrackerProps = {
   isDarkMode: boolean;
@@ -34,6 +36,18 @@ export default function DeliveryMapTracker({ isDarkMode, courierId = 'COUR-01', 
   const [channelStatus, setChannelStatus] = useState<'DISCONNECTED' | 'SUBSCRIBED' | 'CONNECTING'>('CONNECTING');
   const channelRef = useRef<any>(null);
   const simulationIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  const [isPermissionModalOpen, setIsPermissionModalOpen] = useState(false);
+  const [activePermissionType, setActivePermissionType] = useState<'geolocation' | 'wakelock'>('geolocation');
+
+  const handlePermissionGranted = () => {
+    if (activePermissionType === 'geolocation') {
+      setIsTrackingActive(true);
+      toast.success("📍 GPS activé avec succès ! Transmission de la position.");
+    } else {
+      toast.success("💡 Wake Lock activé ! Votre écran restera allumé pendant la navigation.");
+    }
+  };
 
   // Initialisation du canal de Broadcast Supabase
   useEffect(() => {
@@ -227,14 +241,33 @@ export default function DeliveryMapTracker({ isDarkMode, courierId = 'COUR-01', 
         </div>
 
         {/* Contrôles de Tracking */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
-            onClick={() => setIsTrackingActive(!isTrackingActive)}
+            onClick={() => {
+              HapticFeedback.trigger('selection');
+              if (!isTrackingActive) {
+                setActivePermissionType('geolocation');
+                setIsPermissionModalOpen(true);
+              } else {
+                setIsTrackingActive(false);
+              }
+            }}
             className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer ${
               isTrackingActive ? 'bg-emerald-500 text-slate-950 shadow-md' : 'bg-white/10 text-slate-400 border border-white/10'
             }`}
           >
-            {isTrackingActive ? 'Broadcast Actif' : 'Broadcast Statique'}
+            {isTrackingActive ? 'Broadcast Actif' : 'Activer GPS'}
+          </button>
+
+          <button
+            onClick={() => {
+              HapticFeedback.trigger('selection');
+              setActivePermissionType('wakelock');
+              setIsPermissionModalOpen(true);
+            }}
+            className="px-3 py-1.5 rounded-xl text-xs font-black uppercase bg-white/10 text-slate-300 hover:bg-white/20 border border-white/10 transition-all cursor-pointer"
+          >
+            Maintien Écran
           </button>
         </div>
       </div>
@@ -320,7 +353,14 @@ export default function DeliveryMapTracker({ isDarkMode, courierId = 'COUR-01', 
           </button>
         </div>
       </div>
-
+      <PermissionRequestModal
+        isOpen={isPermissionModalOpen}
+        onClose={() => setIsPermissionModalOpen(false)}
+        permissionType={activePermissionType}
+        onGranted={handlePermissionGranted}
+        onDenied={(err) => toast.error(err || "Accès refusé.")}
+        isDarkMode={isDarkMode}
+      />
     </div>
   );
 }

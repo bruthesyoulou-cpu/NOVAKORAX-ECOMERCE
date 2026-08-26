@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { 
-  ShoppingBag, 
   X, 
   Trash2, 
   Bot, 
@@ -16,6 +15,7 @@ import {
   Sparkles,
   CheckCircle2
 } from 'lucide-react';
+import CartIcon from '@/components/ui/icons/CartIcon';
 
 type CartItem = {
   id: string;
@@ -119,7 +119,7 @@ export default function SmartCartModal({ isOpen, onClose, isDarkMode }: SmartCar
         {/* En-tête */}
         <div className="flex items-center gap-3 border-b border-white/10 pb-4">
           <div className="p-3 rounded-2xl bg-gradient-to-br from-[#00E5FF]/20 to-[#FF7A00]/20 text-[#00E5FF] border border-[#00E5FF]/30">
-            <ShoppingBag size={24} />
+            <CartIcon size={28} />
           </div>
           <div>
             <h3 className="text-xl font-black uppercase tracking-wider bg-gradient-to-r from-white via-[#00E5FF] to-[#FF7A00] bg-clip-text text-transparent">
@@ -166,7 +166,7 @@ export default function SmartCartModal({ isOpen, onClose, isDarkMode }: SmartCar
           <div className="space-y-6">
             {cartItems.length === 0 ? (
               <div className="text-center py-12 space-y-3">
-                <ShoppingBag size={48} className="mx-auto text-slate-500 opacity-50" />
+                <CartIcon size={48} className="mx-auto opacity-50" />
                 <p className="text-sm font-bold text-slate-400">Votre panier intelligent est vide.</p>
               </div>
             ) : (

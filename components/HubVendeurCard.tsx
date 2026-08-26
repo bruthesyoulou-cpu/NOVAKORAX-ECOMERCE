@@ -401,7 +401,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
             <Store size={28} />
           </div>
           <div>
-            <h3 className="text-lg font-black uppercase tracking-wider">Créer ma boutique Supabase</h3>
+            <h3 className="text-lg font-black uppercase tracking-wider">Créer ma boutique </h3>
             <p className="text-xs text-slate-400">Aucune boutique enregistrée pour votre compte. Lancez-vous maintenant !</p>
           </div>
         </div>

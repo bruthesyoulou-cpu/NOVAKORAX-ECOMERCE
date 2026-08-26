@@ -1,16 +1,80 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { supabase } from '@/utils/supabaseClient';
 import { Receipt, CreditCard, Smartphone, Coins, Download, CheckCircle2 } from 'lucide-react';
 
 type DeliveryBillingReportProps = {
   isDarkMode: boolean;
 };
 
+interface BillingItem {
+  id: string;
+  order: string;
+  courier: string;
+  amount: string;
+  method: string;
+  status: string;
+}
+
 export default function DeliveryBillingReport({ isDarkMode }: DeliveryBillingReportProps) {
-  const billingData = [
-    { id: 'BIL-01', order: 'CMD-8492', courier: 'Bruthes M.', amount: '2 500 FCFA', method: 'Mobile Money', status: 'Payé' },
-    { id: 'BIL-02', order: 'CMD-8493', courier: 'Jean-Pierre K.', amount: '2 500 FCFA', method: 'Crypto / USDT', status: 'Payé' },
-  ];
+  const [billingData, setBillingData] = useState<BillingItem[]>([
+    { id: 'BIL-9428', order: 'CMD-9428', courier: 'Malonga Youlou', amount: '1 500 FCFA', method: 'Wave / Mobile Money', status: 'Payé' },
+    { id: 'BIL-01', order: 'CMD-8492', courier: 'Bruthes M.', amount: '2 500 FCFA', method: 'Mobile Money', status: 'Payé' }
+  ]);
+
+  useEffect(() => {
+    async function fetchBilling() {
+      try {
+        const { data, error } = await supabase
+          .from('courier_transactions')
+          .select(`
+            id,
+            amount,
+            transaction_type,
+            status,
+            couriers (
+              name
+            ),
+            deliveries (
+              order_number
+            )
+          `)
+          .order('created_at', { ascending: false });
+
+        if (!error && data) {
+          const formatted: BillingItem[] = data.map((t: any) => ({
+            id: t.id.slice(0, 8).toUpperCase(),
+            order: t.deliveries?.order_number || 'CMD-NKX',
+            courier: t.couriers?.name || 'Livreur Externe',
+            amount: `${Number(t.amount).toLocaleString()} FCFA`,
+            method: t.transaction_type === 'withdrawal' ? 'Virement bancaire' : 'Mobile Money',
+            status: t.status === 'completed' ? 'Payé' : 'En attente'
+          }));
+          setBillingData(formatted);
+        }
+      } catch (err) {
+        console.error("Error fetching billing logs:", err);
+      }
+    }
+
+    fetchBilling();
+
+    const channel = supabase
+      .channel('admin-billing-channel')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'courier_transactions' },
+        () => {
+          fetchBilling();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   return (
     <div className={`p-6 rounded-3xl border backdrop-blur-xl shadow-xl space-y-6 ${

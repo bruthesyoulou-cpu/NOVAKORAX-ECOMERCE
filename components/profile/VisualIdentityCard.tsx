@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeft, Camera, Video, Share2, Bot, CheckCircle, ShieldCheck, Store, Lock, Unlock, Mail, Phone } from "lucide-react";
+import { uploadFileToS3 } from '@/lib/storage/s3Upload';
 
 type VisualIdentityProps = {
   isDarkMode: boolean;
@@ -99,20 +100,46 @@ export default function VisualIdentityCard({
   const coverInputRef = useRef<HTMLInputElement>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
+  // Détection réseau en temps réel & Statut automatique
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const updateNetworkStatus = () => {
+      if (!navigator.onLine) {
+        if (setStatusText) setStatusText('Hors ligne');
+        toast.error("🔌 Connexion réseau perdue. Statut mis à jour en 'Hors ligne'.");
+      } else {
+        if (setStatusText) setStatusText('En ligne');
+        toast.success("⚡ Connexion réseau rétablie. Statut mis à jour en 'En ligne'.");
+      }
+    };
+
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+
+    // Initialisation
+    if (!navigator.onLine) {
+      if (setStatusText) setStatusText('Hors ligne');
+    }
+
+    return () => {
+      window.removeEventListener('online', updateNetworkStatus);
+      window.removeEventListener('offline', updateNetworkStatus);
+    };
+  }, [setStatusText]);
+
   const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (isLocked) return;
     const file = e.target.files?.[0];
     if (file) {
-      if (onUploadCover) {
-        toast.loading("Téléversement de la couverture vers S3...");
-        const result = await onUploadCover(file);
-        if (result.success && result.fileUrl) {
-          setCoverImage(result.fileUrl);
-        }
+      toast.loading("Téléversement sécurisé de la couverture via URL pré-signée S3...");
+      const result = await uploadFileToS3(file, 'covers');
+      toast.dismiss();
+      if (result.success && result.fileUrl) {
+        setCoverImage(result.fileUrl);
+        toast.success("Photo de couverture chargée et stockée avec succès !");
       } else {
-        const url = URL.createObjectURL(file);
-        setCoverImage(url);
-        toast.success("Photo de couverture chargée avec succès !");
+        toast.error("Échec du téléversement de la couverture.");
       }
     }
   };
@@ -121,16 +148,14 @@ export default function VisualIdentityCard({
     if (isLocked) return;
     const file = e.target.files?.[0];
     if (file) {
-      if (onUploadAvatar) {
-        toast.loading("Téléversement de l'avatar vers S3...");
-        const result = await onUploadAvatar(file);
-        if (result.success && result.fileUrl) {
-          setAvatarImage(result.fileUrl);
-        }
+      toast.loading("Téléversement sécurisé de l'avatar via URL pré-signée S3...");
+      const result = await uploadFileToS3(file, 'avatars');
+      toast.dismiss();
+      if (result.success && result.fileUrl) {
+        setAvatarImage(result.fileUrl);
+        toast.success("Avatar chargé et stocké avec succès !");
       } else {
-        const url = URL.createObjectURL(file);
-        setAvatarImage(url);
-        toast.success("Photo de profil mise à jour avec succès !");
+        toast.error("Échec du téléversement de l'avatar.");
       }
     }
   };

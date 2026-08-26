@@ -5,6 +5,11 @@ import { toast } from 'sonner';
 import { Store, Video, Users, CheckCircle2, ShoppingBag, ArrowLeft, ShieldCheck, Award, Heart, Sparkles, MessageSquare, Star, Send, Filter, Glasses, Gift, Zap, Lock, Truck, RefreshCcw, Crown, Check, ExternalLink, Globe } from 'lucide-react';
 import ContextualHelpDrawer from '@/components/common/ContextualHelpDrawer';
 import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
+import NfcIcon from '@/components/ui/icons/NfcIcon';
+import CartIcon from '@/components/ui/icons/CartIcon';
+import DecryptedText from '@/components/ui/animations/DecryptedText';
+import TiltCard from '@/components/ui/animations/TiltCard';
+import Spotlight from '@/components/ui/animations/Spotlight';
 
 type StoreFrontViewProps = {
   isDarkMode: boolean;
@@ -191,7 +196,7 @@ export default function StoreFrontView({ isDarkMode, storeName = "Novakorax Ecos
 
             <div className="space-y-1 pb-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-lg sm:text-2xl font-black uppercase tracking-wider">{storeName}</h3>
+                <DecryptedText text={storeName} className="text-lg sm:text-2xl font-black uppercase tracking-wider text-white" />
                 <span className="px-3 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#00E5FF]/20 text-cyan-300 uppercase border border-[#00E5FF]/30 flex items-center gap-1">
                   <ShieldCheck size={12} /> Boutique Officielle 👑
                 </span>
@@ -394,7 +399,8 @@ export default function StoreFrontView({ isDarkMode, storeName = "Novakorax Ecos
                     const finalPrice = isVipSubscribed ? p.price * 0.8 : p.price;
                     const isFav = favorites.includes(p.id);
                     return (
-                      <div key={p.id} className="p-5 rounded-2xl bg-black/40 border border-white/10 flex flex-col justify-between space-y-4 relative overflow-hidden shadow-lg">
+                      <TiltCard key={p.id} className="h-full">
+                        <Spotlight className="p-5 rounded-2xl bg-black/40 border border-white/10 flex flex-col justify-between space-y-4 relative overflow-hidden shadow-lg h-full">
                         {isVipSubscribed && (
                           <div className="absolute top-0 right-0 bg-amber-500 text-slate-950 text-[9px] font-black px-3 py-0.5 rounded-bl-xl uppercase">
                             -20% VIP Appliqué 👑
@@ -436,7 +442,8 @@ export default function StoreFrontView({ isDarkMode, storeName = "Novakorax Ecos
 
                           {/* Innovation 1 : Badge Puce NFC & Certificat Numérique */}
                           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-[10px] font-mono text-cyan-300">
-                            <span>🏷️ Puce NFC & Certificat Numérique Inclus</span>
+                            <NfcIcon size={14} className="shrink-0" />
+                            <span>Puce NFC & Certificat Numérique Inclus</span>
                           </div>
                           
                           {/* DESCRIPTION CLAIRE ET DIRECTEMENT VISIBLE */}
@@ -468,14 +475,15 @@ export default function StoreFrontView({ isDarkMode, storeName = "Novakorax Ecos
                             )}
                             <button 
                               onClick={() => handleAddToCartAction(p, finalPrice)}
-                              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-[10px] uppercase cursor-pointer flex items-center gap-1 shadow-md hover:opacity-90"
+                              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-[10px] uppercase cursor-pointer flex items-center gap-1.5 shadow-md hover:opacity-90"
                             >
-                              <ShoppingBag size={12} /> Ajouter
+                              <CartIcon size={14} className="text-slate-950 shrink-0" /> Ajouter
                             </button>
                           </div>
                         </div>
-                      </div>
-                    );
+                      </Spotlight>
+                    </TiltCard>
+                  );
                   })}
                 </div>
               )}

@@ -1,0 +1,57 @@
+/* styles/themes.css */
+
+/* Variables d'accentuation injectées dynamiquement par le code */
+:root {
+  --accent-color: #D4AF37;
+  --accent-glow: rgba(212, 175, 55, 0.4);
+  --accent-border: rgba(212, 175, 55, 0.3);
+}
+
+/* Mode Clair Haute Lisibilité */
+html.light {
+  --bg-primary: #F8F9FA;
+  --bg-secondary: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #4B5563;
+  --border-accent: #E5E7EB;
+  
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F3F4F6;
+  --bg-input: #FFFFFF;
+  --text-muted: #6B7280;
+}
+
+/* Mode Sombre Luxe Néo-Futuriste */
+html.dark {
+  --bg-primary: #050505;
+  --bg-secondary: #121212;
+  --text-primary: #FFFFFF;
+  --text-secondary: #9CA3AF;
+  --border-accent: #1F2937;
+  
+  --bg-card: #0A0A0A;
+  --bg-card-hover: #161616;
+  --bg-input: #121212;
+  --text-muted: #6B7280;
+}
+
+/* Styles pour Contrastes Élevés (Option d'accessibilité) */
+.high-contrast {
+  --bg-primary: #000000 !important;
+  --bg-secondary: #000000 !important;
+  --text-primary: #FFFFFF !important;
+  --text-secondary: #FFFFFF !important;
+  --border-accent: #FFFFFF !important;
+  --accent-color: #00FF00 !important; /* Vert fluo pour contraste maximal */
+}
+
+/* Prise en compte de prefers-reduced-motion pour économie d'énergie / accessibilité */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-delay: 0s !important;
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

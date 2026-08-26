@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Key, Plus, Trash2, Copy, Shield } from 'lucide-react';
+import { ApiKeyManager } from '@/lib/security/apiKeyManager';
 
 type ApiKeysTabProps = {
   isDarkMode: boolean;
@@ -10,8 +11,8 @@ type ApiKeysTabProps = {
 
 export default function ApiKeysTab({ isDarkMode }: ApiKeysTabProps) {
   const [apiKeys, setApiKeys] = useState([
-    { id: 1, name: 'Novakorax Storefront Next.js', key: 'nk_live_9983x72199a00bc4', scope: 'Lecture / Écriture', created: '10 Juin 2026' },
-    { id: 2, name: 'Mobile App SaveMyWords Sync', key: 'nk_live_4412z88331f99ee1', scope: 'Lecture seule', created: '01 Juil 2026' },
+    { id: 'key_1', name: 'Novakorax Storefront Next.js', key: 'nkx_live_9983••••••••••••a0bc', scope: 'Lecture / Écriture', created: '10 Juin 2026' },
+    { id: 'key_2', name: 'Mobile App SaveMyWords Sync', key: 'nkx_live_4412••••••••••••eee1', scope: 'Lecture seule', created: '01 Juil 2026' },
   ]);
 
   const [newKeyName, setNewKeyName] = useState('');
@@ -20,10 +21,13 @@ export default function ApiKeysTab({ isDarkMode }: ApiKeysTabProps) {
     e.preventDefault();
     if (!newKeyName.trim()) return;
 
+    const manager = ApiKeyManager.getInstance();
+    const generated = manager.generateKey(newKeyName, ['read', 'write']);
+
     const newKey = {
-      id: apiKeys.length + 1,
-      name: newKeyName,
-      key: `nk_live_${Math.random().toString(36).substring(2, 10)}${Math.random().toString(36).substring(2, 10)}`,
+      id: generated.id,
+      name: generated.name,
+      key: generated.key,
       scope: 'Lecture / Écriture (Admin)',
       created: 'À l’instant'
     };
@@ -38,9 +42,13 @@ export default function ApiKeysTab({ isDarkMode }: ApiKeysTabProps) {
     toast.success("Clé API copiée dans le presse-papier !");
   };
 
-  const handleDelete = (id: number) => {
+  const handleDelete = async (id: string, name: string) => {
+    const manager = ApiKeyManager.getInstance();
+    toast.loading("Révocation de la clé API...");
+    await manager.revokeKey(id, name);
+    toast.dismiss();
     setApiKeys(apiKeys.filter(k => k.id !== id));
-    toast.info("Clé API révoquée et supprimée.");
+    toast.info("Clé API révoquée et supprimée. Alerte sécurité notifiée à l'Admin.");
   };
 
   return (
@@ -101,7 +109,7 @@ export default function ApiKeysTab({ isDarkMode }: ApiKeysTabProps) {
                   <Copy size={14} /> Copier
                 </button>
                 <button
-                  onClick={() => handleDelete(item.id)}
+                  onClick={() => handleDelete(item.id as string, item.name)}
                   className="p-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-all cursor-pointer"
                   title="Révoquer la clé"
                 >

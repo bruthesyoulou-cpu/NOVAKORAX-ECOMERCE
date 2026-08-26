@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Headphones, Sparkles, MessageSquare, Send, UserCheck, ShieldCheck } from 'lucide-react';
+import { TicketDispatcher } from '@/lib/realtime/ticketDispatcher';
 
 type TechnicalAssistanceTabProps = {
   isDarkMode: boolean;
@@ -30,8 +31,16 @@ export default function TechnicalAssistanceTab({ isDarkMode }: TechnicalAssistan
     }, 1000);
   };
 
-  const handleContactHuman = () => {
-    toast.success("Un agent du support humain Novakorax a été assigné à votre dossier. Il vous contactera sous peu.");
+  const handleContactHuman = async () => {
+    toast.loading("Escalade en direct vers le support humain (Niveau 2)...");
+    const dispatcher = TicketDispatcher.getInstance();
+    const result = await dispatcher.escalateToL2("TKT-9428", "Demande manuelle d'escalade N2 Bruthes.");
+    toast.dismiss();
+    if (result.success) {
+      toast.success("Un agent du support humain Novakorax a été assigné à votre dossier. Notification critique envoyée au Super Admin.");
+    } else {
+      toast.error("Erreur de dispatching.");
+    }
   };
 
   return (

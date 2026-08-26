@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { RefreshCw, Cpu, Shield, Sparkles, CheckCircle2, AlertTriangle, Layers, Clock, RotateCcw, Send, Download, Package } from 'lucide-react';
+import IconGallery from '@/components/ui/icons/IconGallery';
+import Link from 'next/link';
+import FeatureFlagsGrid from '@/components/admin/FeatureFlagsGrid';
 
 type AdminUpdatesTabProps = {
   isDarkMode: boolean;
@@ -11,7 +14,7 @@ type AdminUpdatesTabProps = {
 export default function AdminUpdatesTab({ isDarkMode }: AdminUpdatesTabProps) {
   const [currentVersion, setCurrentVersion] = useState('v2.4.0');
   const [isInstalling, setIsInstalling] = useState(false);
-  const [activeAdminSubTab, setActiveAdminSubTab] = useState<'updates' | 'group-buying' | 'raffles'>('updates');
+  const [activeAdminSubTab, setActiveAdminSubTab] = useState<'updates' | 'group-buying' | 'raffles' | 'icons'>('updates');
 
   // Paramètres Achat Groupé
   const [groupBuyTarget, setGroupBuyTarget] = useState('5');
@@ -151,6 +154,14 @@ export default function AdminUpdatesTab({ isDarkMode }: AdminUpdatesTabProps) {
             >
               🎲 Raffles Anti-Bots
             </button>
+            <button
+              onClick={() => setActiveAdminSubTab('icons')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                activeAdminSubTab === 'icons' ? 'bg-gradient-to-r from-amber-400 to-[#FF7A00] text-slate-950 font-black shadow-md' : 'bg-white/5 text-slate-400 hover:text-white'
+              }`}
+            >
+              🎨 Galerie d'Icônes
+            </button>
           </div>
         </div>
 
@@ -264,9 +275,35 @@ export default function AdminUpdatesTab({ isDarkMode }: AdminUpdatesTabProps) {
               </button>
             </div>
           </div>
+        ) : activeAdminSubTab === 'icons' ? (
+          <div className="animate-fadeIn">
+            <IconGallery />
+          </div>
         ) : (
           /* Vue standard de déploiement de version */
           <div className="space-y-6 animate-fadeIn">
+            {/* Raccourci vers le Super Hub Admin de publication */}
+            <div className="p-5 rounded-2xl bg-gradient-to-r from-orange-500/20 via-purple-500/10 to-transparent border border-orange-500/30 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div>
+                <h4 className="text-sm font-black uppercase text-white">🚀 Centre de Commandement Super Hub Admin</h4>
+                <p className="text-xs text-slate-400 mt-0.5">Accédez aux modules avancés de gestion de versions, événements & drops VIP et Feature Flags.</p>
+              </div>
+              <div className="flex gap-2">
+                <Link
+                  href="/admin/super-hub/releases"
+                  className="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-slate-950 font-black text-xs uppercase transition-all shadow-md"
+                >
+                  Versions & Builds
+                </Link>
+                <Link
+                  href="/admin/super-hub/events-media"
+                  className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-500 text-slate-950 font-black text-xs uppercase transition-all shadow-md"
+                >
+                  Drops VIP & Médias
+                </Link>
+              </div>
+            </div>
+
             {/* Bloc 1 : Version Actuelle et MAJ Globale */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-5 rounded-2xl border border-white/10 bg-black/30 flex justify-between items-center">
@@ -429,6 +466,11 @@ export default function AdminUpdatesTab({ isDarkMode }: AdminUpdatesTabProps) {
                 </div>
               </div>
             ))}
+             </div>
+            
+            {/* Feature Flags Grid de pilotage à chaud */}
+            <div className="pt-6 border-t border-white/10">
+              <FeatureFlagsGrid isDarkMode={isDarkMode} />
             </div>
           </div>
         </div>

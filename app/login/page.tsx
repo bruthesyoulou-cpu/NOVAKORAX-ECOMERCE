@@ -34,7 +34,8 @@ export default function LoginPage() {
     }
   }, []);
   
-  const handleTripleClickAdmin = () => {
+  const handleTripleClickAdmin = 
+  () => {
     setAdminClickCount((prev) => {
       const next = prev + 1;
       if (next === 3) {

@@ -5,6 +5,10 @@ import { toast } from 'sonner';
 import { Sliders, Bell, Eye, Volume2, ShieldCheck, Check } from 'lucide-react';
 import LanguageSelectorModal from './LanguageSelectorModal';
 import ThemeCustomizerHub from './ThemeCustomizerHub';
+import AccentColorPicker from '@/components/settings/AccentColorPicker';
+import ThemeToggle from '@/components/settings/ThemeToggle';
+import LanguageSelector from '@/components/settings/LanguageSelector';
+import NotificationPreferences from '@/components/settings/NotificationPreferences';
 
 type GlobalAppSettingsHubProps = {
   isDarkMode: boolean;
@@ -47,10 +51,22 @@ export default function GlobalAppSettingsHub({ isDarkMode, onToggleDarkMode }: G
       </div>
 
       {/* 1. Module Langues */}
-      <LanguageSelectorModal isDarkMode={isDarkMode} />
+      <div className={`p-6 rounded-3xl border backdrop-blur-xl space-y-4 ${
+        isDarkMode ? 'bg-[#0E244E]/80 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'
+      }`}>
+        <LanguageSelector />
+      </div>
 
       {/* 2. Module Thèmes & Couleurs */}
-      <ThemeCustomizerHub isDarkMode={isDarkMode} onToggleDarkMode={onToggleDarkMode} />
+      <div className={`p-6 rounded-3xl border backdrop-blur-xl space-y-6 ${
+        isDarkMode ? 'bg-[#0E244E]/80 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'
+      }`}>
+        <ThemeToggle />
+        <AccentColorPicker />
+        <div className="pt-4 border-t border-white/10">
+          <ThemeCustomizerHub />
+        </div>
+      </div>
 
       {/* 3. Module Accessibilité & Lecteur Vocal */}
       <div className={`p-6 rounded-3xl border backdrop-blur-xl space-y-6 ${
@@ -125,7 +141,7 @@ export default function GlobalAppSettingsHub({ isDarkMode, onToggleDarkMode }: G
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         
         {/* Notifications Intelligentes IA */}
-        <div className={`p-6 rounded-3xl border backdrop-blur-xl space-y-4 ${
+        <div className={`p-6 rounded-3xl border backdrop-blur-xl space-y-6 ${
           isDarkMode ? 'bg-[#0E244E]/80 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'
         }`}>
           <div className="flex items-center gap-3">
@@ -161,6 +177,10 @@ export default function GlobalAppSettingsHub({ isDarkMode, onToggleDarkMode }: G
                 {notifMode === mode.id && <Check size={16} className="text-amber-400" />}
               </button>
             ))}
+          </div>
+
+          <div className="pt-4 border-t border-white/10">
+            <NotificationPreferences />
           </div>
         </div>
 

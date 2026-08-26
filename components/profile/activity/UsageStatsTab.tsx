@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { BarChart3, Clock, Calendar, Activity, ShoppingBag, ArrowUpRight } from 'lucide-react';
+import { TelemetryTracker } from '@/lib/analytics/telemetryTracker';
 
 type UsageStatsTabProps = {
   isDarkMode: boolean;
@@ -10,6 +11,24 @@ type UsageStatsTabProps = {
 
 export default function UsageStatsTab({ isDarkMode }: UsageStatsTabProps) {
   const [timeRange, setTimeRange] = useState<'week' | 'month' | 'year'>('month');
+  const [liveStats, setLiveStats] = useState({ sessionTimeSeconds: 15220, interactionsCount: 124 });
+
+  useEffect(() => {
+    const tracker = TelemetryTracker.getInstance();
+    
+    // Tracer l'accès de l'onglet
+    tracker.logInteraction('system');
+
+    const interval = setInterval(() => {
+      const stats = tracker.getStats();
+      setLiveStats({
+        sessionTimeSeconds: 15220 + stats.sessionTimeSeconds,
+        interactionsCount: 124 + stats.interactionsCount
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -52,9 +71,11 @@ export default function UsageStatsTab({ isDarkMode }: UsageStatsTabProps) {
               <span className="text-[10px] font-mono uppercase">Temps passé</span>
               <Clock size={16} className="text-[#00E5FF]" />
             </div>
-            <p className="text-2xl font-black text-white font-mono">42h 18m</p>
+            <p className="text-xl font-black text-white font-mono">
+              {Math.floor(liveStats.sessionTimeSeconds / 3600)}h {Math.floor((liveStats.sessionTimeSeconds % 3600) / 60)}m {liveStats.sessionTimeSeconds % 60}s
+            </p>
             <span className="text-[10px] text-emerald-400 font-mono flex items-center gap-1">
-              <ArrowUpRight size={12} /> +14% vs période préc.
+              <ArrowUpRight size={12} /> Télémétrie active
             </span>
           </div>
 
@@ -85,7 +106,7 @@ export default function UsageStatsTab({ isDarkMode }: UsageStatsTabProps) {
               <span className="text-[10px] font-mono uppercase">Interactions IA</span>
               <Activity size={16} className="text-[#00E5FF]" />
             </div>
-            <p className="text-2xl font-black text-white font-mono">124 requêtes</p>
+            <p className="text-2xl font-black text-white font-mono">{liveStats.interactionsCount} requêtes</p>
             <span className="text-[10px] text-[#00E5FF] font-mono">Assisté par KATH</span>
           </div>
 
