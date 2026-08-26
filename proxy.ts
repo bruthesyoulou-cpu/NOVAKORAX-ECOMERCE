@@ -210,6 +210,30 @@ export async function proxy(req: NextRequest) {
         if (supabaseRole) {
           userRole = supabaseRole;
         }
+
+        // Active Session single-session validation
+        const cryptoObj = require('crypto');
+        const tokenHash = cryptoObj.createHash('sha256').update(accessToken).digest('hex');
+
+        const { data: activeSession, error: sessionErr } = await supabase
+          .from('active_user_sessions')
+          .select('is_revoked, expires_at')
+          .eq('session_token_hash', tokenHash)
+          .single();
+
+        if (sessionErr || !activeSession || activeSession.is_revoked || new Date(activeSession.expires_at) < new Date()) {
+          const loginUrl = new URL('/login', req.url);
+          const redirectResponse = NextResponse.redirect(loginUrl);
+          redirectResponse.cookies.delete('sb-access-token');
+          redirectResponse.cookies.delete('sb-refresh-token');
+          redirectResponse.cookies.delete('novakorax_user_session');
+          return redirectResponse;
+        } else {
+          await supabase
+            .from('active_user_sessions')
+            .update({ last_activity_at: new Date().toISOString() })
+            .eq('session_token_hash', tokenHash);
+        }
       }
     }
 

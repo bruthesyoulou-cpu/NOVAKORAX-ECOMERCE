@@ -39,9 +39,6 @@ export function useAuthSignOut() {
       } catch (authErr) {
         console.warn("Échec du signOut Supabase :", authErr);
       }
-
-      toast.success("🔓 Déconnexion réussie. Redirection vers la page de connexion...");
-
       // 6. Redirection directe forcée vers /login
       setTimeout(() => {
         window.location.href = targetRoute;

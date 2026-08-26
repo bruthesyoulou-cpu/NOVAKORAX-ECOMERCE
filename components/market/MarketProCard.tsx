@@ -82,9 +82,14 @@ export default function MarketProCard({
               <h3 className="text-2xl font-black uppercase tracking-wider bg-gradient-to-r from-white via-[#FF7A00] to-[#00E5FF] bg-clip-text text-transparent">
                 Novakorax Market Pro
               </h3>
-              <p className="text-xs text-slate-400 font-medium">
-                Marketplace Indépendante • Gestion Multi-Boutiques & Stocks en Direct
-              </p>
+              <div className="flex flex-col gap-1">
+                <p className="text-xs text-slate-400 font-medium">
+                  Marketplace Indépendante • Gestion Multi-Boutiques & Stocks en Direct
+                </p>
+                <span className="text-[10px] text-[#FF7A00] font-mono font-bold">
+                  🏷️ Puce NFC & Certificat Numérique Inclus
+                </span>
+              </div>
             </div>
           </div>
           <p className="text-xs text-slate-300 leading-relaxed pt-1">

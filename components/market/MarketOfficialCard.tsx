@@ -86,9 +86,14 @@ export default function MarketOfficialCard({
               <h3 className="text-2xl font-black uppercase tracking-wider bg-gradient-to-r from-white via-[#00E5FF] to-[#FF7A00] bg-clip-text text-transparent">
                 Market Novakorax
               </h3>
-              <p className="text-xs text-slate-400 font-medium">
-                Collection Textile & Accessoires Officiels • Design Exclusif
-              </p>
+              <div className="flex flex-col gap-1">
+                <p className="text-xs text-slate-400 font-medium">
+                  Collection Textile & Accessoires Officiels • Design Exclusif
+                </p>
+                <span className="text-[10px] text-[#00E5FF] font-mono font-bold">
+                  🏷️ Puce NFC & Certificat Numérique Inclus
+                </span>
+              </div>
             </div>
           </div>
           <p className="text-xs text-slate-300 leading-relaxed pt-1">

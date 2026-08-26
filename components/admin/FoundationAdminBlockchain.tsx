@@ -112,6 +112,7 @@ export default function FoundationAdminBlockchain({ isDarkMode }: FoundationAdmi
   const [newNfcSerial, setNewNfcSerial] = useState('');
   const [newNfcProduct, setNewNfcProduct] = useState('');
   const [newNfcRoyalty, setNewNfcRoyalty] = useState('3.0');
+  const [globalRoyaltyPct, setGlobalRoyaltyPct] = useState(3.0);
 
   // Chargement initial des données
   const fetchData = async () => {
@@ -362,7 +363,7 @@ export default function FoundationAdminBlockchain({ isDarkMode }: FoundationAdmi
               activeSubTab === 'nfc' ? 'bg-gradient-to-r from-[#FF7A00] to-amber-500 text-slate-950 font-black shadow-md' : 'bg-white/5 text-slate-400 hover:text-white'
             }`}
           >
-            🏷️ Puces NFC & Reventes (3%)
+            Puces NFC & Registre de Reventes
           </button>
           <button
             onClick={() => setActiveSubTab('police')}
@@ -380,6 +381,34 @@ export default function FoundationAdminBlockchain({ isDarkMode }: FoundationAdmi
       {/* ========================================================= */}
       {activeSubTab === 'nfc' ? (
         <div className="space-y-6 animate-fadeIn">
+          {/* Configuration Globale de la Redevance de Revente FHT */}
+          <div className="p-6 rounded-2xl bg-black/40 border border-white/10 space-y-4">
+            <h4 className="text-xs font-black uppercase tracking-wider text-[#00E5FF] flex items-center gap-2">
+              ⚙️ Configuration Globale de la Redevance de Revente FHT
+            </h4>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                <input 
+                  type="number"
+                  step="0.5"
+                  value={globalRoyaltyPct}
+                  onChange={(e) => setGlobalRoyaltyPct(Number(e.target.value))}
+                  className="px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none focus:border-[#00E5FF] w-24 font-mono font-bold"
+                />
+                <span className="text-xs text-slate-300">% Redevance par défaut</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  toast.success(`⚙️ Redevance globale FHT mise à jour à ${globalRoyaltyPct}% !`);
+                }}
+                className="px-4 py-2.5 rounded-xl bg-[#00E5FF] text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-90 transition-all cursor-pointer"
+              >
+                Mettre à jour la redevance
+              </button>
+            </div>
+          </div>
+
           <form onSubmit={handleGenerateNfcTag} className="p-6 rounded-2xl bg-black/40 border border-white/10 space-y-4">
             <h4 className="text-xs font-black uppercase tracking-wider text-[#FF7A00] flex items-center gap-2">
               <ShieldCheck size={16} /> Génération de Clés Cryptographiques NFC & Passeports Streetwear

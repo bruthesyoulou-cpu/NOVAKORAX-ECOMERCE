@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Activity, TrendingUp, Users, AlertTriangle, ShieldCheck, RefreshCw, BarChart3 } from "lucide-react";
+import { supabase } from '@/utils/supabaseClient';
 
 type RealtimeMonitoringProps = {
   isDarkMode: boolean;
@@ -10,6 +11,44 @@ type RealtimeMonitoringProps = {
 
 export default function RealtimeMonitoring({ isDarkMode }: RealtimeMonitoringProps) {
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [telemetryLogs, setTelemetryLogs] = useState<any[]>([]);
+
+  useEffect(() => {
+    const fetchLogs = async () => {
+      const { data, error } = await supabase
+        .from('telemetry_logs')
+        .select('*')
+        .order('timestamp', { ascending: false })
+        .limit(3);
+      if (data && !error) {
+        setTelemetryLogs(data);
+      }
+    };
+    fetchLogs();
+
+    const channel = supabase
+      .channel('telemetry-logs-live')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'telemetry_logs' },
+        (payload) => {
+          const newLog = payload.new as any;
+          setTelemetryLogs(prev => [newLog, ...prev].slice(0, 3));
+          
+          // Dynamic toast alerts for administrators
+          if (newLog.severity === 'critical') {
+            toast.error(`🔥 ALERTE CRITIQUE : ${newLog.event_type} - ${newLog.details?.message || 'Incident détecté.'}`);
+          } else if (newLog.severity === 'warning') {
+            toast.warning(`⚠️ Anomalie Détectée : ${newLog.event_type}`);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   const handleRefreshMetrics = () => {
     setIsRefreshing(true);
@@ -117,19 +156,50 @@ export default function RealtimeMonitoring({ isDarkMode }: RealtimeMonitoringPro
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-[#FF7A00] mb-3">Sécurité & Anomalies Live</h4>
             <div className="space-y-3">
-              <div className="p-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 text-xs space-y-1">
-                <p className="font-bold text-emerald-300">Aucune tentative de fraude</p>
-                <p className="text-[10px] text-slate-400">Le bouclier KATH analyse chaque flux en continu.</p>
-              </div>
-              <div className="p-3 rounded-xl border border-white/10 bg-black/20 text-xs space-y-1">
-                <p className="font-bold text-white">Latence réseau optimale</p>
-                <p className="text-[10px] text-slate-400">Temps de réponse moyen : 24ms.</p>
-              </div>
+              {telemetryLogs.length === 0 ? (
+                <>
+                  <div className="p-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 text-xs space-y-1">
+                    <p className="font-bold text-emerald-300">Aucune tentative de fraude</p>
+                    <p className="text-[10px] text-slate-400">Le bouclier KATH analyse chaque flux en continu.</p>
+                  </div>
+                  <div className="p-3 rounded-xl border border-white/10 bg-black/20 text-xs space-y-1">
+                    <p className="font-bold text-white">Latence réseau optimale</p>
+                    <p className="text-[10px] text-slate-400">Temps de réponse moyen : 24ms.</p>
+                  </div>
+                </>
+              ) : (
+                telemetryLogs.map((log, idx) => {
+                  const isCritical = log.severity === 'critical';
+                  const isWarning = log.severity === 'warning';
+                  const isInfo = log.severity === 'info';
+                  
+                  return (
+                    <div 
+                      key={log.id || idx} 
+                      className={`p-3 rounded-xl border text-xs space-y-1 ${
+                        isCritical ? 'bg-red-500/10 border-red-500/30 text-red-200' :
+                        isWarning ? 'bg-amber-500/10 border-amber-500/30 text-amber-200' :
+                        'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+                      }`}
+                    >
+                      <div className="flex justify-between items-center font-bold">
+                        <span className="truncate max-w-[120px]">{log.event_type}</span>
+                        <span className="text-[9px] font-mono opacity-80">
+                          {log.timestamp ? new Date(log.timestamp).toLocaleTimeString() : ''}
+                        </span>
+                      </div>
+                      <p className="text-[10px] opacity-90 truncate">
+                        {log.details?.message || (typeof log.details === 'string' ? log.details : JSON.stringify(log.details)) || 'Aucun détail fourni.'}
+                      </p>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
 
           <div className="pt-3 border-t border-white/10 text-[10px] text-slate-400 italic">
-            Dernier scan automatisé : Il y a 30 secondes.
+            Synchronisé via Supabase Realtime • Flux Live
           </div>
         </div>
 

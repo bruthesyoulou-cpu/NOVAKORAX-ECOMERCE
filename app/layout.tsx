@@ -4,6 +4,7 @@ import "./globals.css";
 import { GlobalAppSettingsProvider } from "@/components/profile/settings/GlobalAppSettingsContext";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import SentinelGlobalListener from "@/components/SentinelGlobalListener";
+import InactivityProvider from "@/components/auth/InactivityProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -52,8 +53,10 @@ export default function RootLayout({
       >
         <ThemeProvider>
           <GlobalAppSettingsProvider>
-            <SentinelGlobalListener />
-            {children}
+            <InactivityProvider>
+              <SentinelGlobalListener />
+              {children}
+            </InactivityProvider>
           </GlobalAppSettingsProvider>
         </ThemeProvider>
       </body>

@@ -31,6 +31,11 @@ type Product = {
   rating: number;
   reviewsCount: number;
   sales: string;
+  minKoraxScore?: number;
+  isPrototype?: boolean;
+  karmaVotes?: number;
+  preorderTarget?: number;
+  preordersCount?: number;
 };
 
 type MarketCatalogProps = {
@@ -41,7 +46,7 @@ type MarketCatalogProps = {
 export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalogProps) {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<'all' | 'official' | 'pro'>('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'official' | 'pro' | 'launchpad'>('all');
   const [arModalOpen, setArModalOpen] = useState<boolean>(false);
   
   const modalScrollRef = useRef<HTMLDivElement>(null);
@@ -126,7 +131,8 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
       features: ['100% Coton Organique', 'Coupe Oversize futuriste', 'Résistant à l’eau'],
       rating: 4.9,
       reviewsCount: 38,
-      sales: '124 ventes'
+      sales: '124 ventes',
+      minKoraxScore: 620
     },
     {
       id: 'prod-2',
@@ -157,6 +163,44 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
       rating: 4.8,
       reviewsCount: 52,
       sales: '210 ventes'
+    },
+    {
+      id: 'proto-1',
+      name: "Veste Holographique 'Nebula X'",
+      price: 52000,
+      store: 'Boutique Officielle NOVAKORAX',
+      vendorName: 'Novakorax Official Flagship',
+      category: 'streetwear',
+      image: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=600&q=80',
+      stock: 0,
+      description: 'Prototype en phase de vote Karma. Tissu holographique auto-réchauffant.',
+      features: ['Holographique', 'Auto-réchauffant'],
+      rating: 5.0,
+      reviewsCount: 0,
+      sales: '0 précommandes',
+      isPrototype: true,
+      karmaVotes: 420,
+      preorderTarget: 50,
+      preordersCount: 38
+    },
+    {
+      id: 'proto-2',
+      name: 'Sneakers Streetwear Bio-Matrix',
+      price: 65000,
+      store: 'Boutique NOVAKORAX PRO',
+      vendorName: 'CyberStreet Wear Pro',
+      category: 'streetwear',
+      image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=600&q=80',
+      stock: 0,
+      description: 'Prototype financé à 84%. Sneakers à semelle imprimée en 3D.',
+      features: ['Impression 3D', 'Bio-dégradable'],
+      rating: 4.8,
+      reviewsCount: 0,
+      sales: '0 précommandes',
+      isPrototype: true,
+      karmaVotes: 890,
+      preorderTarget: 100,
+      preordersCount: 84
     }
   ];
 
@@ -228,9 +272,10 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
 
   // Filtrage strict par onglet pour éviter que les pro ne se mélangent dans l'officiel
   const filteredProducts = products.filter(p => {
-    if (activeTab === 'official') return p.store === 'Boutique Officielle NOVAKORAX';
-    if (activeTab === 'pro') return p.store === 'Boutique NOVAKORAX PRO';
-    return true;
+    if (activeTab === 'official') return p.store === 'Boutique Officielle NOVAKORAX' && !p.isPrototype;
+    if (activeTab === 'pro') return p.store === 'Boutique NOVAKORAX PRO' && !p.isPrototype;
+    if (activeTab === 'launchpad') return !!p.isPrototype;
+    return !p.isPrototype;
   });
 
   return (
@@ -269,6 +314,17 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
             }`}
           >
             Pro Vendeurs
+          </button>
+          <button
+            onClick={() => {
+              setActiveTab('launchpad');
+              toast.info("Affichage : Launchpad & Prochains Drops");
+            }}
+            className={`px-4 py-2 rounded-xl text-xs font-black uppercase transition-all cursor-pointer ${
+              activeTab === 'launchpad' ? 'bg-purple-500 text-slate-950 shadow-[0_0_15px_rgba(168,85,247,0.4)] border border-purple-400/40' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            🔮 Prochains Drops (Vote)
           </button>
         </div>
 
@@ -333,6 +389,9 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
                   </div>
 
                   <h4 className="text-sm font-black text-white hover:text-[#00E5FF] transition-colors">{product.name}</h4>
+                  <div className="text-[10px] text-cyan-400 font-bold bg-cyan-950/30 px-2 py-0.5 rounded border border-cyan-500/20 inline-block w-fit">
+                    🏷️ Puce NFC & Certificat Numérique Inclus
+                  </div>
                   <p className="text-base font-mono font-black text-[#FF7A00]">{product.price.toLocaleString()} FCFA</p>
                 </div>
 
@@ -370,22 +429,63 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
                   </button>
                 </div>
 
-                {/* Actions rapides */}
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
-                  <button
-                    onClick={() => setSelectedProduct(product)}
-                    className="py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                  >
-                    <Eye size={14} /> Détails
-                  </button>
+                {/* Actions rapides ou Vote/Précommande si prototype */}
+                {product.isPrototype ? (
+                  <div className="space-y-3 pt-2 border-t border-white/10 w-full">
+                    <div className="flex justify-between items-center text-[10px] text-slate-400 font-mono">
+                      <span>Votes : {product.karmaVotes} Karma</span>
+                      <span>Précom. : {product.preordersCount} / {product.preorderTarget}</span>
+                    </div>
+                    <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-purple-500 to-cyan-400" style={{ width: `${Math.round(((product.preordersCount ?? 0) / (product.preorderTarget ?? 1)) * 100)}%` }} />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => {
+                          toast.success(`🗳️ +10 Karma attribués à "${product.name}" !`);
+                        }}
+                        className="py-2 rounded-xl bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px] font-bold hover:bg-purple-500/30 cursor-pointer"
+                      >
+                        Voter avec 10 Karma
+                      </button>
+                      <button
+                        onClick={() => {
+                          toast.success(`📦 Précommande de "${product.name}" validée (-20% garanti) !`);
+                        }}
+                        className="py-2 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 text-[10px] font-black uppercase cursor-pointer"
+                      >
+                        Précommander
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+                    <button
+                      onClick={() => setSelectedProduct(product)}
+                      className="py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <Eye size={14} /> Détails
+                    </button>
 
-                  <button
-                    onClick={() => handleAddAction(product)}
-                    className="py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-md hover:opacity-95 cursor-pointer flex items-center justify-center gap-1.5 transition-all"
-                  >
-                    <ShoppingBag size={14} /> Panier
-                  </button>
-                </div>
+                    {product.minKoraxScore && product.minKoraxScore >= 600 ? (
+                      <button
+                        onClick={() => {
+                          toast.success(`🎲 Inscription au Tirage au sort (Raffle) enregistrée pour ${product.name} ! (Score Korax requis : ${product.minKoraxScore})`);
+                        }}
+                        className="py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-black text-[10px] uppercase tracking-wider shadow-md hover:opacity-95 cursor-pointer flex items-center justify-center gap-1.5 transition-all"
+                      >
+                        🎲 Participer au Tirage (Raffle)
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => handleAddAction(product)}
+                        className="py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-md hover:opacity-95 cursor-pointer flex items-center justify-center gap-1.5 transition-all"
+                      >
+                        <ShoppingBag size={14} /> Panier
+                      </button>
+                    )}
+                  </div>
+                )}
 
               </div>
             );
@@ -470,6 +570,9 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
                     {selectedProduct.store} • Vendeur : {selectedProduct.vendorName}
                   </span>
                   <h3 className="text-xl font-black">{selectedProduct.name}</h3>
+                  <div className="text-[10px] text-cyan-400 font-bold bg-cyan-950/30 px-2 py-0.5 rounded border border-cyan-500/20 inline-block w-fit">
+                    🏷️ Puce NFC & Certificat Numérique Inclus
+                  </div>
                   <p className="text-xl font-mono font-black text-[#FF7A00]">{selectedProduct.price.toLocaleString()} FCFA</p>
                   <div className="py-1">
                     <DeliveryCountdownBadge />
@@ -528,32 +631,81 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
                 </div>
 
                 <div className="space-y-2 pt-4 border-t border-white/10">
-                  <div className="grid grid-cols-2 gap-2 items-center">
-                    <button
-                      onClick={() => setComparisonModal(true)}
-                      className="py-3 h-[46px] rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                    >
-                      <RefreshCw size={14} /> Comparer IA
-                    </button>
-                    <OneClickBuyButton
-                      productId={selectedProduct.id}
-                      size={selectedSize}
-                      color={selectedColor}
-                      price={selectedProduct.price}
-                      isDarkMode={isDarkMode}
-                      onSuccess={() => setSelectedProduct(null)}
-                    />
-                  </div>
+                  {selectedProduct.isPrototype ? (
+                    <div className="space-y-3 w-full">
+                      <div className="flex justify-between items-center text-xs text-slate-400 font-mono">
+                        <span>Votes : {selectedProduct.karmaVotes} Karma</span>
+                        <span>Précom. : {selectedProduct.preordersCount} / {selectedProduct.preorderTarget}</span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                        <div className="h-full bg-gradient-to-r from-purple-500 to-cyan-400" style={{ width: `${Math.round(((selectedProduct.preordersCount ?? 0) / (selectedProduct.preorderTarget ?? 1)) * 100)}%` }} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          onClick={() => {
+                            toast.success(`🗳️ +10 Karma attribués à "${selectedProduct.name}" !`);
+                            setSelectedProduct(null);
+                          }}
+                          className="py-3 rounded-xl bg-purple-500/20 text-purple-300 border border-purple-500/30 text-xs font-bold hover:bg-purple-500/30 cursor-pointer"
+                        >
+                          Voter avec 10 Karma
+                        </button>
+                        <button
+                          onClick={() => {
+                            toast.success(`📦 Précommande de "${selectedProduct.name}" validée (-20% garanti) !`);
+                            setSelectedProduct(null);
+                          }}
+                          className="py-3 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 text-xs font-black uppercase cursor-pointer"
+                        >
+                          Précommander
+                        </button>
+                      </div>
+                    </div>
+                  ) : selectedProduct.minKoraxScore && selectedProduct.minKoraxScore >= 600 ? (
+                    <div className="space-y-3 w-full animate-fadeIn">
+                      <div className="p-3.5 rounded-2xl bg-purple-950/40 border border-purple-500/30 text-purple-300 text-xs">
+                        🤖 <strong>Raffle Anti-Bots Active</strong> : Ce drop exclusif est attribué par tirage au sort. Score Korax minimum requis de <strong>{selectedProduct.minKoraxScore}</strong>.
+                      </div>
+                      <button
+                        onClick={() => {
+                          toast.success(`🎲 Inscription au Tirage au sort (Raffle) validée ! Votre ticket VRF sécurisé a été généré.`);
+                          setSelectedProduct(null);
+                        }}
+                        className="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 cursor-pointer flex items-center justify-center gap-2"
+                      >
+                        🎲 Participer au Tirage (Raffle)
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-2 gap-2 items-center">
+                        <button
+                          onClick={() => setComparisonModal(true)}
+                          className="py-3 h-[46px] rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                        >
+                          <RefreshCw size={14} /> Comparer IA
+                        </button>
+                        <OneClickBuyButton
+                          productId={selectedProduct.id}
+                          size={selectedSize}
+                          color={selectedColor}
+                          price={selectedProduct.price}
+                          isDarkMode={isDarkMode}
+                          onSuccess={() => setSelectedProduct(null)}
+                        />
+                      </div>
 
-                  <button
-                    onClick={() => {
-                      handleAddAction(selectedProduct);
-                      setSelectedProduct(null);
-                    }}
-                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <ShoppingBag size={16} /> Ajouter au Panier Intelligent
-                  </button>
+                      <button
+                        onClick={() => {
+                          handleAddAction(selectedProduct);
+                          setSelectedProduct(null);
+                        }}
+                        className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 cursor-pointer flex items-center justify-center gap-2"
+                      >
+                        <ShoppingBag size={16} /> Ajouter au Panier Intelligent
+                      </button>
+                    </>
+                  )}
                 </div>
 
                 {/* Module Fréquemment Achetés Ensemble */}

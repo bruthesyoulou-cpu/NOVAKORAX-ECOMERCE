@@ -49,7 +49,7 @@ export function useMultiAuth() {
       }
 
       if (authError || !authData?.session) {
-        throw new Error(authError?.message || "Identifiants de connexion incorrects.");
+        throw new Error("Identifiants de connexion incorrects.");
       }
 
       // Enregistrement des cookies HttpOnly de session côté serveur
@@ -60,13 +60,14 @@ export function useMultiAuth() {
       );
 
       if (!res.success) {
-        throw new Error(res.error || "Erreur de création de session.");
+        throw new Error("Erreur d'authentification.");
       }
 
       return { success: true };
     } catch (err: any) {
       console.error("Erreur login classique :", err);
-      return { success: false, error: err.message || "Une erreur est survenue lors de la connexion." };
+      const isSessionError = err.message === "Erreur d'authentification.";
+      return { success: false, error: isSessionError ? "Erreur d'authentification." : "Identifiants de connexion incorrects." };
     } finally {
       setLoading(false);
     }
@@ -84,13 +85,13 @@ export function useMultiAuth() {
 
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || "Impossible d'envoyer le code OTP.");
+        throw new Error("Erreur d'authentification.");
       }
 
       return { success: true, otp: data.otp };
     } catch (err: any) {
       console.error("Erreur send SMS OTP :", err);
-      return { success: false, error: err.message || "Erreur de génération du code OTP." };
+      return { success: false, error: "Erreur d'authentification." };
     } finally {
       setLoading(false);
     }
@@ -108,13 +109,13 @@ export function useMultiAuth() {
 
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || "Vérification OTP échouée.");
+        throw new Error("Identifiants de connexion incorrects.");
       }
 
       return { success: true, user: data.user };
     } catch (err: any) {
       console.error("Erreur verify SMS OTP :", err);
-      return { success: false, error: err.message || "Code OTP invalide ou expiré." };
+      return { success: false, error: "Identifiants de connexion incorrects." };
     } finally {
       setLoading(false);
     }
@@ -132,13 +133,13 @@ export function useMultiAuth() {
 
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || "Connexion PIN échouée.");
+        throw new Error("Identifiants de connexion incorrects.");
       }
 
       return { success: true, user: data.user };
     } catch (err: any) {
       console.error("Erreur login PIN :", err);
-      return { success: false, error: err.message || "Code PIN incorrect." };
+      return { success: false, error: "Identifiants de connexion incorrects." };
     } finally {
       setLoading(false);
     }

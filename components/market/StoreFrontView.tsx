@@ -435,11 +435,9 @@ export default function StoreFrontView({ isDarkMode, storeName = "Novakorax Ecos
                           <h5 className="text-sm font-black text-white">{p.name}</h5>
 
                           {/* Innovation 1 : Badge Puce NFC & Certificat Numérique */}
-                          {p.isCollector && (
-                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-[10px] font-mono text-cyan-300">
-                              <span>🏷️ Puce NFC & Certificat Numérique Inclus</span>
-                            </div>
-                          )}
+                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-[10px] font-mono text-cyan-300">
+                            <span>🏷️ Puce NFC & Certificat Numérique Inclus</span>
+                          </div>
                           
                           {/* DESCRIPTION CLAIRE ET DIRECTEMENT VISIBLE */}
                           <p className="text-xs text-slate-300 leading-relaxed bg-black/30 p-3 rounded-xl border border-white/5">

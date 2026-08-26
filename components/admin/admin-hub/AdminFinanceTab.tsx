@@ -36,7 +36,7 @@ export default function AdminFinanceTab({ isDarkMode }: AdminFinanceTabProps) {
       targetAmount: 180000,
       collectedAmount: 180000,
       gateways: 'Wave (60%) / Orange Money (40%)',
-      status: 'Séquestre Bloqué (100% Atteint)',
+      status: 'escrow_locked',
       isEscrowLocked: true,
       contributorsCount: 4
     },
@@ -47,14 +47,14 @@ export default function AdminFinanceTab({ isDarkMode }: AdminFinanceTabProps) {
       targetAmount: 95000,
       collectedAmount: 65000,
       gateways: 'Wave',
-      status: 'Collecte en cours (68%)',
+      status: 'collecting',
       isEscrowLocked: false,
       contributorsCount: 2
     }
   ]);
 
   const handleReleaseEscrow = (id: string) => {
-    setTontinePools(prev => prev.map(p => p.id === id ? { ...p, status: 'Fonds Transférés au Marchand', isEscrowLocked: false } : p));
+    setTontinePools(prev => prev.map(p => p.id === id ? { ...p, status: 'released', isEscrowLocked: false } : p));
     toast.success(`Séquestre ${id} débloqué avec succès ! Ordre de virement Wave & Orange Money transmis au marchand.`);
   };
 
@@ -157,7 +157,7 @@ export default function AdminFinanceTab({ isDarkMode }: AdminFinanceTabProps) {
             <div className="space-y-4 animate-fadeIn">
               <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between">
                 <div>
-                  <h4 className="text-xs font-black uppercase text-emerald-300">🛡️ Gestion des Séquestres Tontines Mobiles</h4>
+                  <h4 className="text-xs font-black uppercase text-emerald-300">🛡️ Tontines & Cagnottes sous Séquestre</h4>
                   <p className="text-[11px] text-slate-300">Les fonds collectés via Wave et Orange Money sont verrouillés sous séquestre jusqu'à validation de la commande.</p>
                 </div>
               </div>
@@ -171,8 +171,10 @@ export default function AdminFinanceTab({ isDarkMode }: AdminFinanceTabProps) {
                         <span className="px-2 py-0.5 rounded-full text-[9px] font-mono bg-cyan-500/20 text-cyan-300">
                           Panier : {pool.sessionCode}
                         </span>
-                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                          pool.isEscrowLocked ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-slate-700 text-slate-300'
+                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase ${
+                          pool.status === 'escrow_locked' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
+                          pool.status === 'collecting' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30' :
+                          'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                         }`}>
                           {pool.status}
                         </span>
@@ -186,7 +188,7 @@ export default function AdminFinanceTab({ isDarkMode }: AdminFinanceTabProps) {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      {pool.isEscrowLocked && (
+                      {pool.status === 'escrow_locked' && (
                         <button
                           onClick={() => handleReleaseEscrow(pool.id)}
                           className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-90 shadow-md transition-all cursor-pointer flex items-center gap-1.5"

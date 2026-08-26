@@ -119,6 +119,39 @@ export default function CharityFeed({ isDarkMode }: CharityFeedProps) {
         </div>
       </div>
 
+      {/* NOBLE HIGHLIGHT CARD: MYSTERY BOX SOLIDAIRE */}
+      <div className="p-6 rounded-3xl bg-gradient-to-br from-[#FF7A00]/20 via-purple-500/10 to-[#00E5FF]/20 border-2 border-purple-500/40 shadow-[0_0_25px_rgba(168,85,247,0.25)] space-y-4 relative overflow-hidden animate-pulse">
+        <div className="absolute top-0 right-0 bg-purple-500 text-slate-950 text-[10px] font-black px-4 py-1 rounded-bl-2xl uppercase tracking-wider">
+          Événement Spécial FHT 🎁
+        </div>
+        
+        <div className="flex items-center gap-3">
+          <div className="p-3 rounded-2xl bg-purple-500/20 text-purple-300 border border-purple-500/30">
+            <span className="text-2xl">🎁</span>
+          </div>
+          <div>
+            <h4 className="text-base font-black uppercase text-white tracking-wide">Mystery Box Solidaire FHT</h4>
+            <p className="text-[11px] text-purple-300 font-mono">100% des bénéfices reversés • Drop limité & Anti-Bots</p>
+          </div>
+        </div>
+
+        <p className="text-xs text-slate-300 leading-relaxed">
+          Tentez de débloquer une pièce d’archive collector ultra-rare Novakorax scellée avec sa puce NFC d'authenticité. Votre contribution aide directement à financer nos campagnes humanitaires en cours.
+        </p>
+
+        <div className="flex items-center justify-between pt-2 border-t border-white/10">
+          <span className="text-xs font-mono font-bold text-white">Prix : 15 000 FCFA</span>
+          <button
+            onClick={() => {
+              toast.success("🎁 Inscription à la Mystery Box Solidaire FHT enregistrée ! Tirage au sort anti-bots très prochainement.");
+            }}
+            className="px-4 py-2 rounded-xl bg-purple-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow-md hover:scale-[1.02] transition-all cursor-pointer"
+          >
+            🎲 Participer au Drop
+          </button>
+        </div>
+      </div>
+
       {/* Liste des Publications format Reels / Social */}
       <div className="space-y-6">
         {posts.map((post) => {

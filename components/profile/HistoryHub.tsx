@@ -158,7 +158,7 @@ export default function HistoryHub({ isDarkMode, onBack, onNavigateToSection }: 
         <div className="flex flex-wrap gap-2">
           {[
             { id: 'all', label: 'Tous' },
-            { id: 'nfc', label: '🏷️ Mon Dressing Digital & NFC' },
+            { id: 'nfc', label: 'Mon Dressing Digital' },
             { id: 'payment', label: 'Paiements' },
             { id: 'delivery', label: 'Livraisons' },
             { id: 'profile', label: 'Profil' },
@@ -207,7 +207,7 @@ export default function HistoryHub({ isDarkMode, onBack, onNavigateToSection }: 
               disabled={isScanningNfc}
               className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-500 text-slate-950 font-black text-xs uppercase tracking-wider cursor-pointer shadow-[0_0_15px_rgba(0,229,255,0.3)] hover:opacity-90 transition-all flex items-center gap-2 whitespace-nowrap"
             >
-              <span>{isScanningNfc ? 'Scan en cours...' : '📲 Scanner ma puce NFC'}</span>
+              <span>{isScanningNfc ? 'Scan en cours...' : '📲 Scanner ma puce'}</span>
             </button>
           </div>
 
@@ -265,7 +265,7 @@ export default function HistoryHub({ isDarkMode, onBack, onNavigateToSection }: 
                           : 'bg-gradient-to-r from-[#FF7A00] to-amber-500 text-slate-950 font-black hover:opacity-90 shadow-sm'
                       }`}
                     >
-                      {item.isListedForResale ? 'Retirer' : '🔄 Revente (3%)'}
+                      {item.isListedForResale ? 'Retirer de la revente' : '🔄 Mettre en revente'}
                     </button>
                   </div>
                 </div>

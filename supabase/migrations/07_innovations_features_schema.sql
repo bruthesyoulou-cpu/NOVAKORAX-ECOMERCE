@@ -12,7 +12,7 @@
 
 BEGIN;
 
--- 0. VÉRIFICATION DES EXTENSIONS, PROFILES ET SESSIONS DE PANIER
+-- 0. VÉRIFICATION DES EXTENSIONS ET SESSIONS DE PANIER COLLABORATIF
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
@@ -20,26 +20,28 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE TABLE IF NOT EXISTS public.collaborative_cart_sessions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     session_code TEXT UNIQUE NOT NULL,
-    host_user_id UUID,
+    host_user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
     status TEXT DEFAULT 'active' CHECK (status IN ('active', 'locked', 'ordered', 'expired')),
     total_amount NUMERIC(12, 2) DEFAULT 0,
     fht_roundup_amount NUMERIC(12, 2) DEFAULT 0,
     expires_at TIMESTAMPTZ DEFAULT (now() + INTERVAL '24 hours'),
     created_at TIMESTAMPTZ DEFAULT now() NOT NULL
 );
+
 ALTER TABLE public.collaborative_cart_sessions ENABLE ROW LEVEL SECURITY;
 
--- Fonction d'aide pour vérification du rôle administrateur
-CREATE OR REPLACE FUNCTION public.check_is_admin(user_id UUID DEFAULT auth.uid())
-RETURNS BOOLEAN AS $$
-BEGIN
-    RETURN EXISTS (
-        SELECT 1 
-        FROM public.profiles 
-        WHERE id = user_id AND role IN ('admin', 'super_admin')
-    );
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER STABLE;
+DROP POLICY IF EXISTS "Allow public read on collaborative_cart_sessions" ON public.collaborative_cart_sessions;
+CREATE POLICY "Allow public read on collaborative_cart_sessions" ON public.collaborative_cart_sessions
+    FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Allow authenticated users to create collaborative_cart_sessions" ON public.collaborative_cart_sessions;
+CREATE POLICY "Allow authenticated users to create collaborative_cart_sessions" ON public.collaborative_cart_sessions
+    FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+
+DROP POLICY IF EXISTS "Allow host or admin to update collaborative_cart_sessions" ON public.collaborative_cart_sessions;
+CREATE POLICY "Allow host or admin to update collaborative_cart_sessions" ON public.collaborative_cart_sessions
+    FOR UPDATE USING (auth.uid() = host_user_id OR public.check_is_admin(auth.uid()))
+    WITH CHECK (auth.uid() = host_user_id OR public.check_is_admin(auth.uid()));
 
 
 -- =========================================================================
@@ -66,17 +68,19 @@ CREATE INDEX IF NOT EXISTS idx_nfc_passports_owner ON public.nfc_digital_passpor
 CREATE INDEX IF NOT EXISTS idx_nfc_passports_tag_uid ON public.nfc_digital_passports(nfc_tag_uid);
 CREATE INDEX IF NOT EXISTS idx_nfc_passports_resale ON public.nfc_digital_passports(is_listed_for_resale);
 
--- RLS: Tout le monde peut voir les articles listés en revente, chaque propriétaire voit ses passeports
-DO $$ BEGIN
-    CREATE POLICY "Public read for resale passports" ON public.nfc_digital_passports
-    FOR SELECT USING (is_listed_for_resale = true OR auth.uid() = current_owner_id OR public.check_is_admin(auth.uid()));
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+-- RLS: Les clients ne peuvent voir et modifier que leurs propres passeports NFC. Les admins ont le contrôle total.
+DROP POLICY IF EXISTS "Clients read own passports" ON public.nfc_digital_passports;
+CREATE POLICY "Clients read own passports" ON public.nfc_digital_passports
+    FOR SELECT USING (auth.uid() = current_owner_id OR public.check_is_admin(auth.uid()));
 
-DO $$ BEGIN
-    CREATE POLICY "Owners update own passports" ON public.nfc_digital_passports
+DROP POLICY IF EXISTS "Admins manage all passports" ON public.nfc_digital_passports;
+CREATE POLICY "Admins manage all passports" ON public.nfc_digital_passports
+    FOR ALL USING (public.check_is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Owners update own passports" ON public.nfc_digital_passports;
+CREATE POLICY "Owners update own passports" ON public.nfc_digital_passports
     FOR UPDATE USING (auth.uid() = current_owner_id OR public.check_is_admin(auth.uid()))
     WITH CHECK (auth.uid() = current_owner_id OR public.check_is_admin(auth.uid()));
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 
 -- =========================================================================
@@ -100,15 +104,18 @@ ALTER TABLE public.group_buying_sessions ENABLE ROW LEVEL SECURITY;
 CREATE INDEX IF NOT EXISTS idx_group_buying_cart ON public.group_buying_sessions(cart_session_id);
 CREATE INDEX IF NOT EXISTS idx_group_buying_status ON public.group_buying_sessions(status);
 
-DO $$ BEGIN
-    CREATE POLICY "Public read group buying sessions" ON public.group_buying_sessions
+DROP POLICY IF EXISTS "Public read group buying sessions" ON public.group_buying_sessions;
+CREATE POLICY "Public read group buying sessions" ON public.group_buying_sessions
     FOR SELECT USING (true);
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
-DO $$ BEGIN
-    CREATE POLICY "Admin & Hosts manage group buying" ON public.group_buying_sessions
-    FOR ALL USING (auth.role() = 'authenticated');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DROP POLICY IF EXISTS "Admins manage group buying sessions" ON public.group_buying_sessions;
+CREATE POLICY "Admins manage group buying sessions" ON public.group_buying_sessions
+    FOR ALL USING (public.check_is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Authenticated users join group buying sessions" ON public.group_buying_sessions;
+CREATE POLICY "Authenticated users join group buying sessions" ON public.group_buying_sessions
+    FOR UPDATE USING (auth.role() = 'authenticated')
+    WITH CHECK (auth.role() = 'authenticated');
 
 
 -- =========================================================================
@@ -135,6 +142,16 @@ ALTER TABLE public.launchpad_prototypes ENABLE ROW LEVEL SECURITY;
 CREATE INDEX IF NOT EXISTS idx_launchpad_vendor ON public.launchpad_prototypes(vendor_id);
 CREATE INDEX IF NOT EXISTS idx_launchpad_status ON public.launchpad_prototypes(status);
 
+DROP POLICY IF EXISTS "Public read launchpad prototypes" ON public.launchpad_prototypes;
+CREATE POLICY "Public read launchpad prototypes" ON public.launchpad_prototypes
+    FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Vendors manage own prototypes" ON public.launchpad_prototypes;
+CREATE POLICY "Vendors manage own prototypes" ON public.launchpad_prototypes
+    FOR ALL USING (auth.uid() = vendor_id OR public.check_is_admin(auth.uid()))
+    WITH CHECK (auth.uid() = vendor_id OR public.check_is_admin(auth.uid()));
+
+-- Table des votes Launchpad
 CREATE TABLE IF NOT EXISTS public.launchpad_votes (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     prototype_id UUID NOT NULL REFERENCES public.launchpad_prototypes(id) ON DELETE CASCADE,
@@ -149,24 +166,17 @@ ALTER TABLE public.launchpad_votes ENABLE ROW LEVEL SECURITY;
 CREATE INDEX IF NOT EXISTS idx_launchpad_votes_user ON public.launchpad_votes(user_id);
 CREATE INDEX IF NOT EXISTS idx_launchpad_votes_proto ON public.launchpad_votes(prototype_id);
 
-DO $$ BEGIN
-    CREATE POLICY "Public read launchpad prototypes" ON public.launchpad_prototypes FOR SELECT USING (true);
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
-DO $$ BEGIN
-    CREATE POLICY "Vendors manage own prototypes" ON public.launchpad_prototypes
-    FOR ALL USING (auth.uid() = vendor_id OR public.check_is_admin(auth.uid()));
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
-DO $$ BEGIN
-    CREATE POLICY "Users read their own votes" ON public.launchpad_votes
+DROP POLICY IF EXISTS "Users read own votes" ON public.launchpad_votes;
+CREATE POLICY "Users read own votes" ON public.launchpad_votes
     FOR SELECT USING (auth.uid() = user_id OR public.check_is_admin(auth.uid()));
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
-DO $$ BEGIN
-    CREATE POLICY "Users insert their own votes" ON public.launchpad_votes
+DROP POLICY IF EXISTS "Users insert own votes" ON public.launchpad_votes;
+CREATE POLICY "Users insert own votes" ON public.launchpad_votes
     FOR INSERT WITH CHECK (auth.uid() = user_id);
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DROP POLICY IF EXISTS "Admins manage all votes" ON public.launchpad_votes;
+CREATE POLICY "Admins manage all votes" ON public.launchpad_votes
+    FOR ALL USING (public.check_is_admin(auth.uid()));
 
 
 -- =========================================================================
@@ -192,6 +202,15 @@ ALTER TABLE public.raffle_events ENABLE ROW LEVEL SECURITY;
 CREATE INDEX IF NOT EXISTS idx_raffle_events_status ON public.raffle_events(status);
 CREATE INDEX IF NOT EXISTS idx_raffle_events_draw_time ON public.raffle_events(draw_timestamp);
 
+DROP POLICY IF EXISTS "Public read raffle events" ON public.raffle_events;
+CREATE POLICY "Public read raffle events" ON public.raffle_events
+    FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Admins manage raffle events" ON public.raffle_events;
+CREATE POLICY "Admins manage raffle events" ON public.raffle_events
+    FOR ALL USING (public.check_is_admin(auth.uid()));
+
+-- Table des entrées de tombola
 CREATE TABLE IF NOT EXISTS public.raffle_entries (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     raffle_id UUID NOT NULL REFERENCES public.raffle_events(id) ON DELETE CASCADE,
@@ -208,24 +227,17 @@ ALTER TABLE public.raffle_entries ENABLE ROW LEVEL SECURITY;
 CREATE INDEX IF NOT EXISTS idx_raffle_entries_raffle ON public.raffle_entries(raffle_id);
 CREATE INDEX IF NOT EXISTS idx_raffle_entries_user ON public.raffle_entries(user_id);
 
-DO $$ BEGIN
-    CREATE POLICY "Public read raffle events" ON public.raffle_events FOR SELECT USING (true);
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
-DO $$ BEGIN
-    CREATE POLICY "Admins manage raffle events" ON public.raffle_events
-    FOR ALL USING (public.check_is_admin(auth.uid()));
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
-DO $$ BEGIN
-    CREATE POLICY "Users read own raffle entries" ON public.raffle_entries
+DROP POLICY IF EXISTS "Users read own raffle entries" ON public.raffle_entries;
+CREATE POLICY "Users read own raffle entries" ON public.raffle_entries
     FOR SELECT USING (auth.uid() = user_id OR public.check_is_admin(auth.uid()));
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
-DO $$ BEGIN
-    CREATE POLICY "Users enter raffles" ON public.raffle_entries
+DROP POLICY IF EXISTS "Users enter raffles" ON public.raffle_entries;
+CREATE POLICY "Users enter raffles" ON public.raffle_entries
     FOR INSERT WITH CHECK (auth.uid() = user_id);
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DROP POLICY IF EXISTS "Admins manage raffle entries" ON public.raffle_entries;
+CREATE POLICY "Admins manage raffle entries" ON public.raffle_entries
+    FOR ALL USING (public.check_is_admin(auth.uid()));
 
 
 -- =========================================================================
@@ -248,6 +260,24 @@ ALTER TABLE public.tontine_pools ENABLE ROW LEVEL SECURITY;
 CREATE INDEX IF NOT EXISTS idx_tontine_pools_cart ON public.tontine_pools(cart_session_id);
 CREATE INDEX IF NOT EXISTS idx_tontine_pools_status ON public.tontine_pools(status);
 
+DROP POLICY IF EXISTS "Public read tontine pools" ON public.tontine_pools;
+CREATE POLICY "Public read tontine pools" ON public.tontine_pools
+    FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Users create tontine pools" ON public.tontine_pools;
+CREATE POLICY "Users create tontine pools" ON public.tontine_pools
+    FOR INSERT WITH CHECK (auth.uid() = creator_id OR public.check_is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Users update own tontine pools" ON public.tontine_pools;
+CREATE POLICY "Users update own tontine pools" ON public.tontine_pools
+    FOR UPDATE USING (auth.uid() = creator_id OR public.check_is_admin(auth.uid()))
+    WITH CHECK (auth.uid() = creator_id OR public.check_is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Admins manage tontine pools" ON public.tontine_pools;
+CREATE POLICY "Admins manage tontine pools" ON public.tontine_pools
+    FOR ALL USING (public.check_is_admin(auth.uid()));
+
+-- Table des contributions aux tontines
 CREATE TABLE IF NOT EXISTS public.tontine_contributions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tontine_id UUID NOT NULL REFERENCES public.tontine_pools(id) ON DELETE CASCADE,
@@ -265,19 +295,18 @@ ALTER TABLE public.tontine_contributions ENABLE ROW LEVEL SECURITY;
 CREATE INDEX IF NOT EXISTS idx_tontine_contrib_pool ON public.tontine_contributions(tontine_id);
 CREATE INDEX IF NOT EXISTS idx_tontine_contrib_user ON public.tontine_contributions(contributor_id);
 
-DO $$ BEGIN
-    CREATE POLICY "Public read tontine pools" ON public.tontine_pools FOR SELECT USING (true);
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
-DO $$ BEGIN
-    CREATE POLICY "Users read own tontine contributions" ON public.tontine_contributions
+-- RLS: Les clients ne peuvent voir et créer que leurs propres contributions aux tontines. Les admins ont le contrôle total.
+DROP POLICY IF EXISTS "Users read own tontine contributions" ON public.tontine_contributions;
+CREATE POLICY "Users read own tontine contributions" ON public.tontine_contributions
     FOR SELECT USING (auth.uid() = contributor_id OR public.check_is_admin(auth.uid()));
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
-DO $$ BEGIN
-    CREATE POLICY "Users create tontine contributions" ON public.tontine_contributions
-    FOR INSERT WITH CHECK (true);
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DROP POLICY IF EXISTS "Users create own tontine contributions" ON public.tontine_contributions;
+CREATE POLICY "Users create own tontine contributions" ON public.tontine_contributions
+    FOR INSERT WITH CHECK (auth.uid() = contributor_id OR public.check_is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Admins manage tontine contributions" ON public.tontine_contributions;
+CREATE POLICY "Admins manage tontine contributions" ON public.tontine_contributions
+    FOR ALL USING (public.check_is_admin(auth.uid()));
 
 
 -- =========================================================================
@@ -295,9 +324,23 @@ RETURNS JSONB AS $$
 DECLARE
     v_user_karma NUMERIC;
     v_new_votes NUMERIC;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Remplacement propre avec corps de fonction correct
+CREATE OR REPLACE FUNCTION public.vote_launchpad_prototype(
+    p_prototype_id UUID,
+    p_karma_points NUMERIC,
+    p_user_id UUID DEFAULT auth.uid()
+)
+RETURNS JSONB AS $$
+#variable_conflict use_variable
+DECLARE
+    v_user_karma NUMERIC;
+    v_new_votes NUMERIC;
 BEGIN
-    -- 1. Vérification du solde Karma de l'utilisateur
-    SELECT prof.karma_points INTO v_user_karma
+    -- 1. Vérification du solde Karma de l'utilisateur (karma_solidaire)
+    SELECT prof.karma_solidaire INTO v_user_karma
     FROM public.profiles AS prof
     WHERE prof.id = p_user_id
     FOR UPDATE;
@@ -308,7 +351,7 @@ BEGIN
 
     -- 2. Débit des points Karma
     UPDATE public.profiles AS prof
-    SET karma_points = prof.karma_points - p_karma_points
+    SET karma_solidaire = prof.karma_solidaire - p_karma_points
     WHERE prof.id = p_user_id;
 
     -- 3. Enregistrement du vote
@@ -384,7 +427,7 @@ BEGIN
         p_payment_gateway,
         COALESCE(p_tx_ref, 'TX-' || floor(random()*1000000)::TEXT),
         'completed'
-    ) RETURNING tontine_contributions.id INTO v_contrib_id;
+    ) RETURNING id INTO v_contrib_id;
 
     -- 3. Mise à jour atomique du total collecté
     v_new_collected := v_collected + p_amount_fcfa;
@@ -404,5 +447,24 @@ BEGIN
     );
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
+
+
+-- =========================================================================
+-- 7. TRIGGERS POUR LA GESTION DES TIMESTAMP (UPDATED_AT)
+-- =========================================================================
+DROP TRIGGER IF EXISTS set_nfc_digital_passports_timestamp ON public.nfc_digital_passports;
+CREATE TRIGGER set_nfc_digital_passports_timestamp
+    BEFORE UPDATE ON public.nfc_digital_passports
+    FOR EACH ROW EXECUTE FUNCTION public.handle_update_timestamp();
+
+DROP TRIGGER IF EXISTS set_launchpad_prototypes_timestamp ON public.launchpad_prototypes;
+CREATE TRIGGER set_launchpad_prototypes_timestamp
+    BEFORE UPDATE ON public.launchpad_prototypes
+    FOR EACH ROW EXECUTE FUNCTION public.handle_update_timestamp();
+
+DROP TRIGGER IF EXISTS set_tontine_pools_timestamp ON public.tontine_pools;
+CREATE TRIGGER set_tontine_pools_timestamp
+    BEFORE UPDATE ON public.tontine_pools
+    FOR EACH ROW EXECUTE FUNCTION public.handle_update_timestamp();
 
 COMMIT;

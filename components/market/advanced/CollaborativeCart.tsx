@@ -613,6 +613,27 @@ export default function CollaborativeCart({ isDarkMode }: CollaborativeCartProps
         </button>
       </div>
 
+      {/* Jauge d'Achat Groupé Dégressif & Don FHT Multiplié */}
+      <div className="w-full bg-gradient-to-r from-cyan-500/10 via-purple-500/10 to-orange-500/10 border border-cyan-500/20 px-6 py-4 rounded-3xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs shadow-[0_0_15px_rgba(0,229,255,0.05)] animate-pulse">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-bold">👥</span>
+          <span className="font-bold text-white">
+            {participants.length >= 5 
+              ? '🎉 Achat Groupé Activé (-15% Débloqué & Don FHT x2) !' 
+              : `${participants.length}/5 amis — Invitez ${Math.max(1, 5 - participants.length)} ami${5 - participants.length > 1 ? 's' : ''} pour débloquer -15% et doubler le don FHT`}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 w-full sm:w-48">
+          <div className="flex-1 h-2 rounded-full bg-white/10 overflow-hidden">
+            <div 
+              className="h-full bg-gradient-to-r from-cyan-400 to-[#FF7A00] transition-all duration-500 rounded-full"
+              style={{ width: `${Math.min(100, (participants.length / 5) * 100)}%` }}
+            />
+          </div>
+          <span className="font-mono text-[10px] text-cyan-300 font-bold">{Math.min(100, Math.round((participants.length / 5) * 100))}%</span>
+        </div>
+      </div>
+
       {/* Liste des articles */}
       <div className="space-y-4">
         {cartItems.length === 0 ? (

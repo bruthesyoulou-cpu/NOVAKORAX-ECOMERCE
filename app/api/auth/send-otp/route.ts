@@ -41,8 +41,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      message: "Code OTP généré et envoyé avec succès.",
-      otp // Renvoyé pour la simulation/maquette client
+      message: "Code OTP envoyé avec succès."
     });
   } catch (error) {
     console.error("Erreur send-otp :", error);

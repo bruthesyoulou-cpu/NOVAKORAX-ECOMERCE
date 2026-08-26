@@ -42,29 +42,18 @@ export async function POST(req: Request) {
       .maybeSingle();
 
     if (!profile) {
-      return NextResponse.json({ error: "Aucun profil trouvé avec cette adresse e-mail." }, { status: 404 });
+      return NextResponse.json({ error: "Identifiants de connexion incorrects." }, { status: 400 });
     }
 
     const inputHash = hashPin(pin);
 
     if (!profile.pin_hash) {
-      // Configuration automatique du PIN au premier essai pour simplifier le test/démo
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ pin_hash: inputHash })
-        .eq('id', profile.id);
+      return NextResponse.json({ error: "Identifiants de connexion incorrects." }, { status: 400 });
+    }
 
-      if (updateError) {
-        console.error("Erreur de sauvegarde du PIN :", updateError);
-        return NextResponse.json({ error: "Impossible de configurer le code PIN pour ce profil." }, { status: 500 });
-      }
-
-      console.log(`[PIN CONFIG] Code PIN configuré et hashé avec succès pour ${email}`);
-    } else {
-      // Comparer avec le hash stocké en base de données
-      if (profile.pin_hash !== inputHash) {
-        return NextResponse.json({ error: "Code PIN de sécurité incorrect." }, { status: 400 });
-      }
+    // Comparer avec le hash stocké en base de données
+    if (profile.pin_hash !== inputHash) {
+      return NextResponse.json({ error: "Identifiants de connexion incorrects." }, { status: 400 });
     }
 
     // Connexion réussie ! Définition des cookies

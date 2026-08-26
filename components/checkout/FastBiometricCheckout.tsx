@@ -179,6 +179,19 @@ export default function FastBiometricCheckout({
           </div>
         </div>
 
+        {/* Innovation 6: Diviser l'addition / Tontine (Wave / Orange Money) */}
+        <div className="pt-2 border-t border-white/5">
+          <button
+            type="button"
+            onClick={() => {
+              toast.success("👥 Tontine Digitale & Smart Split Activés ! Vos amis recevront un lien de paiement pour diviser l'addition.");
+            }}
+            className="w-full py-3 rounded-2xl bg-gradient-to-r from-cyan-500/10 via-purple-500/10 to-orange-500/10 border border-purple-500/30 text-purple-300 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-purple-500/20 transition-all cursor-pointer shadow-inner animate-pulse"
+          >
+            👥 Diviser l'addition / Tontine (Wave / Orange Money)
+          </button>
+        </div>
+
         {/* Section 1-Tap Biométrique ou Fallback PIN */}
         {!showPinFallback ? (
           <div className="space-y-3 pt-2">
