@@ -13,6 +13,17 @@ import DeliveryHub from '@/components/profile/DeliveryHub';
 import AdvancedOptionsHub from '@/components/profile/AdvancedOptionsHub';
 import ActivityHub from '@/components/profile/ActivityHub';
 import AIIKathHub from '@/components/profile/AIIKathHub';
+import {
+  GlassIdentityIcon,
+  GlassContactIcon,
+  GlassHistoryIcon,
+  GlassPaymentIcon,
+  GlassSupportIcon,
+  GlassDeliveryIcon,
+  GlassAdvancedIcon,
+  GlassActivityIcon,
+  GlassAIIcon
+} from '@/components/ui/icons/ProfileGlassmorphicIcons';
 
 // Import du hook utilisateur Supabase / S3
 import { useUserProfile } from '@/hooks/useUserProfile';
@@ -215,12 +226,20 @@ export default function ProfileHub({ isDarkMode, onBack }: ProfileHubProps) {
                   }}
                   className={`p-5 rounded-2xl border backdrop-blur-xl cursor-pointer transition-all duration-300 transform hover:scale-[1.03] ${
                     isDarkMode
-                      ? 'bg-[#0A1F44]/60 border-white/10 hover:border-[#00E5FF]'
-                      : 'bg-white/80 border-slate-200 hover:border-[#00E5FF]'
+                      ? 'bg-[#0A1F44]/60 border-white/10 hover:border-[var(--accent-primary)] hover:shadow-[0_0_20px_var(--accent-glow)]'
+                      : 'bg-white/80 border-slate-200 hover:border-[var(--accent-primary)] hover:shadow-[0_0_20px_rgba(0,0,0,0.05)]'
                   }`}
                 >
                   <div className="flex items-center space-x-3 mb-2">
-                    <span className="text-xl">{section.icon}</span>
+                    {section.id === 1 && <GlassIdentityIcon size={36} className="flex-shrink-0" />}
+                    {section.id === 2 && <GlassContactIcon size={36} className="flex-shrink-0" />}
+                    {section.id === 3 && <GlassHistoryIcon size={36} className="flex-shrink-0" />}
+                    {section.id === 4 && <GlassPaymentIcon size={36} className="flex-shrink-0" />}
+                    {section.id === 5 && <GlassSupportIcon size={36} className="flex-shrink-0" />}
+                    {section.id === 6 && <GlassDeliveryIcon size={36} className="flex-shrink-0" />}
+                    {section.id === 7 && <GlassAdvancedIcon size={36} className="flex-shrink-0" />}
+                    {section.id === 8 && <GlassActivityIcon size={36} className="flex-shrink-0" />}
+                    {section.id === 9 && <GlassAIIcon size={36} className="flex-shrink-0" />}
                     <h4 className="text-xs font-bold uppercase tracking-wider">{section.title}</h4>
                   </div>
                   <p className={`text-[11px] leading-relaxed ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>

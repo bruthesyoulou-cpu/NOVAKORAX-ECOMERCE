@@ -24,6 +24,7 @@ import ProfileHub from '@/components/ProfileHub';
 import HubVendeurCard from '@/components/HubVendeurCard';
 import KoraxScoreCard from '@/components/korax/KoraxScoreCard';
 import AdvancedMarketHub from '@/components/AdvancedMarketHub';
+import { GlassProfileIcon, GlassMarketIcon, GlassBoutiqueIcon, GlassFondationIcon } from '@/components/ui/icons/GlassmorphicIcons';
 import ContextualHelpDrawer from '@/components/common/ContextualHelpDrawer';
 import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
 import ComprehensiveInlineGuideSection from '@/components/help/ComprehensiveInlineGuideSection';
@@ -151,7 +152,6 @@ export default function MainDashboardHub() {
     setUserRole(role);
     setHomeSubSection('hub');
     setIsMobileNavOpen(false);
-    toast.success(`Espace actif : ${role === 'home' ? 'Hub Central' : role === 'client' ? 'Client' : role === 'vendeur' ? 'Vendeur Pro' : 'Livreur Terrain'}`);
     setTimeout(() => setAnimatingIcon(null), 800);
   };
 
@@ -334,12 +334,12 @@ export default function MainDashboardHub() {
                     onClick={() => setHomeSubSection('profile')}
                     className={`group relative p-5 sm:p-6 lg:p-7 rounded-2xl sm:rounded-3xl backdrop-blur-2xl shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.015] ${
                       isDarkMode 
-                        ? 'bg-gradient-to-b from-white/[0.07] via-white/[0.03] to-transparent border border-white/10 hover:border-[#00E5FF]/60 hover:shadow-[0_0_30px_rgba(0,229,255,0.15)]' 
-                        : 'bg-white border border-slate-200 shadow-md hover:shadow-xl hover:border-[#00E5FF]'
+                        ? 'bg-gradient-to-b from-white/[0.07] via-white/[0.03] to-transparent border border-white/10 hover:border-[var(--accent-primary)] hover:shadow-[0_0_30px_var(--accent-glow)]' 
+                        : 'bg-white border border-slate-200 shadow-md hover:shadow-xl hover:border-[var(--accent-primary)]'
                     }`}
                   >
                     <div className="flex items-center space-x-3.5 mb-3.5">
-                      <span className="text-2xl sm:text-3xl p-3 rounded-2xl bg-[#00E5FF]/10 text-[#00E5FF]">👤</span>
+                      <GlassProfileIcon size={56} className="flex-shrink-0" />
                       <div>
                         <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white">Profil</h3>
                         <p className={`text-[10px] sm:text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Sécurité & Paramètres</p>
@@ -354,12 +354,12 @@ export default function MainDashboardHub() {
                     onClick={() => setHomeSubSection('vendor')}
                     className={`group relative p-5 sm:p-6 lg:p-7 rounded-2xl sm:rounded-3xl backdrop-blur-2xl shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.015] ${
                       isDarkMode 
-                        ? 'bg-gradient-to-b from-white/[0.07] via-white/[0.03] to-transparent border border-white/10 hover:border-[#00E5FF]/60 hover:shadow-[0_0_30px_rgba(0,229,255,0.15)]' 
-                        : 'bg-white border border-slate-200 shadow-md hover:shadow-xl hover:border-[#00E5FF]'
+                        ? 'bg-gradient-to-b from-white/[0.07] via-white/[0.03] to-transparent border border-white/10 hover:border-[var(--accent-primary)] hover:shadow-[0_0_30px_var(--accent-glow)]' 
+                        : 'bg-white border border-slate-200 shadow-md hover:shadow-xl hover:border-[var(--accent-primary)]'
                     }`}
                   >
                     <div className="flex items-center space-x-3.5 mb-3.5">
-                      <span className="text-2xl sm:text-3xl p-3 rounded-2xl bg-[#00E5FF]/10 text-[#00E5FF]">🏪</span>
+                      <GlassBoutiqueIcon size={56} className="flex-shrink-0" />
                       <div>
                         <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white">Gestion Boutique</h3>
                         <p className={`text-[10px] sm:text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Hub Vendeur</p>
@@ -374,12 +374,12 @@ export default function MainDashboardHub() {
                     onClick={() => setHomeSubSection('market')}
                     className={`group relative p-5 sm:p-6 lg:p-7 rounded-2xl sm:rounded-3xl backdrop-blur-2xl shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.015] ${
                       isDarkMode 
-                        ? 'bg-gradient-to-b from-white/[0.07] via-white/[0.03] to-transparent border border-white/10 hover:border-[#00E5FF]/60 hover:shadow-[0_0_30px_rgba(0,229,255,0.15)]' 
-                        : 'bg-white border border-slate-200 shadow-md hover:shadow-xl hover:border-[#00E5FF]'
+                        ? 'bg-gradient-to-b from-white/[0.07] via-white/[0.03] to-transparent border border-white/10 hover:border-[var(--accent-primary)] hover:shadow-[0_0_30px_var(--accent-glow)]' 
+                        : 'bg-white border border-slate-200 shadow-md hover:shadow-xl hover:border-[var(--accent-primary)]'
                     }`}
                   >
                     <div className="flex items-center space-x-3.5 mb-3.5">
-                      <span className="text-2xl sm:text-3xl p-3 rounded-2xl bg-[#00E5FF]/10 text-[#00E5FF]">🛍️</span>
+                      <GlassMarketIcon size={56} className="flex-shrink-0" />
                       <div>
                         <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white">Market</h3>
                         <p className={`text-[10px] sm:text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Boutique en ligne</p>
@@ -394,12 +394,12 @@ export default function MainDashboardHub() {
                     onClick={() => setHomeSubSection('foundation')}
                     className={`group relative p-5 sm:p-6 lg:p-7 rounded-2xl sm:rounded-3xl backdrop-blur-2xl shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.015] ${
                       isDarkMode 
-                        ? 'bg-gradient-to-b from-white/[0.07] via-white/[0.03] to-transparent border border-white/10 hover:border-[#FF7A00]/60 hover:shadow-[0_0_30px_rgba(255,122,0,0.15)]' 
-                        : 'bg-white border border-slate-200 shadow-md hover:shadow-xl hover:border-[#FF7A00]'
+                        ? 'bg-gradient-to-b from-white/[0.07] via-white/[0.03] to-transparent border border-white/10 hover:border-[var(--accent-primary)] hover:shadow-[0_0_30px_var(--accent-glow)]' 
+                        : 'bg-white border border-slate-200 shadow-md hover:shadow-xl hover:border-[var(--accent-primary)]'
                     }`}
                   >
                     <div className="flex items-center space-x-3.5 mb-3.5">
-                      <span className="text-2xl sm:text-3xl p-3 rounded-2xl bg-[#FF7A00]/10 text-[#FF7A00]">🤝</span>
+                      <GlassFondationIcon size={56} className="flex-shrink-0" />
                       <div>
                         <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white">Fondation HT</h3>
                         <p className={`text-[10px] sm:text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Heaven Terrence</p>
@@ -486,40 +486,40 @@ export default function MainDashboardHub() {
           <div className="space-y-6 animate-fadeIn w-full">
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap p-1.5 rounded-2xl bg-black/40 border border-white/10 gap-1 w-full">
               <button
-                onClick={() => { setActiveClientTab('market'); toast.info("Affichage : Market"); }}
+                onClick={() => { setActiveClientTab('market'); }}
                 className={`py-2.5 px-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 flex-1 ${
                   activeClientTab === 'market' 
-                    ? 'bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 shadow-[0_0_20px_rgba(0,229,255,0.4)]' 
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-text)] shadow-[0_0_20px_var(--accent-glow)]' 
                     : 'text-slate-400 hover:text-white hover:bg-white/5'
                 }`}
               >
                 <ShoppingBag size={14} /> Market
               </button>
               <button
-                onClick={() => { setActiveClientTab('social'); toast.info("Affichage : Fil Social"); }}
+                onClick={() => { setActiveClientTab('social'); }}
                 className={`py-2.5 px-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 flex-1 ${
                   activeClientTab === 'social' 
-                    ? 'bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 shadow-[0_0_20px_rgba(0,229,255,0.4)]' 
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-text)] shadow-[0_0_20px_var(--accent-glow)]' 
                     : 'text-slate-400 hover:text-white hover:bg-white/5'
                 }`}
               >
                 <Video size={14} /> Social
               </button>
               <button
-                onClick={() => { setActiveClientTab('foundation'); toast.info("Affichage : Fondation"); }}
+                onClick={() => { setActiveClientTab('foundation'); }}
                 className={`py-2.5 px-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 flex-1 ${
                   activeClientTab === 'foundation' 
-                    ? 'bg-gradient-to-r from-[#FF7A00] to-amber-600 text-white shadow-[0_0_20px_rgba(255,122,0,0.4)]' 
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-text)] shadow-[0_0_20px_var(--accent-glow)]' 
                     : 'text-slate-400 hover:text-white hover:bg-white/5'
                 }`}
               >
                 <Heart size={14} /> Fondation
               </button>
               <button
-                onClick={() => { setActiveClientTab('reviews'); toast.info("Affichage : Avis"); }}
+                onClick={() => { setActiveClientTab('reviews'); }}
                 className={`py-2.5 px-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 flex-1 ${
                   activeClientTab === 'reviews' 
-                    ? 'bg-gradient-to-r from-amber-400 to-yellow-600 text-slate-950 shadow-[0_0_20px_rgba(255,191,0,0.4)]' 
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-text)] shadow-[0_0_20px_var(--accent-glow)]' 
                     : 'text-slate-400 hover:text-white hover:bg-white/5'
                 }`}
               >

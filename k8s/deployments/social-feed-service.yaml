@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: social-feed-service
+  namespace: novakorax
+  labels:
+    app: social-feed-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: social-feed-service
+  template:
+    metadata:
+      labels:
+        app: social-feed-service
+    spec:
+      containers:
+      - name: social-feed-service
+        image: gcr.io/novakorax-production/social-feed-service:v2.4.1
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3002
+        env:
+        - name: NODE_ENV
+          value: "production"
+        - name: REDIS_URL
+          value: "redis://redis-service.novakorax.svc.cluster.local:6379"
+        resources:
+          limits:
+            cpu: "2"
+            memory: 2048Mi
+          requests:
+            cpu: 1000m
+            memory: 1024Mi
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 3002
+          initialDelaySeconds: 20
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 3002
+          initialDelaySeconds: 25
+          periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: social-feed-service
+  namespace: novakorax
+spec:
+  ports:
+  - port: 80
+    targetPort: 3002
+  selector:
+    app: social-feed-service
+  type: ClusterIP
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: social-feed-service-hpa
+  namespace: novakorax
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: social-feed-service
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 80

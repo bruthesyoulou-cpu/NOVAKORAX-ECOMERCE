@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "../styles/globals.css";
 import { GlobalAppSettingsProvider } from "@/components/profile/settings/GlobalAppSettingsContext";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { AccentColorProvider } from "@/providers/AccentColorProvider";
 import SentinelGlobalListener from "@/components/SentinelGlobalListener";
 import InactivityProvider from "@/components/auth/InactivityProvider";
 
@@ -52,12 +54,14 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <ThemeProvider>
-          <GlobalAppSettingsProvider>
-            <InactivityProvider>
-              <SentinelGlobalListener />
-              {children}
-            </InactivityProvider>
-          </GlobalAppSettingsProvider>
+          <AccentColorProvider>
+            <GlobalAppSettingsProvider>
+              <InactivityProvider>
+                <SentinelGlobalListener />
+                {children}
+              </InactivityProvider>
+            </GlobalAppSettingsProvider>
+          </AccentColorProvider>
         </ThemeProvider>
       </body>
     </html>

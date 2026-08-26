@@ -1,0 +1,52 @@
+/* styles/globals.css */
+
+/* Définition par défaut des variables CSS d'accentuation sur la racine */
+:root {
+  --accent-primary: #D4AF37; /* Or Solaire par défaut */
+  --accent-glow: rgba(212, 175, 55, 0.4);
+  --accent-border: rgba(212, 175, 55, 0.3);
+  --accent-gradient: linear-gradient(135deg, var(--accent-primary), #00F0FF);
+  --accent-text: #ffffff;
+}
+
+/* Thème Clair haute lisibilité */
+html.light {
+  --bg-primary: #F8F9FA;
+  --bg-secondary: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #4B5563;
+  --border-accent: #E5E7EB;
+  
+  --bg-card: #FFFFFF;
+  --bg-input: #FFFFFF;
+}
+
+/* Thème Sombre néo-futuriste */
+html.dark {
+  --bg-primary: #050505;
+  --bg-secondary: #121212;
+  --text-primary: #FFFFFF;
+  --text-secondary: #9CA3AF;
+  --border-accent: #1F2937;
+  
+  --bg-card: #0A0A0A;
+  --bg-input: #121212;
+}
+
+/* Application dynamique sur les boutons, cartes et bordures */
+.nkx-accent-bg {
+  background-color: var(--accent-primary) !important;
+  color: var(--accent-text) !important;
+}
+
+.nkx-accent-text {
+  color: var(--accent-primary) !important;
+}
+
+.nkx-accent-border {
+  border-color: var(--accent-primary) !important;
+}
+
+.nkx-accent-glow-shadow {
+  box-shadow: 0 0 20px var(--accent-glow) !important;
+}

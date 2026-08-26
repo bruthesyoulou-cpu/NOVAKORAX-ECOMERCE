@@ -82,12 +82,21 @@ export default function KoraxKarmaBadge({
   const strokeDashoffset = circumference - (normalizedScore / 1000) * circumference;
 
   return (
-    <div className="flex flex-col items-center justify-center p-4">
+    <div className="flex flex-col items-center justify-center p-4" style={{
+      // @ts-ignore
+      '--accent-primary': normalizedScore >= 900 ? '#D946EF' : normalizedScore >= 700 ? '#06B6D4' : normalizedScore >= 500 ? '#F59E0B' : '#94A3B8',
+      '--accent-gradient': `linear-gradient(to top right, var(--tw-gradient-stops))`,
+      '--accent-glow': tierInfo.neonColor
+    } as React.CSSProperties}>
       {/* Badge Interactif Animé */}
       <div 
         onClick={() => interactive && setShowDetails(!showDetails)}
-        className={`relative rounded-full cursor-pointer transition-all duration-500 transform hover:scale-105 active:scale-95 flex items-center justify-center bg-black/60 border ${tierInfo.glowClass}`}
-        style={{ width: size, height: size }}
+        className="relative rounded-full cursor-pointer transition-all duration-500 transform hover:scale-105 active:scale-95 flex items-center justify-center bg-white/[0.03] border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.37)] shadow-[inset_0_0_20px_rgba(255,255,255,0.05)]"
+        style={{ 
+          width: size, 
+          height: size,
+          boxShadow: '0 0 20px var(--accent-glow)'
+        }}
       >
         {/* SVG de progression circulaire */}
         <svg 
@@ -123,15 +132,18 @@ export default function KoraxKarmaBadge({
           {/* Définitions des gradients colorés */}
           <defs>
             <linearGradient id={`gradient-${normalizedScore}`} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor={normalizedScore >= 900 ? '#D946EF' : normalizedScore >= 700 ? '#06B6D4' : normalizedScore >= 500 ? '#F59E0B' : '#94A3B8'} />
-              <stop offset="100%" stopColor={normalizedScore >= 900 ? '#EC4899' : normalizedScore >= 700 ? '#3B82F6' : normalizedScore >= 500 ? '#D97706' : '#64748B'} />
+              <stop offset="0%" stopColor="var(--accent-primary)" />
+              <stop offset="100%" stopColor="#00F0FF" />
             </linearGradient>
           </defs>
         </svg>
 
         {/* Contenu textuel à l'intérieur du cercle */}
         <div className="text-center z-10 flex flex-col items-center px-3">
-          <span className={`text-[10px] font-mono tracking-widest uppercase opacity-75 font-semibold ${tierInfo.textColor}`}>
+          <span 
+            className="text-[10px] font-mono tracking-widest uppercase opacity-75 font-semibold"
+            style={{ color: 'var(--accent-primary)' }}
+          >
             Korax
           </span>
           <span className="text-2xl font-black font-mono leading-none tracking-tight text-white mt-0.5">
@@ -146,7 +158,9 @@ export default function KoraxKarmaBadge({
         </div>
 
         {/* Icône de réputation flottante */}
-        <div className={`absolute -top-1 -right-1 p-1.5 rounded-full bg-gradient-to-tr ${tierInfo.color} text-slate-950 shadow-lg border border-white/20 scale-90`}>
+        <div 
+          className={`absolute -top-1 -right-1 p-1.5 rounded-full text-slate-950 shadow-lg border border-white/20 scale-90 bg-gradient-to-tr ${tierInfo.color}`}
+        >
           <ShieldCheck size={14} className="animate-bounce" style={{ animationDuration: '3s' }} />
         </div>
       </div>
@@ -165,12 +179,23 @@ export default function KoraxKarmaBadge({
 
       {/* Modal / Bulle de détails si cliqué et interactif */}
       {interactive && showDetails && (
-        <div className="mt-4 p-4 rounded-2xl bg-slate-950/90 border border-white/10 shadow-2xl text-left max-w-xs animate-slideDown">
+        <div 
+          className="mt-4 p-4 rounded-2xl bg-black/80 border backdrop-blur-xl shadow-2xl text-left max-w-xs animate-slideDown"
+          style={{
+            borderColor: 'var(--accent-border)',
+            boxShadow: '0 8px 32px var(--accent-glow)'
+          }}
+        >
           <div className="flex items-center justify-between border-b border-white/5 pb-2 mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 font-mono">Fiche de Réputation IA</span>
+            <span 
+              className="text-[10px] font-black uppercase tracking-wider font-mono"
+              style={{ color: 'var(--accent-primary)' }}
+            >
+              Fiche de Réputation IA
+            </span>
             <button 
               onClick={() => setShowDetails(false)}
-              className="text-[10px] text-slate-400 hover:text-white"
+              className="text-[10px] text-slate-400 hover:text-white cursor-pointer"
             >
               ✕ Fermer
             </button>
@@ -184,7 +209,7 @@ export default function KoraxKarmaBadge({
             <div className="pt-2 border-t border-white/5 space-y-1.5 font-mono text-[9px] text-slate-400">
               <div className="flex justify-between">
                 <span>Régularité Commandes</span>
-                <span className="text-[#00E5FF] font-bold">Inclus</span>
+                <span className="font-bold" style={{ color: 'var(--accent-primary)' }}>Inclus</span>
               </div>
               <div className="flex justify-between">
                 <span>Dons FHT Solidaires</span>
@@ -198,7 +223,7 @@ export default function KoraxKarmaBadge({
             
             <div className="flex justify-between items-center bg-white/5 p-2 rounded-xl border border-white/5 mt-2">
               <span className="text-[10px] text-slate-400 font-bold">Prochain palier :</span>
-              <span className="text-[10px] text-white font-black font-mono">
+              <span className="text-[10px] font-black font-mono text-white">
                 {normalizedScore >= 900 ? 'MAXIMUM' : normalizedScore >= 700 ? '900 pts (Guardian)' : normalizedScore >= 500 ? '700 pts (Platinum)' : normalizedScore >= 300 ? '500 pts (Gold)' : '300 pts (Silver)'}
               </span>
             </div>

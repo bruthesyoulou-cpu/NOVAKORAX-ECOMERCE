@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { ShieldCheck, Sparkles, Trophy, Heart, ShoppingBag, Video, Bot, Award, ArrowUpRight } from 'lucide-react';
 
 import KoraxKarmaBadge from '@/components/market/shared/KoraxKarmaBadge';
+import { GlassTrophyIcon } from '@/components/ui/icons/ProfileGlassmorphicIcons';
 
 type KoraxScoreCardProps = {
   isDarkMode: boolean;
@@ -50,8 +51,8 @@ export default function KoraxScoreCard({ isDarkMode }: KoraxScoreCardProps) {
       {/* En-tête du Korax Score */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-5">
         <div className="flex items-center gap-3">
-          <div className="p-3 sm:p-3.5 rounded-2xl bg-gradient-to-tr from-[#00E5FF]/20 to-[#FF7A00]/20 text-[#00E5FF] border border-[#00E5FF]/30 shadow-inner flex-shrink-0">
-            <Trophy size={24} className="sm:w-7 sm:h-7" />
+          <div className="p-2 sm:p-2.5 rounded-2xl bg-white/5 border border-white/10 shadow-[0_0_15px_var(--accent-glow)] flex-shrink-0">
+            <GlassTrophyIcon size={44} />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">

@@ -8,7 +8,7 @@ import ApiKeysTab from '@/components/profile/advanced/ApiKeysTab';
 import PrivacySettingsTab from '@/components/profile/advanced/PrivacySettingsTab';
 import SecurityHistoryTab from '@/components/profile/advanced/SecurityHistoryTab';
 import AdvancedSmartAI from '@/components/profile/advanced/AdvancedSmartAI';
-import GlobalAppSettingsHub from '@/components/profile/settings/GlobalAppSettingsHub';
+import GlobalSettingsCard from '@/components/profile/GlobalSettingsCard';
 import DevicePermissionsTab from '@/components/profile/advanced/DevicePermissionsTab';
 
 type AdvancedOptionsHubProps = {
@@ -77,10 +77,7 @@ export default function AdvancedOptionsHub({ isDarkMode, onBack, onNavigateToSec
         {activeTab === 'history' && <SecurityHistoryTab isDarkMode={isDarkMode} />}
         {activeTab === 'ai' && <AdvancedSmartAI isDarkMode={isDarkMode} />}
         {activeTab === 'globals' && (
-          <GlobalAppSettingsHub 
-            isDarkMode={isDarkMode} 
-            onToggleDarkMode={onToggleDarkMode || (() => {})} 
-          />
+          <GlobalSettingsCard />
         )}
       </div>
 
