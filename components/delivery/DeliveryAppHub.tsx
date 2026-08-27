@@ -11,7 +11,7 @@ import DeliveryCourierStats from './DeliveryCourierStats';
 import DeliveryAIOptimizer from './DeliveryAIOptimizer';
 import DeliveryBlockchainBadge from './DeliveryBlockchainBadge';
 import DeliveryAdminSyncPanel from './DeliveryAdminSyncPanel';
-import DeliverySidebar from './DeliverySidebar';
+import UnifiedDeliveryDrawer from './UnifiedDeliveryDrawer';
 import { DeliveryOfflineManager } from '@/utils/deliveryOfflineSync';
 import { supabase } from '@/utils/supabaseClient';
 import { useRobustGeolocation } from '@/hooks/useRobustGeolocation';
@@ -538,19 +538,22 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
             />
           )}
 
-          {/* Panneau latéral (Sidebar) */}
+          {/* Panneau latéral (Unified Drawer) */}
           <div className={`fixed lg:static inset-y-0 left-0 z-50 w-72 bg-[#030712] border-r border-white/10 flex flex-col flex-shrink-0 transform transition-transform duration-300 ease-in-out ${
             isMobileMenuOpen ? 'translate-x-0 shadow-[0_0_50px_rgba(0,229,255,0.3)]' : '-translate-x-full lg:translate-x-0'
           }`}>
-            <DeliverySidebar
+            <UnifiedDeliveryDrawer
               currentStep={authStep}
               onNavigate={(step) => {
                 if (step === 'login' || step === 'register' || step === 'id_verification' || step === 'dashboard') {
                   setAuthStep(step as any);
-                  setIsMobileMenuOpen(false);
                 }
               }}
               isIdVerified={true}
+              isOnline={isOnline}
+              setIsOnline={setIsOnline}
+              onClose={() => setIsMobileMenuOpen(false)}
+              courierEmail={authEmail || undefined}
             />
           </div>
 
