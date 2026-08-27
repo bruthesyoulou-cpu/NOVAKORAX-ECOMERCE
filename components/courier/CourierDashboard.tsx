@@ -244,9 +244,9 @@ export default function CourierDashboard({ isDarkMode = true }: CourierDashboard
                 <p className="text-[9px] text-slate-400 font-mono">
                   {coords ? `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}` : 'Acquisition du signal...'}
                 </p>
-                {coords && source !== 'gps' && (
+                {coords && coords.source !== 'gps' && (
                   <span className="text-[8px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold">
-                    ⚠️ GPS Secours ({source === 'ip' ? 'IP Réseau' : 'Manuel'})
+                    ⚠️ GPS Secours ({coords.source === 'network' ? 'IP Réseau' : 'Manuel'})
                   </span>
                 )}
               </div>

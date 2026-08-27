@@ -2,6 +2,33 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/utils/supabaseClient';
 import { MasterBridgeFederation, AiAgentTelemetry } from '@/lib/ai/masterBridgeFederation';
 
+// Interface typée pour le contexte fédéré IA
+interface FederatedUser {
+  id?: string;
+  nickname?: string;
+  email?: string;
+  role?: string;
+  profile_type?: string;
+}
+
+interface CourierDetails {
+  status?: 'online' | 'offline' | string;
+  is_online?: boolean;
+  vehicle_type?: string;
+  current_mission_id?: string;
+  badge?: string;
+  rating?: number;
+  total_deliveries?: number;
+}
+
+export interface FederatedMergedContext {
+  client_service: "kath" | "vision" | "culture_tutor" | "market_recommender";
+  user?: FederatedUser;
+  courier_details?: CourierDetails;
+  telemetry?: Record<string, unknown>;
+  [key: string]: any; // Permet l'extension dynamique
+}
+
 interface FederatedRequest {
   service_id: 'kath' | 'vision' | 'culture_tutor' | 'market_recommender';
   message: string;
@@ -41,7 +68,7 @@ export async function POST(req: NextRequest) {
     const federatedContext = await federation.getFederatedContext(userId);
     
     // Fusionner les surcharges de contexte spécifiques envoyées par le client
-    const mergedContext = {
+    const mergedContext: FederatedMergedContext = {
       ...federatedContext,
       ...context_override,
       client_service: service_id

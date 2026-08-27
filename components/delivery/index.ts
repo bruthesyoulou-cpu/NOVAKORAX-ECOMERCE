@@ -18,5 +18,6 @@ export { default as SwitchToMarketButton } from './SwitchToMarketButton';
 export { default as OfflineSyncBadge } from './OfflineSyncBadge';
 export { default as QuickSupportAction } from './QuickSupportAction';
 export { default as DeliverySettingsModal } from './DeliverySettingsModal';
+export { default as ManualDeliveryPinModal } from './ManualDeliveryPinModal';
 export * from './deliveryConfig';
 export * from './deliveryHubConfig';

@@ -6,6 +6,7 @@ import { triggerHapticClick, triggerHapticSuccess, triggerHapticWarning } from '
 import { supabase } from '@/utils/supabaseClient';
 import { useRobustGeolocation } from '@/hooks/useRobustGeolocation';
 import { toast } from 'sonner';
+import ManualDeliveryPinModal from './ManualDeliveryPinModal';
 
 type ProofOfDeliveryModalProps = {
   isOpen: boolean;
@@ -30,6 +31,7 @@ export default function ProofOfDeliveryModal({
   const [clientAbsent, setClientAbsent] = useState(false);
   const [signatureData, setSignatureData] = useState<string | null>(null);
   const [manualCode, setManualCode] = useState('');
+  const [pinModalOpen, setPinModalOpen] = useState(false);
   
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -288,6 +290,14 @@ export default function ProofOfDeliveryModal({
 
               <button
                 type="button"
+                onClick={() => { triggerHapticClick(); setPinModalOpen(true); }}
+                className="w-full py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold hover:bg-amber-500/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                Problème de caméra ? Saisir le code secret à 6 chiffres
+              </button>
+
+              <button
+                type="button"
                 onClick={handleScanSuccess}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00E5FF] to-blue-600 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg cursor-pointer"
               >
@@ -365,6 +375,19 @@ export default function ProofOfDeliveryModal({
           )}
         </div>
       </div>
+
+      <ManualDeliveryPinModal
+        isOpen={pinModalOpen}
+        onClose={() => setPinModalOpen(false)}
+        orderNumber={currentOrder?.id || manualCode || 'CMD-9081'}
+        onSuccess={() => {
+          if (!currentOrder) {
+            const matched = lookupOrder(manualCode || 'CMD-9081');
+            if (matched) setCurrentOrder(matched);
+          }
+          setStep('signature');
+        }}
+      />
     </div>
   );
 }
