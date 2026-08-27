@@ -169,9 +169,9 @@ export default function UnifiedDeliveryDrawer({
           <span className="text-[9px] font-mono text-slate-500 uppercase tracking-widest block px-2">Opérations Terrain</span>
           
           <button
-            onClick={() => handleNavigation('dashboard')}
+            onClick={() => handleNavigation('missions')}
             className={`w-full min-h-[48px] flex items-center gap-3.5 p-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-              currentStep === 'dashboard'
+              currentStep === 'missions'
                 ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300'
                 : 'bg-white/5 hover:bg-white/10 border-white/5 text-slate-300'
             }`}
@@ -181,8 +181,12 @@ export default function UnifiedDeliveryDrawer({
           </button>
 
           <button
-            onClick={() => handleNavigation('dashboard')}
-            className="w-full min-h-[48px] flex items-center gap-3.5 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-xs font-bold text-slate-300 transition-all cursor-pointer"
+            onClick={() => handleNavigation('scanner')}
+            className={`w-full min-h-[48px] flex items-center gap-3.5 p-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+              currentStep === 'scanner'
+                ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300'
+                : 'bg-white/5 hover:bg-white/10 border-white/5 text-slate-300'
+            }`}
           >
             <ScanLaserEffect className="h-5 w-5" />
             <span>📦 Scanner Colis / Preuves</span>
@@ -193,17 +197,28 @@ export default function UnifiedDeliveryDrawer({
         <div className="space-y-2">
           <span className="text-[9px] font-mono text-slate-500 uppercase tracking-widest block px-2">Finances & Impact</span>
           
-          <div className="w-full min-h-[48px] flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5 text-xs">
+          <button
+            onClick={() => handleNavigation('wallet')}
+            className={`w-full min-h-[48px] flex items-center justify-between p-3 rounded-xl border text-xs transition-all cursor-pointer text-left ${
+              currentStep === 'wallet'
+                ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300'
+                : 'bg-white/5 hover:bg-white/10 border-white/5 text-slate-300'
+            }`}
+          >
             <div className="flex items-center gap-3.5 font-bold text-slate-300">
               <ShinyWallet className="h-5 w-5" />
               <span>💰 Mon Portefeuille</span>
             </div>
             <span className="font-mono font-black text-emerald-400">{balance.toLocaleString()} F</span>
-          </div>
+          </button>
 
           <button
-            onClick={() => handleNavigation('dashboard')}
-            className="w-full min-h-[48px] flex items-center gap-3.5 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-xs font-bold text-slate-300 transition-all cursor-pointer"
+            onClick={() => handleNavigation('stats')}
+            className={`w-full min-h-[48px] flex items-center gap-3.5 p-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+              currentStep === 'stats'
+                ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300'
+                : 'bg-white/5 hover:bg-white/10 border-white/5 text-slate-300'
+            }`}
           >
             <BarChart3 size={20} className="text-[#00E5FF]" />
             <span>📊 Statistiques de livraison</span>
@@ -234,8 +249,12 @@ export default function UnifiedDeliveryDrawer({
           </button>
 
           <button
-            onClick={() => handleNavigation('register')}
-            className="w-full min-h-[48px] flex items-center gap-3.5 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-xs font-bold text-slate-300 transition-all cursor-pointer"
+            onClick={() => handleNavigation('settings')}
+            className={`w-full min-h-[48px] flex items-center gap-3.5 p-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+              currentStep === 'settings'
+                ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300'
+                : 'bg-white/5 hover:bg-white/10 border-white/5 text-slate-300'
+            }`}
           >
             <Settings size={20} className="text-slate-400" />
             <span>⚙️ Paramètres</span>

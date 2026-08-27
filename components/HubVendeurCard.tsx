@@ -4,19 +4,14 @@ import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { 
   Store, 
-  ShieldCheck, 
   Heart, 
   Lock, 
   Unlock, 
-  Users, 
   Plus, 
-  CheckCircle, 
   RefreshCw, 
   Package, 
   Truck, 
   Navigation, 
-  ChevronRight, 
-  Settings,
   LogOut
 } from 'lucide-react';
 import { useAuthSignOut } from '@/hooks/useAuthSignOut';
@@ -28,6 +23,52 @@ import { StoreTier } from '@/components/market/pro/storeTiersConfig';
 import ShopBusinessCard from '@/components/market/shared/ShopBusinessCard';
 import ContextualHelpDrawer from '@/components/common/ContextualHelpDrawer';
 import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
+import { User } from '@supabase/supabase-js';
+
+interface Shop {
+  id: string;
+  owner_id: string;
+  name: string;
+  description?: string;
+  subscription_plan?: string;
+  status?: string;
+  domain_name?: string;
+}
+
+interface Product {
+  id: string;
+  shop_id: string;
+  name: string;
+  price: number;
+  stock?: number;
+  description?: string;
+  category?: string;
+  sizes?: string;
+  colors?: string;
+}
+
+interface Delivery {
+  id: string;
+  shop_id: string;
+  order_number: string;
+  customer_name: string;
+  customer_phone: string;
+  delivery_address: string;
+  courier_id?: string;
+  status: string;
+  donation_amount?: number;
+  foundation_micro_donation?: boolean;
+  blockchain_hash?: string;
+}
+
+interface Courier {
+  id: string;
+  profile_id: string;
+  name: string;
+  status?: string;
+  rating?: number;
+  badge?: string;
+}
 
 type HubVendeurCardProps = {
   isDarkMode: boolean;
@@ -36,19 +77,18 @@ type HubVendeurCardProps = {
 export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
   const { handleSignOut } = useAuthSignOut();
   const [isTermsOpen, setIsTermsOpen] = useState(false);
-  const [adminBypassActive, setAdminBypassActive] = useState<boolean>(false);
   const [vendorTier, setVendorTier] = useState<StoreTier>('basic');
-  const [selectedSubView, setSelectedSubView] = useState<'dashboard' | 'privileges' | 'catalog' | 'logistics' | 'followers'>('dashboard');
+  const [selectedSubView, setSelectedSubView] = useState<'dashboard' | 'privileges' | 'catalog' | 'logistics' | 'followers' | 'business_card'>('dashboard');
 
   // Supabase states
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  const [currentShop, setCurrentShop] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [currentShop, setCurrentShop] = useState<Shop | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [products, setProducts] = useState<any[]>([]);
-  const [deliveries, setDeliveries] = useState<any[]>([]);
-  const [couriers, setCouriers] = useState<any[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [deliveries, setDeliveries] = useState<Delivery[]>([]);
+  const [couriers, setCouriers] = useState<Courier[]>([]);
   const [followerCount, setFollowerCount] = useState<number>(0);
-  const [selectedDelivery, setSelectedDelivery] = useState<any>(null);
+  const [selectedDelivery, setSelectedDelivery] = useState<Delivery | null>(null);
 
   // Shop creation form state
   const [shopNameInput, setShopNameInput] = useState('');
@@ -72,7 +112,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
   const [enableDonation, setEnableDonation] = useState(true);
 
   // Initialisation et chargement des données Supabase
-  const initializeHub = async () => {
+  const initializeHub = React.useCallback(async () => {
     setLoading(true);
     try {
       // 1. Obtenir l'utilisateur actuellement connecté
@@ -118,15 +158,16 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
 
       // Charger tous les livreurs de la plateforme
       await loadCouriers();
-    } catch (err: any) {
-      console.error("Erreur d'initialisation du Hub Vendeur :", err.message);
+    } catch (err) {
+      const error = err as Error;
+      console.error("Erreur d'initialisation du Hub Vendeur :", error.message);
       toast.error("Impossible de charger les données Supabase.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const loadShopData = async (shopId: string) => {
+  const loadShopData = React.useCallback(async (shopId: string) => {
     try {
       // Charger les produits de la boutique
       const { data: prodData } = await supabase
@@ -150,23 +191,33 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
         .select('*', { count: 'exact', head: true })
         .eq('shop_id', shopId);
       setFollowerCount(count || 0);
-    } catch (err: any) {
-      console.error("Erreur de rafraîchissement des données :", err.message);
+    } catch (err) {
+      const error = err as Error;
+      console.error("Erreur de rafraîchissement des données :", error.message);
     }
-  };
+  }, []);
 
-  const loadCouriers = async () => {
+  const loadCouriers = React.useCallback(async () => {
     try {
       const { data } = await supabase.from('couriers').select('*');
       if (data) setCouriers(data);
-    } catch (err: any) {
-      console.error("Erreur de chargement des livreurs :", err.message);
+    } catch (err) {
+      const error = err as Error;
+      console.error("Erreur de chargement des livreurs :", error.message);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    initializeHub();
-  }, []);
+    let active = true;
+    if (active) {
+      Promise.resolve().then(() => {
+        initializeHub();
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [initializeHub]);
 
   // Création d'une nouvelle boutique Supabase
   const handleCreateShop = async (e: React.FormEvent) => {
@@ -201,8 +252,9 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
         setVendorTier(shopPlanInput);
         await loadShopData(data[0].id);
       }
-    } catch (err: any) {
-      toast.error(`Erreur de création : ${err.message}`);
+    } catch (err) {
+      const error = err as Error;
+      toast.error(`Erreur de création : ${error.message}`);
     } finally {
       setLoading(false);
     }
@@ -239,8 +291,9 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
       setProdPrice('');
       setProdDesc('');
       await loadShopData(currentShop.id);
-    } catch (err: any) {
-      toast.error(`Erreur d'ajout : ${err.message}`);
+    } catch (err) {
+      const error = err as Error;
+      toast.error(`Erreur d'ajout : ${error.message}`);
     } finally {
       setLoading(false);
     }
@@ -257,7 +310,6 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
 
     setLoading(true);
     try {
-      const selectedCourier = couriers.find(c => c.id === selectedCourierId);
       const { error } = await supabase.from('deliveries').insert({
         shop_id: currentShop.id,
         courier_id: selectedCourierId || null,
@@ -279,8 +331,9 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
       setDelAddress('');
       setSelectedCourierId('');
       await loadShopData(currentShop.id);
-    } catch (err: any) {
-      toast.error(`Erreur d'enregistrement : ${err.message}`);
+    } catch (err) {
+      const error = err as Error;
+      toast.error(`Erreur d'enregistrement : ${error.message}`);
     } finally {
       setLoading(false);
     }
@@ -302,8 +355,9 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
         toast.success(`✨ Formule mise à jour en base de données : ${newTier.toUpperCase()}`);
         setCurrentShop({ ...currentShop, subscription_plan: newTier });
         await loadShopData(currentShop.id);
-      } catch (err: any) {
-        toast.error(`Erreur d'abonnement : ${err.message}`);
+      } catch (err) {
+        const error = err as Error;
+        toast.error(`Erreur d'abonnement : ${error.message}`);
       } finally {
         setLoading(false);
       }
@@ -325,8 +379,9 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
         setSelectedDelivery({ ...selectedDelivery, status: newStatus });
       }
       if (currentShop) await loadShopData(currentShop.id);
-    } catch (err: any) {
-      toast.error(`Erreur : ${err.message}`);
+    } catch (err) {
+      const error = err as Error;
+      toast.error(`Erreur : ${error.message}`);
     }
   };
 
@@ -344,8 +399,9 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
 
       toast.success("Livreurs partenaires de test insérés !");
       await loadCouriers();
-    } catch (err: any) {
-      toast.error(`Erreur d'insertion : ${err.message}`);
+    } catch (err) {
+      const error = err as Error;
+      toast.error(`Erreur d'insertion : ${error.message}`);
     } finally {
       setLoading(false);
     }
@@ -363,15 +419,15 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
       if (error) throw error;
       toast.success("Nouvel abonné test associé à votre boutique !");
       await loadShopData(currentShop.id);
-    } catch (err: any) {
-      toast.error(`Abonnement échoué : ${err.message}`);
+    } catch (err) {
+      const error = err as Error;
+      toast.error(`Abonnement échoué : ${error.message}`);
     } finally {
       setLoading(false);
     }
   };
 
-  const hasProAccess = adminBypassActive || vendorTier === 'business' || vendorTier === 'premium';
-  const hasPremiumAccess = adminBypassActive || vendorTier === 'premium';
+  const hasPremiumAccess = vendorTier === 'premium';
 
   // Calcul des statistiques réelles du dashboard
   const activeDeliveriesCount = deliveries.filter(d => d.status !== 'delivered' && d.status !== 'cancelled').length;
@@ -385,7 +441,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
         isDarkMode ? 'bg-[#0E244E]/90 border-[#00E5FF]/30 text-white' : 'bg-white border-[#00E5FF]/30 text-slate-950'
       }`}>
         <RefreshCw className="animate-spin text-[#00E5FF]" size={40} />
-        <p className="text-xs font-mono">Chargement de l'environnement Supabase...</p>
+        <p className="text-xs font-mono">Chargement de l&apos;environnement Supabase...</p>
       </div>
     );
   }
@@ -428,7 +484,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
             />
           </div>
           <div className="space-y-1">
-            <label className="text-[11px] font-mono text-slate-400">Plan d'abonnement initial</label>
+            <label className="text-[11px] font-mono text-slate-400">Plan d&apos;abonnement initial</label>
             <select
               value={shopPlanInput}
               onChange={(e) => setShopPlanInput(e.target.value as StoreTier)}
@@ -502,7 +558,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
         <button onClick={() => setSelectedSubView('privileges')} className={`flex-1 py-2.5 px-3 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${selectedSubView === 'privileges' ? 'bg-[#FF7A00] text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'}`}>👑 Abonnements</button>
         <button onClick={() => setSelectedSubView('catalog')} className={`flex-1 py-2.5 px-3 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${selectedSubView === 'catalog' ? 'bg-purple-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'}`}>🛍️ Catalogue ({products.length})</button>
         <button onClick={() => setSelectedSubView('logistics')} className={`flex-1 py-2.5 px-3 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${selectedSubView === 'logistics' ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'}`}>🚚 Livraisons ({deliveries.length})</button>
-        <button onClick={() => setSelectedSubView('business_card' as any)} className={`flex-1 py-2.5 px-3 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${selectedSubView === ('business_card' as any) ? 'bg-[#FF7A00] text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'}`}>📇 Carte Visite</button>
+        <button onClick={() => setSelectedSubView('business_card')} className={`flex-1 py-2.5 px-3 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${selectedSubView === 'business_card' ? 'bg-[#FF7A00] text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'}`}>📇 Carte Visite</button>
       </div>
 
       {/* Contenu dynamique */}
@@ -519,7 +575,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
             
             {/* Outil d'assistance pour le test d'abonnés */}
             <div className="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between text-xs">
-              <span className="text-slate-400">Envie de simuler un abonnement d'utilisateur pour tester ?</span>
+              <span className="text-slate-400">Envie de simuler un abonnement d&apos;utilisateur pour tester ?</span>
               <button 
                 onClick={handleSeedTestSubscriber}
                 className="px-3 py-1.5 rounded-lg bg-orange-500/20 text-orange-400 border border-orange-500/30 hover:bg-orange-500/30 font-bold transition-all cursor-pointer"
@@ -530,7 +586,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
           </div>
 
         /* ONGLET CARTE VISITE */
-        ) : selectedSubView === ('business_card' as any) ? (
+        ) : selectedSubView === 'business_card' ? (
           <ShopBusinessCard
             shopName={currentShop.name}
             ownerName={(currentUser?.nickname ?? currentUser?.first_name) || 'Vendeur Pro'}
@@ -619,7 +675,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
               <form onSubmit={handleAddProduct} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-1">
-                    <label className="text-[10px] font-mono text-slate-400">Nom de l'article *</label>
+                    <label className="text-[10px] font-mono text-slate-400">Nom de l&apos;article *</label>
                     <input 
                       type="text" 
                       required
@@ -734,7 +790,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
               <div className="p-6 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs space-y-3 text-rose-300">
                 <p className="font-bold text-sm flex items-center gap-1.5"><Lock size={16} /> Accès Restreint (Plan Basic)</p>
                 <p>
-                  L'attribution de courses logistiques, le tracking GPS en temps réel et la gestion des livreurs partenaires nécessitent un abonnement <b>Business</b> ou <b>Premium</b>.
+                  L&apos;attribution de courses logistiques, le tracking GPS en temps réel et la gestion des livreurs partenaires nécessitent un abonnement <b>Business</b> ou <b>Premium</b>.
                 </p>
                 <button
                   onClick={() => setSelectedSubView('privileges')}
@@ -825,7 +881,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
                           onChange={(e) => setSelectedCourierId(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white focus:border-[#00E5FF] outline-none"
                         >
-                          <option value="">-- Attente d'affectation --</option>
+                          <option value="">-- Attente d&apos;affectation --</option>
                           {couriers.map(c => (
                             <option key={c.id} value={c.id} className="bg-[#0E244E]">{c.name} ({c.badge})</option>
                           ))}
@@ -970,7 +1026,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
             {/* Statistiques Dynamiques */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div className="p-5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Chiffre d'Affaires Boutique</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Chiffre d&apos;Affaires Boutique</p>
                 <h4 className="text-2xl font-black font-mono text-[#00E5FF]">
                   {revenueTotal.toLocaleString()} FCFA
                 </h4>
@@ -1004,7 +1060,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
                   ✨ Prévisions IA de Ventes
                 </h5>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  Sur la base des {products.length} produit(s) et des tendances du marché, l'IA Novakorax prévoit une hausse de <b>+18.4%</b> de vos ventes le mois prochain. La recommandation IA est d'intensifier le drop de la catégorie <b>Textile</b>.
+                  Sur la base des {products.length} produit(s) et des tendances du marché, l&apos;IA Novakorax prévoit une hausse de <b>+18.4%</b> de vos ventes le mois prochain. La recommandation IA est d&apos;intensifier le drop de la catégorie <b>Textile</b>.
                 </p>
               </div>
             )}

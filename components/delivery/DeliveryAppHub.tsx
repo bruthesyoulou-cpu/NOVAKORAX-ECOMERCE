@@ -12,6 +12,19 @@ import DeliveryAIOptimizer from './DeliveryAIOptimizer';
 import DeliveryBlockchainBadge from './DeliveryBlockchainBadge';
 import DeliveryAdminSyncPanel from './DeliveryAdminSyncPanel';
 import UnifiedDeliveryDrawer from './UnifiedDeliveryDrawer';
+import CourierAvailabilityToggle from './CourierAvailabilityToggle';
+import DeliveryMissionsMap from './DeliveryMissionsMap';
+import MissionsList from './MissionsList';
+import ProofOfDeliveryModal from './ProofOfDeliveryModal';
+import CourierWalletModal from './CourierWalletModal';
+import DeliveryStatsReport from './DeliveryStatsReport';
+import CourierKycViewerModal from './CourierKycViewerModal';
+import DeliveryEmergencyModal from './DeliveryEmergencyModal';
+import SwitchToMarketButton from './SwitchToMarketButton';
+import OfflineSyncBadge from './OfflineSyncBadge';
+import QuickSupportAction from './QuickSupportAction';
+import DeliverySettingsModal from './DeliverySettingsModal';
+import { useDeliverySettings } from '@/hooks/useDeliverySettings';
 import { DeliveryOfflineManager } from '@/utils/deliveryOfflineSync';
 import { supabase } from '@/utils/supabaseClient';
 import { useRobustGeolocation } from '@/hooks/useRobustGeolocation';
@@ -191,6 +204,7 @@ type DeliveryNotification = {
 
 export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
   const { handleSignOut } = useAuthSignOut();
+  const { settings, openNavigation } = useDeliverySettings();
   const [isMounted, setIsMounted] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
 
@@ -223,6 +237,15 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
   const [blockchainHash, setBlockchainHash] = useState<string | null>(null);
   const [capturedSignature, setCapturedSignature] = useState<string | null>(null);
   const [clientIsAbsent, setClientIsAbsent] = useState(false);
+
+  // Modals d'Innovations Terrain
+  const [showWalletModal, setShowWalletModal] = useState(false);
+  const [showKycModal, setShowKycModal] = useState(false);
+  const [showStatsModal, setShowStatsModal] = useState(false);
+  const [showEmergencyModal, setShowEmergencyModal] = useState(false);
+  const [showPoDModal, setShowPoDModal] = useState(false);
+  const [selectedMission, setSelectedMission] = useState<ActiveOrder | null>(null);
+  const [activeSection, setActiveSection] = useState<'missions' | 'scanner' | 'wallet' | 'stats' | 'kyc' | 'settings'>('missions');
 
   // Popups d'appel, chat et notifications
   const [activeCallOrder, setActiveCallOrder] = useState<ActiveOrder | null>(null);
@@ -543,10 +566,15 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
             isMobileMenuOpen ? 'translate-x-0 shadow-[0_0_50px_rgba(0,229,255,0.3)]' : '-translate-x-full lg:translate-x-0'
           }`}>
             <UnifiedDeliveryDrawer
-              currentStep={authStep}
+              currentStep={activeSection}
               onNavigate={(step) => {
-                if (step === 'login' || step === 'register' || step === 'id_verification' || step === 'dashboard') {
-                  setAuthStep(step as any);
+                if (step === 'id_verification') {
+                  setActiveSection('kyc');
+                } else if (step === 'login' || step === 'register' || step === 'dashboard') {
+                  if (step === 'dashboard') setActiveSection('missions');
+                  else setAuthStep(step as any);
+                } else {
+                  setActiveSection(step as any);
                 }
               }}
               isIdVerified={true}
@@ -598,15 +626,7 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
                   <Printer size={13} /> {bluetoothConnected ? `Prêt` : 'Bluetooth'}
                 </button>
 
-                {isOnline ? (
-                  <span className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/20 text-emerald-400 text-xs font-mono font-bold border border-emerald-500/30">
-                    <Wifi size={14} /> En ligne
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500/20 text-amber-300 text-xs font-mono font-bold border border-amber-500/30">
-                    <WifiOff size={14} /> Hors Ligne
-                  </span>
-                )}
+                <OfflineSyncBadge />
 
                 <button
                   onClick={() => handleSignOut()}
@@ -622,108 +642,131 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
             <DeliveryAIOptimizer />
             <DeliveryAdminSyncPanel isDarkMode={isDarkMode} />
 
-            <div className="p-6 rounded-3xl bg-black/40 border border-white/10 space-y-4 backdrop-blur-xl">
-              <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                <h4 className="text-sm font-black uppercase tracking-wider text-[#00E5FF] flex items-center gap-2">
-                  <Navigation size={18} /> Commandes assignées du jour (2)
-                </h4>
-                <span className="text-xs font-mono text-cyan-400 font-bold">Fondation FHT 🤝 (Redevance : 1 000 FCFA)</span>
-              </div>
+            <CourierAvailabilityToggle onToggleStatus={(online) => setIsOnline(online)} />
 
-              <div className="space-y-3">
+            {/* Contenu principal du Hub Livreur (Toujours affiché en arrière-plan) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-fadeIn">
+              <div className="space-y-4">
+                <MissionsList 
+                  missions={ordersList}
+                  selectedMissionId={selectedMission?.id}
+                  onSelectMission={(mission) => setSelectedMission(mission)}
+                  onCall={(mission) => setActiveCallOrder(mission)}
+                  onChat={(mission) => setActiveChatOrder(mission)}
+                  onDownloadPDF={(mission) => handleExportInvoicePDF(mission)}
+                  onPrintSystem={(mission) => printSystemElement(`order-print-${mission.id}`, 'receipt')}
+                  onPrintBluetooth={(mission) => printBluetoothReceipt(
+                    `NOVAKORAX STREETWEAR\n----------------\nRECU DE LIVRAISON SÉCURISÉ\n----------------\nCommande: ${mission.id}\nClient: ${mission.client}\nArticles: ${mission.items}\nTotal: ${mission.amount}\n----------------\nMerci (2% reversés FHT)`
+                  )}
+                  onVerify={(mission) => {
+                    setSelectedOrder(mission);
+                    setActiveSection('scanner');
+                  }}
+                  onNavigateMap={(address) => {
+                    openNavigation(0, 0, address);
+                  }}
+                  bluetoothConnected={bluetoothConnected}
+                />
+
+                {/* Éléments cachés pour l'impression physique du ticket système */}
                 {ordersList.map((order) => (
-                  <div key={order.id} className="p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono font-bold text-cyan-400">{order.id}</span>
-                        <span className="text-sm font-bold text-white">{order.client}</span>
-                        <span className="text-[10px] text-slate-400 font-mono">({order.clientPhone})</span>
-                      </div>
-                      <p className="text-xs text-slate-300">📍 {order.address}</p>
-                      <p className="text-[11px] text-slate-400 font-mono">📦 {order.items} • <b>Frais : {order.amount}</b></p>
-                      <p className="text-[10px] text-amber-300/90 font-mono">🤝 Redevance solidaire FHT incluse : <b>1 000 FCFA</b></p>
+                  <div key={`print-${order.id}`} id={`order-print-${order.id}`} className="hidden print-receipt text-black bg-white p-4 font-mono text-[10px] leading-tight">
+                    <div className="text-center font-bold text-sm mb-1">NOVAKORAX</div>
+                    <div className="text-center text-[8px] mb-2 uppercase tracking-wider">Streetwear de Luxe & Solidaire</div>
+                    <div className="border-t border-b border-black border-dashed py-1 my-1.5 space-y-0.5">
+                      <div>CMD : {order.id}</div>
+                      <div>DATE : {new Date().toLocaleString('fr-FR')}</div>
+                      <div>CLIENT : {order.client}</div>
+                      <div>TEL : {order.clientPhone}</div>
                     </div>
-
-                    <div className="flex items-center gap-2 w-full sm:w-auto">
-                      <button
-                        onClick={() => setActiveCallOrder(order)}
-                        className="p-2.5 rounded-xl bg-white/5 text-slate-300 hover:bg-cyan-500/20 hover:text-cyan-400 hover:border-cyan-500/40 border border-transparent transition-all cursor-pointer"
-                        title="Appeler le client"
-                      >
-                        <Phone size={16} />
-                      </button>
-                      <button
-                        onClick={() => setActiveChatOrder(order)}
-                        className="p-2.5 rounded-xl bg-white/5 text-slate-300 hover:bg-cyan-500/20 hover:text-cyan-400 hover:border-cyan-500/40 border border-transparent transition-all cursor-pointer"
-                        title="Chat intégré"
-                      >
-                        <MessageSquare size={16} />
-                      </button>
-                      <button
-                        onClick={() => handleExportInvoicePDF(order)}
-                        className="p-2.5 rounded-xl bg-white/5 text-slate-300 hover:bg-cyan-500/20 hover:text-cyan-400 hover:border-cyan-500/40 border border-transparent transition-all cursor-pointer"
-                        title="Télécharger la Facture PDF"
-                      >
-                        <FileText size={16} />
-                      </button>
-
-                      {/* Impression standard */}
-                      <button
-                        onClick={() => printSystemElement(`order-print-${order.id}`, 'receipt')}
-                        className="p-2.5 rounded-xl bg-white/5 text-slate-300 hover:bg-cyan-500/20 hover:text-cyan-400 hover:border-cyan-500/40 border border-transparent transition-all cursor-pointer"
-                        title="Imprimer le Ticket (Système)"
-                      >
-                        <Printer size={16} />
-                      </button>
-
-                      {/* Impression Bluetooth thermique */}
-                      {bluetoothConnected && (
-                        <button
-                          onClick={() => printBluetoothReceipt(
-                            `NOVAKORAX STREETWEAR\n----------------\nRECU DE LIVRAISON SÉCURISÉ\n----------------\nCommande: ${order.id}\nClient: ${order.client}\nArticles: ${order.items}\nTotal: ${order.amount}\n----------------\nMerci (2% reversés FHT)`
-                          )}
-                          className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 transition-all cursor-pointer animate-pulse"
-                          title="Imprimer via Bluetooth (ESC/POS)"
-                        >
-                          🖨️
-                        </button>
-                      )}
-
-                      <button
-                        onClick={() => handleStartValidation(order)}
-                        className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:opacity-95 transition-all cursor-pointer flex items-center justify-center gap-2"
-                      >
-                        <QrCode size={14} /> Valider la livraison
-                      </button>
-
-                      {/* Élément caché en dehors de l'impression physique pour le ticket système */}
-                      <div id={`order-print-${order.id}`} className="hidden print-receipt text-black bg-white p-4 font-mono text-[10px] leading-tight">
-                        <div className="text-center font-bold text-sm mb-1">NOVAKORAX</div>
-                        <div className="text-center text-[8px] mb-2 uppercase tracking-wider">Streetwear de Luxe & Solidaire</div>
-                        <div className="border-t border-b border-black border-dashed py-1 my-1.5 space-y-0.5">
-                          <div>CMD : {order.id}</div>
-                          <div>DATE : {new Date().toLocaleString('fr-FR')}</div>
-                          <div>CLIENT : {order.client}</div>
-                          <div>TEL : {order.clientPhone}</div>
-                        </div>
-                        <div className="space-y-1 mb-2">
-                          <div className="font-bold">Articles :</div>
-                          <div>{order.items}</div>
-                          <div className="text-[8px] italic">Redevance FHT : 1 000 FCFA</div>
-                        </div>
-                        <div className="border-t border-black border-dashed pt-1.5 flex justify-between font-bold text-xs">
-                          <span>MONTANT TOTAL :</span>
-                          <span>{order.amount}</span>
-                        </div>
-                        <div className="text-center text-[7px] mt-4">
-                          * 2% de micro-dons reversés à la fondation FHT *
-                        </div>
-                      </div>
+                    <div className="space-y-1 mb-2">
+                      <div className="font-bold">Articles :</div>
+                      <div>{order.items}</div>
+                      <div className="text-[8px] italic">Redevance FHT : 1 000 FCFA</div>
+                    </div>
+                    <div className="border-t border-black border-dashed pt-1.5 flex justify-between font-bold text-xs">
+                      <span>MONTANT TOTAL :</span>
+                      <span>{order.amount}</span>
                     </div>
                   </div>
                 ))}
+                
+                {selectedMission && (
+                  <div className="p-4 rounded-2xl bg-white/5 border border-[#00E5FF]/20 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-bold text-white">Prêt à valider : {selectedMission.id}</p>
+                      <p className="text-[10px] text-slate-400">Veuillez collecter le scan et la signature client.</p>
+                    </div>
+                    <button
+                      onClick={() => {
+                        triggerHapticClick();
+                        setSelectedOrder(selectedMission);
+                        setActiveSection('scanner');
+                      }}
+                      className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-emerald-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <QrCode size={14} /> Valider la livraison
+                    </button>
+                  </div>
+                )}
               </div>
+              
+              <DeliveryMissionsMap 
+                selectedOrderId={selectedMission?.id}
+                selectedOrderAddress={selectedMission?.address}
+                courierLocation={gpsCoords}
+              />
             </div>
+
+            {/* --- MODALES ACTIVES EN SUPERPOSITION DIRECTE (State Machine) --- */}
+            {activeSection === 'scanner' && (
+              <ProofOfDeliveryModal 
+                isOpen={true} 
+                onClose={() => setActiveSection('missions')} 
+                order={selectedOrder}
+                onSuccess={(hash) => {
+                  setBlockchainHash(hash);
+                  setActiveSection('missions');
+                }}
+              />
+            )}
+
+            {activeSection === 'wallet' && (
+              <CourierWalletModal 
+                isOpen={true} 
+                onClose={() => setActiveSection('missions')} 
+              />
+            )}
+
+            {activeSection === 'stats' && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fadeIn animate-duration-200">
+                <div className="w-full max-w-2xl rounded-3xl bg-[#0A1F44] border border-cyan-500/40 shadow-[0_0_40px_rgba(0,229,255,0.25)] overflow-hidden flex flex-col">
+                  <div className="p-4 border-b border-white/10 bg-black/20 flex items-center justify-between">
+                    <h4 className="text-xs font-black uppercase text-white tracking-wider">Statistiques de Livraison</h4>
+                    <button onClick={() => setActiveSection('missions')} className="p-1 rounded-lg bg-white/5 text-slate-400 hover:text-white cursor-pointer">
+                      <X size={16} />
+                    </button>
+                  </div>
+                  <div className="p-5 max-h-[80vh] overflow-y-auto">
+                    <DeliveryStatsReport />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeSection === 'kyc' && (
+              <CourierKycViewerModal 
+                isOpen={true} 
+                onClose={() => setActiveSection('missions')} 
+              />
+            )}
+
+            {activeSection === 'settings' && (
+              <DeliverySettingsModal 
+                isOpen={true} 
+                onClose={() => setActiveSection('missions')} 
+              />
+            )}
 
             {blockchainHash && (
               <DeliveryBlockchainBadge hash={blockchainHash} />
@@ -753,9 +796,26 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
                   >
                     Charte Coursier & CGU
                   </button>
+                  <button
+                    onClick={() => { triggerHapticClick(); setShowEmergencyModal(true); }}
+                    className="px-3.5 py-2 rounded-xl text-xs font-bold text-red-400 bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 transition-all cursor-pointer"
+                  >
+                    🚨 Bouton SOS
+                  </button>
                 </div>
               </div>
+
+              <SwitchToMarketButton />
             </div>
+
+            {/* --- RENDU DES MODALS & SUPPORTS D'INNOVATION GLOBAUX --- */}
+            <DeliveryEmergencyModal 
+              isOpen={showEmergencyModal} 
+              onClose={() => setShowEmergencyModal(false)} 
+              orderId={selectedMission?.id}
+            />
+
+            <QuickSupportAction />
 
           </div>
         </div>

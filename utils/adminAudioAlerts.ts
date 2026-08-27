@@ -34,10 +34,26 @@ function playTone(
   osc.type            = type;
   osc.frequency.value = frequency;
 
+  // Récupérer le volume des alertes du livreur depuis localStorage
+  let volumeMultiplier = 0.8;
+  if (typeof window !== 'undefined') {
+    try {
+      const savedSettings = localStorage.getItem('nkx_delivery_settings');
+      if (savedSettings) {
+        const parsed = JSON.parse(savedSettings);
+        if (parsed && typeof parsed.alertVolume === 'number') {
+          volumeMultiplier = parsed.alertVolume;
+        }
+      }
+    } catch (e) {}
+  }
+
+  const adjustedGain = gainPeak * volumeMultiplier;
+
   // Enveloppe : Attack → Sustain → Release
   gain.gain.setValueAtTime(0, startTime);
-  gain.gain.linearRampToValueAtTime(gainPeak, startTime + 0.05);
-  gain.gain.setValueAtTime(gainPeak, startTime + duration - 0.1);
+  gain.gain.linearRampToValueAtTime(adjustedGain, startTime + 0.05);
+  gain.gain.setValueAtTime(adjustedGain, startTime + duration - 0.1);
   gain.gain.linearRampToValueAtTime(0, startTime + duration);
 
   osc.connect(gain);
