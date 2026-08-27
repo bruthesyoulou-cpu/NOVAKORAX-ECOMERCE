@@ -185,7 +185,7 @@ export default function ProofOfDeliveryModal({
       const { error } = await supabase
         .from('deliveries')
         .update({
-          status: clientAbsent ? 'failed' : 'delivered',
+          status: clientAbsent ? 'cancelled' : 'delivered',
           signature_gps_lat: gpsCoords?.latitude || 5.3096,
           signature_gps_lng: gpsCoords?.longitude || -4.0127,
           signature_ip: clientIp,

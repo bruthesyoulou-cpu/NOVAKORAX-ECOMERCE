@@ -67,7 +67,7 @@ BEGIN
         signature_svg = p_signature_svg,
         signature_timestamp = timezone('utc', now()),
         signature_ip = '127.0.0.1',
-        photo_uri = COALESCE(NULLIF(p_photo_uri, ''), photo_uri),
+        photo_url = COALESCE(NULLIF(p_photo_uri, ''), photo_url),
         courier_id = COALESCE(p_courier_id, courier_id),
         updated_at = timezone('utc', now())
     WHERE id = v_delivery_id;
