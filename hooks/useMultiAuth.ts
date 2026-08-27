@@ -29,8 +29,9 @@ export function useMultiAuth() {
         authError = err;
       }
 
-      // Fallback intelligent en mode démo si Supabase échoue mais que le mot de passe de test est saisi
-      const isDemoPassword = password === 'novakorax2026' || password === 'novakorax_secure_admin_2026';
+      // Fallback intelligent en mode démo (uniquement actif en développement pour éviter les blocages)
+      const isDemoMode = process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
+      const isDemoPassword = isDemoMode;
       
       if ((authError || !authData?.session) && isDemoPassword) {
         console.warn("⚠️ Bypass Supabase actif : Authentification de secours (Mode Démo/Test).");

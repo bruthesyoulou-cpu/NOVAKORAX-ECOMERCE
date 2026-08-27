@@ -70,7 +70,7 @@ export default function CourierDashboard({ isDarkMode = true }: CourierDashboard
 
   // Réseau & GPS
   const { isOnline, quality } = useNetworkStatus();
-  const { startGpsTracking, stopGpsTracking, coords, source } = useRobustGeolocation();
+  const { startGpsTracking, stopGpsTracking, coords } = useRobustGeolocation();
   const { requestWakeLock, releaseWakeLock } = useScreenWakeLock();
 
   // IA Logistique
@@ -168,7 +168,7 @@ export default function CourierDashboard({ isDarkMode = true }: CourierDashboard
         isOnline ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/20 text-red-400 animate-pulse'
       }`}>
         {isOnline
-          ? `🟢 En ligne — Signal : ${quality.toUpperCase()} • GPS : ${source === 'gps' ? 'Précision Élevée' : source === 'ip' ? 'Réseau' : 'Manuel'}`
+          ? `🟢 En ligne — Signal : ${quality.toUpperCase()} • GPS : ${coords?.source === 'gps' ? 'Précision Élevée' : coords?.source === 'network' ? 'Réseau' : 'Manuel'}`
           : '🔴 MODE HORS-LIGNE — Actions sauvegardées localement (IndexedDB). Synchro auto dès le retour réseau.'
         }
       </div>

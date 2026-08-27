@@ -1,19 +1,31 @@
-import { WebSocketHub } from '../realtime/websocketHub';
-import { KathUserContext } from './kathAssistantCore';
+import { supabase } from '@/utils/supabaseClient';
 
-/**
- * 🤖 MASTER BRIDGE FEDERATION
- * Interconnecte KATH avec l'IA Master (Master-Worker Architecture) et remonte la télémétrie en temps réel.
- */
+export interface AiAgentTelemetry {
+  service_id: 'kath' | 'vision' | 'culture_tutor' | 'market_recommender';
+  status: 'idle' | 'busy' | 'offline';
+  last_query_ms: number;
+  memory_usage_kb?: number;
+  processed_tokens_count?: number;
+  response_time_ms?: number;
+}
+
 export class MasterBridgeFederation {
   private static instance: MasterBridgeFederation;
-  private hub: WebSocketHub;
+  private telemetryStore: Map<string, AiAgentTelemetry> = new Map();
+  private sharedContext: Record<string, any> = {};
 
   private constructor() {
-    this.hub = WebSocketHub.getInstance();
-    // Rejoindre le canal des agents fédérés
-    this.hub.joinChannel('chat', 'kath-ai-master-bridge', (payload) => {
-      this.handleMasterCommand(payload);
+    // Initialisation par défaut de la télémétrie des sous-agents
+    const services: AiAgentTelemetry['service_id'][] = ['kath', 'vision', 'culture_tutor', 'market_recommender'];
+    services.forEach(service => {
+      this.telemetryStore.set(service, {
+        service_id: service,
+        status: 'idle',
+        last_query_ms: Date.now(),
+        memory_usage_kb: 8192, // 8MB par défaut
+        processed_tokens_count: 0,
+        response_time_ms: 120
+      });
     });
   }
 
@@ -25,37 +37,106 @@ export class MasterBridgeFederation {
   }
 
   /**
-   * Remonte le contexte de l'assistant local vers l'IA Master Super Admin
+   * Enregistre ou met à jour la télémétrie en temps réel d'un sous-agent
    */
-  public async publishTelemetry(context: KathUserContext): Promise<void> {
-    console.log("📤 [Master Bridge] Publication de la télémétrie utilisateur...");
-    
-    // 1. Publier la télémétrie de KATH
-    await this.hub.broadcast('chat', 'kath-ai-master-bridge', {
-      event: 'telemetry_push',
-      workerAgent: 'kath_assistant_local',
-      context,
-      timestamp: new Date().toISOString()
-    });
-
-    // 2. Diffuser également les alertes d'activité critique au Super Admin
-    if (context.koraxScore > 900) {
-      await this.hub.broadcast('drops', 'admin-critical-events', {
-        severity: 'info',
-        category: 'High Engagement',
-        message: `L'utilisateur ${context.userName} a atteint le rang Élite avec un Korax Score de ${context.koraxScore}. Télémétrie KATH synchronisée.`,
-        timestamp: new Date().toISOString()
-      });
-    }
+  public registerTelemetry(telemetry: AiAgentTelemetry) {
+    const existing = this.telemetryStore.get(telemetry.service_id) || {};
+    this.telemetryStore.set(telemetry.service_id, {
+      ...existing,
+      ...telemetry,
+      last_query_ms: Date.now()
+    } as AiAgentTelemetry);
   }
 
   /**
-   * Traite les commandes provenant de l'IA Master (Admin principal)
+   * Retourne la télémétrie consolidée de tous les sous-agents IA
    */
-  private handleMasterCommand(payload: any): void {
-    if (payload.event === 'master_instruction') {
-      console.log(`🤖 [Master Bridge] Nouvelle consigne de l'IA Master : ${payload.instruction}`);
-      // Possibilité de forcer une recommandation locale
+  public getTelemetry(): AiAgentTelemetry[] {
+    return Array.from(this.telemetryStore.values());
+  }
+
+  /**
+   * Récupère le contexte global partagé
+   */
+  public getSharedContext(): Record<string, any> {
+    return this.sharedContext;
+  }
+
+  /**
+   * Met à jour le contexte global partagé
+   */
+  public updateSharedContext(key: string, value: any): void {
+    this.sharedContext[key] = value;
+  }
+
+  /**
+   * Construit dynamiquement un contexte fédéré enrichi
+   * Récupère de façon transversale les infos Profil (Boutique, Market, Fondation, Logistique)
+   */
+  public async getFederatedContext(userId: string): Promise<Record<string, any>> {
+    const context: Record<string, any> = {
+      timestamp: Date.now(),
+      platform_mode: 'active',
+      fondation_donation_multiplier: 1.02 // 2% reversés Fondation Heaven Terrence (FHT)
+    };
+
+    if (!userId) return context;
+
+    try {
+      // 1. Informations de base du Profil
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle();
+
+      if (profile) {
+        context.user = {
+          id: userId,
+          nickname: profile.nickname,
+          profile_type: profile.profile_type || 'client',
+          security_totp_enabled: profile.security_totp_enabled || false,
+          security_webauthn_enabled: profile.security_webauthn_enabled || false
+        };
+
+        // 2. Si l'utilisateur est un livreur (courier), injecter les statistiques et états de livraison
+        if (profile.profile_type === 'courier' || profile.profile_type === 'admin') {
+          const { data: courier } = await supabase
+            .from('couriers')
+            .select('*')
+            .eq('profile_id', userId)
+            .maybeSingle();
+
+          if (courier) {
+            context.courier_details = {
+              id: courier.id,
+              badge: courier.badge,
+              rating: courier.rating,
+              total_deliveries: courier.total_deliveries,
+              status: courier.status
+            };
+          }
+        }
+
+        // 3. Si l'utilisateur possède un panier d'achat actif (Market/Boutique)
+        const { data: activeCarts } = await supabase
+          .from('carts')
+          .select('*')
+          .eq('host_user_id', userId)
+          .eq('status', 'active');
+
+        if (activeCarts && activeCarts.length > 0) {
+          context.active_carts = activeCarts.map(cart => ({
+            id: cart.id,
+            is_collective: cart.is_collective,
+            share_token: cart.share_token
+          }));
+        }
+      }
+    } catch (err) {
+      console.warn("[MasterBridgeFederation] Échec d'enrichissement du contexte :", err);
     }
+
+    return context;
   }
 }

@@ -38,6 +38,7 @@ export async function POST(req: Request) {
     // Rechercher le profil utilisateur
     const { data: profile, error: fetchError } = await supabase
       .from('profiles')
+      .select('*')
       .eq('email', email)
       .maybeSingle();
 

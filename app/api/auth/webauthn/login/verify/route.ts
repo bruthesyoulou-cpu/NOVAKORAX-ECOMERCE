@@ -47,7 +47,7 @@ export async function POST(req: Request) {
 
     const { data: authenticator, error: fetchError } = await supabase
       .from('user_authenticators')
-      .select('*, public.profiles(email)')
+      .select('*')
       .eq('credential_id', id)
       .single();
 
@@ -81,7 +81,7 @@ export async function POST(req: Request) {
     const signedData = Buffer.concat([authenticatorDataBuffer, clientDataHash]);
 
     // Préparer la signature (conversion DER vers brute pour ECDSA)
-    let signatureBuffer = Buffer.from(response.signature, 'base64');
+    let signatureBuffer: any = Buffer.from(response.signature, 'base64');
     if (jwk.kty === 'EC') {
       try {
         signatureBuffer = derToJose(signatureBuffer);

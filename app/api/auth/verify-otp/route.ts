@@ -55,6 +55,7 @@ export async function POST(req: Request) {
     // Rechercher l'utilisateur dans la table profiles
     const { data: profile, error } = await supabase
       .from('profiles')
+      .select('*')
       .eq('phone', phone)
       .maybeSingle();
 

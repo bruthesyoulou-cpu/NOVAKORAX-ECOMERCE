@@ -4,7 +4,7 @@
  * sans aucun fichier audio externe.
  */
 
-type AlertType = 'new_order' | 'kyc_submission' | 'incident' | 'message' | 'sync_success';
+export type AlertType = 'new_order' | 'kyc_submission' | 'incident' | 'message' | 'sync_success';
 
 let audioCtx: AudioContext | null = null;
 

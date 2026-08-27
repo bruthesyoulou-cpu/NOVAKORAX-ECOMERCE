@@ -57,6 +57,7 @@ export async function POST(req: Request) {
     // Récupérer le profil du vendeur/client lié à ce numéro
     const { data: profile } = await supabase
       .from('profiles')
+      .select('*')
       .eq('phone', phone)
       .maybeSingle();
 

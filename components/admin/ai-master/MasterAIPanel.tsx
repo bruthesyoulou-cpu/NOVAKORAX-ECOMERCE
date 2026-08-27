@@ -208,7 +208,7 @@ export default function MasterAIPanel({ isDarkMode }: { isDarkMode: boolean }) {
         });
 
       if (routeErr) {
-        toast.warn(`Agent créé, mais échec de création de la règle de routage: ${routeErr.message}`);
+        toast.warning(`Agent créé, mais échec de création de la règle de routage: ${routeErr.message}`);
       }
     }
 
