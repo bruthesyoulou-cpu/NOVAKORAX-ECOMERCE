@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMultiAuth, AuthChannel } from '@/hooks/useMultiAuth';
 import { toast } from 'sonner';
+import AuthMethodSelector from './AuthMethodSelector';
 import { 
   Mail, 
   Lock, 
@@ -549,39 +550,14 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
   return (
     <div className="w-full space-y-6">
       {/* Sélecteur de canal d'authentification à 5 onglets */}
-      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
-        {[
-          { id: 'classic' as AuthChannel, label: 'Email', icon: Mail },
-          { id: 'sms' as AuthChannel, label: 'SMS', icon: Phone },
-          { id: 'social' as AuthChannel, label: 'OAuth', icon: Globe },
-          { id: 'biometric' as AuthChannel, label: 'Passkey', icon: Fingerprint },
-          { id: 'pin' as AuthChannel, label: 'Code PIN', icon: Grid },
-        ].map((channel) => {
-          const Icon = channel.icon;
-          const isSelected = activeChannel === channel.id;
-          return (
-            <button
-              key={channel.id}
-              onClick={() => {
-                setActiveChannel(channel.id);
-                setOtpCode('');
-                setPinValue('');
-              }}
-              className={`flex flex-col items-center justify-center p-1.5 sm:p-2.5 rounded-xl border text-[9px] sm:text-[10px] font-semibold transition-all cursor-pointer touch-manipulation min-h-[48px] ${
-                isSelected
-                  ? 'border-[#00E5FF] bg-[#00E5FF]/10 text-[#00E5FF] shadow-[0_0_15px_rgba(0,229,255,0.25)] font-bold'
-                  : isDarkMode
-                  ? 'border-white/5 bg-white/5 text-slate-400 hover:border-white/10 hover:text-white'
-                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:text-black'
-              }`}
-              title={channel.label}
-            >
-              <Icon size={16} className="mb-1" />
-              <span className="truncate w-full text-center">{channel.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <AuthMethodSelector
+        activeChannel={activeChannel}
+        setActiveChannel={setActiveChannel}
+        onClearInputs={() => {
+          setOtpCode('');
+          setPinValue('');
+        }}
+      />
 
       {/* Contenu principal de l'onglet actif */}
       <div className={`p-5 rounded-2xl border ${

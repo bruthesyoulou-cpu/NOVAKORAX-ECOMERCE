@@ -10,6 +10,8 @@ import RegisterClientModal from '@/components/auth/RegisterClientModal';
 import VendorOnboardingForm from '@/components/auth/VendorOnboardingForm';
 import CourierRegistrationForm from '@/components/auth/CourierRegistrationForm';
 import UnifiedAuthModal from '@/components/auth/UnifiedAuthModal';
+import AuthHub from '@/components/auth/AuthHub';
+import RegisterProfileSelector from '@/components/auth/RegisterProfileSelector';
 
 // --- IMPORT DE L'ADMIN SUPERHUB & ACTIONS ---
 import AdminDashboardPage from '@/app/admin/page';
@@ -204,23 +206,7 @@ export default function LoginPage() {
             Accédez à votre espace unique : Market officiel, drops certifiés, tableau de bord marchand pro, tournées livreurs et Fondation Heaven Terrence.
           </p>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 max-w-lg mx-auto lg:mx-0">
-            <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-xl">
-              <span className="text-xl">🛍️</span>
-              <h4 className="text-xs font-bold text-white mt-1">Market Drops</h4>
-              <p className="text-[10px] text-slate-400">Authenticité 100%</p>
-            </div>
-            <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-xl">
-              <span className="text-xl">🤝</span>
-              <h4 className="text-xs font-bold text-white mt-1">Fondation HT</h4>
-              <p className="text-[10px] text-slate-400">Micro-dons & Karma</p>
-            </div>
-            <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-xl col-span-2 sm:col-span-1">
-              <span className="text-xl">🚚</span>
-              <h4 className="text-xs font-bold text-white mt-1">Fast Delivery</h4>
-              <p className="text-[10px] text-slate-400">Dispatch Intelligent</p>
-            </div>
-          </div>
+          <AuthHub />
         </div>
 
         {/* Colonne Droite : Terminal d'Authentification Haut Standing */}
@@ -255,51 +241,15 @@ export default function LoginPage() {
               </button>
             </div>
 
-            {/* CONTENU DYNAMIQUE SELON LE MODE */}
             {authMode === 'login' ? (
               <UnifiedAuthModal isDarkMode={isDarkMode} />
             ) : (
-              <div className="space-y-3.5 animate-fadeIn">
-                <h3 className={`text-xs uppercase tracking-widest text-center font-bold mb-4 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Sélectionnez votre profil
-                </h3>
-                
-                <button
-                  type="button"
-                  onClick={() => setIsClientModalOpen(true)}
-                  className="w-full p-4 rounded-2xl border border-cyan-500/30 bg-cyan-950/20 hover:bg-cyan-950/40 text-left transition-all flex items-center justify-between group cursor-pointer shadow-sm hover:scale-[1.01]"
-                >
-                  <div>
-                    <h4 className="text-xs font-black uppercase text-[#00E5FF] tracking-wider">Client Express (&lt;30s)</h4>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Achetez instantanément sur les drops streetwear.</p>
-                  </div>
-                  <span className="text-xl group-hover:translate-x-1 transition-transform">🛍️</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setOnboardingFlow('vendor')}
-                  className="w-full p-4 rounded-2xl border border-orange-500/30 bg-orange-950/20 hover:bg-orange-950/40 text-left transition-all flex items-center justify-between group cursor-pointer shadow-sm hover:scale-[1.01]"
-                >
-                  <div>
-                    <h4 className="text-xs font-black uppercase text-[#FF7A00] tracking-wider">Devenir Marchand</h4>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Créez votre shop, gérez vos drops et abonnements.</p>
-                  </div>
-                  <span className="text-xl group-hover:translate-x-1 transition-transform">🏪</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setOnboardingFlow('courier')}
-                  className="w-full p-4 rounded-2xl border border-slate-500/30 bg-slate-900/30 hover:bg-slate-900/50 text-left transition-all flex items-center justify-between group cursor-pointer shadow-sm hover:scale-[1.01]"
-                >
-                  <div>
-                    <h4 className="text-xs font-black uppercase text-slate-300 tracking-wider">Devenir Coursier</h4>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Livrez pour Novakorax Delivery avec votre véhicule.</p>
-                  </div>
-                  <span className="text-xl group-hover:translate-x-1 transition-transform">🚲</span>
-                </button>
-              </div>
+              <RegisterProfileSelector
+                isDarkMode={isDarkMode}
+                onSelectClient={() => setIsClientModalOpen(true)}
+                onSelectVendor={() => setOnboardingFlow('vendor')}
+                onSelectCourier={() => setOnboardingFlow('courier')}
+              />
             )}
 
           </div>
