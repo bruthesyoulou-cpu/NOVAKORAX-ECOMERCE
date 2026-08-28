@@ -1,3 +1,6 @@
+import { NextRequest, NextResponse } from 'next/server';
+export { applyRateLimit } from '@/middleware/rateLimiter';
+
 interface RateLimitRecord {
   timestamps: number[];
 }

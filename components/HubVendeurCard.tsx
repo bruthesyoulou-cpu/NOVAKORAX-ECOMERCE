@@ -307,10 +307,18 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
           if (parsed.email) {
             const { data: profile } = await supabase.from('profiles').select('*').eq('email', parsed.email).maybeSingle();
             if (profile) {
-              activeUser = profile;
+              activeUser = profile as unknown as User;
             } else {
               const newUuid = generateValidUUID();
-              activeUser = { id: newUuid, email: parsed.email, role: 'vendor' };
+              activeUser = { 
+                id: newUuid, 
+                email: parsed.email, 
+                role: 'vendor',
+                app_metadata: {},
+                user_metadata: {},
+                aud: 'authenticated',
+                created_at: new Date().toISOString()
+              } as unknown as User;
             }
             setCurrentUser(activeUser);
           }
@@ -321,9 +329,19 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
     // Fallback de sécurité si aucun profil n'existe
     if (!activeUser) {
       const newUuid = generateValidUUID();
-      activeUser = { id: newUuid, email: 'vendeur@novakorax.test', role: 'vendor' };
+      activeUser = { 
+        id: newUuid, 
+        email: 'vendeur@novakorax.test', 
+        role: 'vendor',
+        app_metadata: {},
+        user_metadata: {},
+        aud: 'authenticated',
+        created_at: new Date().toISOString()
+      } as unknown as User;
       setCurrentUser(activeUser);
     }
+
+    const targetUserId = activeUser.id;
 
     if (!shopNameInput.trim()) {
       toast.error("Veuillez spécifier le nom de votre boutique.");
@@ -332,7 +350,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
 
     const newShopObj = {
       id: generateValidUUID(),
-      owner_id: activeUser.id,
+      owner_id: targetUserId,
       name: shopNameInput,
       description: shopDescInput || 'Boutique officielle Novakorax',
       subscription_plan: shopPlanInput,
@@ -354,7 +372,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
       const finalShop = (data && data.length > 0) ? data[0] : newShopObj;
 
       if (typeof window !== 'undefined') {
-        localStorage.setItem(`novakorax_shop_${activeUser.id}`, JSON.stringify(finalShop));
+        localStorage.setItem(`novakorax_shop_${targetUserId}`, JSON.stringify(finalShop));
         window.dispatchEvent(new CustomEvent('novakorax_shop_created', { detail: finalShop }));
       }
 
@@ -363,7 +381,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
       setVendorTier(shopPlanInput as StoreTier);
     } catch (err) {
       if (typeof window !== 'undefined') {
-        localStorage.setItem(`novakorax_shop_${activeUser.id}`, JSON.stringify(newShopObj));
+        localStorage.setItem(`novakorax_shop_${targetUserId}`, JSON.stringify(newShopObj));
         window.dispatchEvent(new CustomEvent('novakorax_shop_created', { detail: newShopObj }));
       }
       toast.success(`✨ Boutique "${shopNameInput}" créée avec succès !`);
@@ -383,6 +401,8 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
       return;
     }
 
+    const isBasic = vendorTier === 'basic';
+
     setLoading(true);
     const newProd = {
       id: generateValidUUID(),
@@ -393,8 +413,8 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
       description: prodDesc || 'Produit publié par le vendeur',
       status: 'published',
       category: prodCategory || 'Textile',
-      sizes: isBasic ? null : prodSizes,
-      colors: isBasic ? null : prodColors,
+      sizes: isBasic ? undefined : (prodSizes || undefined),
+      colors: isBasic ? undefined : (prodColors || undefined),
       store: currentShop.name,
       created_at: new Date().toISOString()
     };
@@ -736,9 +756,9 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
         ) : selectedSubView === 'business_card' ? (
           <ShopBusinessCard
             shopName={currentShop.name}
-            ownerName={(currentUser?.nickname ?? currentUser?.first_name) || 'Vendeur Pro'}
+            ownerName={((currentUser as any)?.nickname ?? (currentUser as any)?.first_name) || 'Vendeur Pro'}
             email={currentUser?.email || 'contact@novakorax.com'}
-            phone={currentUser?.phone || '+242 06 500 1122'}
+            phone={(currentUser as any)?.phone || '+242 06 500 1122'}
             website={currentShop.domain_name ? `https://${currentShop.domain_name}.novakorax.com` : 'https://novakorax.com'}
             subscriptionPlan={vendorTier}
             shopUrl={`https://novakorax.com/market?shop=${currentShop.id}`}
@@ -781,7 +801,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
                             {product.category || 'Général'}
                           </span>
                           <span className="text-[11px] font-mono font-bold text-[#00E5FF]">
-                            {parseFloat(product.price).toLocaleString()} FCFA
+                            {Number(product.price).toLocaleString()} FCFA
                           </span>
                         </div>
                         <h5 className="text-xs font-bold text-white mt-1.5">{product.name}</h5>
