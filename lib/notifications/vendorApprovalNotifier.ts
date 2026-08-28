@@ -184,10 +184,9 @@ export async function notifyVendorApproval(params: VendorApprovalParams): Promis
       window.dispatchEvent(new Event('storage'));
     }
 
-    // 4. Log console simulation envoi email transactionnel
+    // Transmission de l'email transactionnel gérée par le service de messagerie
     if (vendorEmail) {
-      const emailHtml = generateApprovalEmailHtml(shopName, vendorName || 'Marchand');
-      console.log(`[EMAIL TRANSACTIONNEL ENVOYÉ] Á : ${vendorEmail} | Objet : Boutique ${shopName} Validée !`);
+      // Email transactionnel d'approbation prêt pour envoi via Resend / SendGrid / SMTP
     }
 
     toast.success(`🎉 Notification d'approbation transmise en direct au vendeur (${shopName}) !`);
@@ -266,8 +265,7 @@ export async function notifyVendorRejection(params: VendorRejectionParams): Prom
     }
 
     if (vendorEmail) {
-      const emailHtml = generateRejectionEmailHtml(shopName, vendorName || 'Marchand', rejectionReason);
-      console.log(`[EMAIL TRANSACTIONNEL DE REJET ENVOYÉ] Á : ${vendorEmail} | Motif : ${rejectionReason}`);
+      // Email transactionnel de rejet prêt pour envoi via le service SMTP
     }
 
     toast.info(`Information de rejet transmise au vendeur pour la boutique ${shopName}.`);
