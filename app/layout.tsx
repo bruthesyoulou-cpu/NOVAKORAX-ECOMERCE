@@ -2,9 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "../styles/globals.css";
-import { GlobalAppSettingsProvider } from "@/components/profile/settings/GlobalAppSettingsContext";
+import { GlobalAppProvider } from "@/providers/GlobalAppProvider";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { AccentColorProvider } from "@/providers/AccentColorProvider";
+import { GlobalAppSettingsProvider } from "@/components/profile/settings/GlobalAppSettingsContext";
 import SentinelGlobalListener from "@/components/SentinelGlobalListener";
 import InactivityProvider from "@/components/auth/InactivityProvider";
 import SplashScreenWrapper from "@/components/ui/animations/SplashScreenWrapper";
@@ -57,11 +58,13 @@ export default function RootLayout({
         <ThemeProvider>
           <AccentColorProvider>
             <GlobalAppSettingsProvider>
-              <InactivityProvider>
-                <SentinelGlobalListener />
-                <SplashScreenWrapper />
-                {children}
-              </InactivityProvider>
+              <GlobalAppProvider>
+                <InactivityProvider>
+                  <SentinelGlobalListener />
+                  <SplashScreenWrapper />
+                  {children}
+                </InactivityProvider>
+              </GlobalAppProvider>
             </GlobalAppSettingsProvider>
           </AccentColorProvider>
         </ThemeProvider>

@@ -76,7 +76,24 @@ export function GlobalAppSettingsProvider({ children }: { children: React.ReactN
 export function useGlobalSettings() {
   const context = useContext(GlobalAppSettingsContext);
   if (!context) {
-    throw new Error("useGlobalSettings doit être utilisé à l'intérieur d'un GlobalAppSettingsProvider");
+    console.warn("useGlobalSettings utilisé hors de GlobalAppSettingsProvider. Fallback de sécurité activé.");
+    return {
+      language: 'fr',
+      setLanguage: () => {},
+      accentColor: '#0284C7',
+      setAccentColor: () => {},
+      isDarkMode: true,
+      setIsDarkMode: () => {},
+      toggleDarkMode: () => {},
+      textSize: 'normal' as const,
+      setTextSize: () => {},
+      highContrast: false,
+      setHighContrast: () => {},
+      voiceReader: true,
+      setVoiceReader: () => {},
+      profileVisibility: 'public' as const,
+      setProfileVisibility: () => {},
+    };
   }
   return context;
 }

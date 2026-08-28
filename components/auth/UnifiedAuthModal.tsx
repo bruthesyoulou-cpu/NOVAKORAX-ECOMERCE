@@ -5,6 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useMultiAuth, AuthChannel } from '@/hooks/useMultiAuth';
 import { toast } from 'sonner';
 import AuthMethodSelector from './AuthMethodSelector';
+import ForgotPasswordModal from './ForgotPasswordModal';
+import PhoneAuthInput from './PhoneAuthInput';
+import OtpVerificationStep from './OtpVerificationStep';
+import KoraxLinkModal from './KoraxLinkModal';
+import RateLimitCountdownCard from './RateLimitCountdownCard';
+import { checkSmsRateLimit, recordSmsRequest } from '@/lib/security/smsRateLimiter';
 import { 
   Mail, 
   Lock, 
@@ -70,6 +76,9 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
   // --- États pour l'authentification classique ---
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [showKoraxLinkModal, setShowKoraxLinkModal] = useState(false);
+  const [rateLimitSeconds, setRateLimitSeconds] = useState<number | null>(null);
 
   // --- États pour l'authentification SMS ---
   const [phoneInput, setPhoneInput] = useState('');
@@ -190,12 +199,20 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!phoneInput) {
-      toast.error("Veuillez saisir votre numéro de téléphone.");
+      toast.error("Veuillez saisir votre numéro de téléphone au format E.164.");
       return;
     }
+
+    const rateCheck = checkSmsRateLimit(phoneInput);
+    if (!rateCheck.allowed) {
+      setRateLimitSeconds(54);
+      return;
+    }
+
     try {
       const res = await withTimeout(sendSmsOtp(phoneInput));
       if (res.success) {
+        recordSmsRequest(phoneInput);
         setOtpSent(true);
         setOtpTimer(300); // Reset timer 5 min
         if (res.otp) {
@@ -235,17 +252,33 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
     }
   };
 
-  // 3. Social OAuth
-  const handleSocialLogin = (provider: string) => {
-    toast.loading(`Connexion avec ${provider}...`, { id: 'social-login' });
-    setTimeout(() => {
-      toast.success(`🔓 Connexion avec ${provider} réussie !`, { id: 'social-login' });
-      const email = `${provider.toLowerCase()}.user@novakorax.com`;
-      localStorage.setItem('novakorax_user_session', JSON.stringify({ email, role: 'user' }));
-      sessionStorage.setItem('novakorax_show_login_splash', 'true');
-      if (onSuccess) onSuccess(email);
-      router.push('/');
-    }, 1500);
+  // 3. Social OAuth (Google & Apple PKCE)
+  const handleSocialLogin = async (provider: 'google' | 'apple') => {
+    toast.loading(`Redirection vers ${provider.toUpperCase()} (OAuth 2.0 + PKCE)...`, { id: 'social-login' });
+    try {
+      const redirectUrl = typeof window !== 'undefined'
+        ? `${window.location.origin}/auth/callback`
+        : 'https://novakorax.com/auth/callback';
+
+      const options: any = {
+        redirectTo: redirectUrl,
+      };
+
+      if (provider === 'google') {
+        options.queryParams = { access_type: 'offline', prompt: 'consent' };
+      }
+
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options
+      });
+
+      if (error) {
+        toast.error(`Erreur OAuth ${provider} : ${error.message}`, { id: 'social-login' });
+      }
+    } catch (err: any) {
+      toast.error(`Erreur connexion OAuth ${provider}.`, { id: 'social-login' });
+    }
   };
 
   // 4. Biométrique (Passkey/FIDO2)
@@ -339,12 +372,13 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
                 <label className={`block text-xs uppercase tracking-wider font-semibold ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
                   Mot de passe
                 </label>
-                <span 
-                  onClick={() => toast.info("Procédure de récupération envoyée")}
-                  className="text-xs text-[#00E5FF] cursor-pointer hover:underline"
+                <button 
+                  type="button"
+                  onClick={() => setShowForgotPassword(true)}
+                  className="text-xs text-[#00E5FF] cursor-pointer hover:underline bg-transparent border-0 font-medium"
                 >
                   Oublié ?
-                </span>
+                </button>
               </div>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-3.5 text-slate-400" size={16} />
@@ -370,6 +404,42 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
               {loading && <Loader2 size={16} className="animate-spin" />}
               {loading ? 'Connexion en cours...' : 'Se connecter'}
             </button>
+
+            {/* Separateur OU */}
+            <div className="relative flex items-center justify-center my-3">
+              <div className="border-t border-white/10 w-full" />
+              <span className="bg-[#0E244E] px-3 text-[10px] uppercase font-mono text-slate-400">ou</span>
+              <div className="border-t border-white/10 w-full" />
+            </div>
+
+            {/* Boutons Social OAuth & Korax Link SSO */}
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => setShowKoraxLinkModal(true)}
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00E5FF]/20 to-purple-500/20 border border-[#00E5FF]/40 text-[#00E5FF] font-bold text-xs uppercase flex items-center justify-center gap-2 hover:scale-[1.01] transition-all cursor-pointer shadow-md"
+              >
+                <Sparkles size={16} className="text-[#00E5FF]" /> Se connecter via Korax Link SSO
+              </button>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleSocialLogin('google')}
+                  className="py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+                >
+                  <GoogleIcon size={16} /> Google
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSocialLogin('apple')}
+                  className="py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+                >
+                  <AppleIcon size={16} /> Apple
+                </button>
+              </div>
+            </div>
           </form>
         );
 
@@ -378,25 +448,11 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
           <div className="space-y-4 animate-fadeIn">
             {!otpSent ? (
               <form onSubmit={handleSendOtp} className="space-y-4">
-                <div>
-                  <label className={`block text-xs uppercase tracking-wider font-semibold mb-2 ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                    Numéro de téléphone
-                  </label>
-                  <div className="relative">
-                    <Phone className="absolute left-3.5 top-3.5 text-slate-400" size={16} />
-                    <input
-                      type="tel"
-                      inputMode="tel"
-                      required
-                      value={phoneInput}
-                      onChange={(e) => setPhoneInput(e.target.value)}
-                      placeholder="+33 6 12 34 56 78"
-                      className={`w-full pl-10 pr-4 py-3 rounded-xl border text-sm focus:outline-none focus:border-[#00E5FF] transition-all ${
-                        isDarkMode ? 'bg-black/30 border-white/10 text-white' : 'bg-white border-slate-300 text-slate-900'
-                      }`}
-                    />
-                  </div>
-                </div>
+                <PhoneAuthInput
+                  value={phoneInput}
+                  onChange={(fullE164) => setPhoneInput(fullE164)}
+                  isDarkMode={isDarkMode}
+                />
 
                 <button
                   type="submit"
@@ -404,63 +460,19 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
                   className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#FF7A00] to-[#0A1F44] text-white font-black text-sm tracking-wide uppercase hover:opacity-95 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer flex justify-center items-center gap-2"
                 >
                   {loading && <Loader2 size={16} className="animate-spin" />}
-                  Obtenir mon code OTP
+                  Obtenir mon code OTP →
                 </button>
               </form>
             ) : (
-              <form onSubmit={handleVerifyOtp} className="space-y-4">
-                <div className={`p-3.5 rounded-2xl border flex items-center justify-between ${
-                  isDarkMode ? 'bg-cyan-950/20 border-cyan-500/30 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-800'
-                }`}>
-                  <div className="flex items-center gap-2.5">
-                    <Timer size={16} className="animate-pulse text-[#FF7A00]" />
-                    <span className="text-[11px] font-semibold font-mono">
-                      Code OTP valide pendant : {formatTimer(otpTimer)}
-                    </span>
-                  </div>
-                  <button 
-                    type="button"
-                    onClick={() => { setOtpSent(false); setSimulatedOtp(null); }}
-                    className="text-[10px] uppercase font-bold tracking-wider hover:underline text-[#00E5FF]"
-                  >
-                    Changer de numéro
-                  </button>
-                </div>
-
-                {simulatedOtp && (
-                  <div className="p-3.5 rounded-2xl border border-dashed border-amber-500/40 bg-amber-500/5 text-amber-400 text-center text-xs font-mono">
-                    🤖 [Simulation Sandbox] Code SMS envoyé : <strong className="text-white text-sm tracking-widest">{simulatedOtp}</strong>
-                  </div>
-                )}
-
-                <div>
-                  <label className={`block text-xs uppercase tracking-wider font-semibold mb-2 text-center ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                    Entrez le code OTP à 6 chiffres
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    required
-                    maxLength={6}
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                    placeholder="123456"
-                    className={`w-full py-3 rounded-xl border text-center text-lg font-black tracking-[0.5em] focus:outline-none focus:border-[#00E5FF] transition-all ${
-                      isDarkMode ? 'bg-black/30 border-white/10 text-white' : 'bg-white border-slate-300 text-slate-900'
-                    }`}
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-sm tracking-wide uppercase hover:opacity-95 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer flex justify-center items-center gap-2"
-                >
-                  {loading && <Loader2 size={16} className="animate-spin" />}
-                  Valider et se connecter
-                </button>
-              </form>
+              <OtpVerificationStep
+                phoneNumber={phoneInput}
+                isDarkMode={isDarkMode}
+                onBack={() => setOtpSent(false)}
+                onSuccess={(user) => {
+                  if (onSuccess) onSuccess(user?.email || phoneInput);
+                  router.push('/');
+                }}
+              />
             )}
           </div>
         );
@@ -644,12 +656,37 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
         }}
       />
 
+      {/* Décompte Anti-Brute Force Intercepté (Erreur 429) */}
+      {rateLimitSeconds !== null && rateLimitSeconds > 0 && (
+        <RateLimitCountdownCard
+          initialSeconds={rateLimitSeconds}
+          onFinish={() => setRateLimitSeconds(null)}
+          onReset={() => setRateLimitSeconds(null)}
+        />
+      )}
+
       {/* Contenu principal de l'onglet actif */}
       <div className={`p-5 rounded-2xl border ${
         isDarkMode ? 'bg-black/20 border-white/5' : 'bg-slate-50/50 border-slate-100'
       }`}>
         {renderTabContent()}
       </div>
+
+      {/* Modale Mot de Passe Oublié (Anti-Énumération) */}
+      <ForgotPasswordModal
+        isOpen={showForgotPassword}
+        onClose={() => setShowForgotPassword(false)}
+        initialEmail={emailInput}
+        isDarkMode={isDarkMode}
+      />
+
+      {/* Modale Korax Link SSO (QR Code & Magic Link) */}
+      <KoraxLinkModal
+        isOpen={showKoraxLinkModal}
+        onClose={() => setShowKoraxLinkModal(false)}
+        onSuccess={onSuccess}
+        isDarkMode={isDarkMode}
+      />
     </div>
   );
 }

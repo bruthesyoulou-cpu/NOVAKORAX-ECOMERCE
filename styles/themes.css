@@ -1,51 +1,75 @@
 /* styles/themes.css */
 
-/* Variables d'accentuation injectées dynamiquement par le code */
-:root {
-  --accent-color: #D4AF37;
-  --accent-glow: rgba(212, 175, 55, 0.4);
-  --accent-border: rgba(212, 175, 55, 0.3);
-}
+/* ═══════════════════════════════════════════════════════
+   7 COULEURS D'ACCENT — Calibration Haute Lisibilité Mode Clair / Sombre
+═══════════════════════════════════════════════════════ */
 
-/* Mode Clair Haute Lisibilité */
-html.light {
+:root, html.light {
+  /* Mode Clair : Teintes plus denses pour contraste maximal sur fond blanc */
+  --accent-gold: #B8860B;     /* Or Royal Foncé */
+  --accent-cyan: #0284C7;     /* Cyan Océan Contrasté */
+  --accent-purple: #6D28D9;   /* Pourpre Profond */
+  --accent-emerald: #047857;  /* Émeraude Forêt */
+  --accent-ruby: #B91C1C;     /* Crimson Rubis */
+  --accent-slate: #1E293B;    /* Ardoise Métal */
+  --accent-amber: #B45309;    /* Bronze Ambré */
+
+  /* Valeur d'accent active par défaut (Cyan) */
+  --accent-primary: var(--accent-cyan);
+  --accent-glow: rgba(2, 132, 199, 0.3);
+  --accent-border: rgba(2, 132, 199, 0.4);
+
+  /* Mode Clair Thème Racine */
   --bg-primary: #F8F9FA;
   --bg-secondary: #FFFFFF;
-  --text-primary: #111827;
-  --text-secondary: #4B5563;
-  --border-accent: #E5E7EB;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --border-accent: #E2E8F0;
   
-  --bg-card: #FFFFFF;
-  --bg-card-hover: #F3F4F6;
+  --bg-card: rgba(255, 255, 255, 0.9);
+  --bg-card-hover: #F1F5F9;
   --bg-input: #FFFFFF;
-  --text-muted: #6B7280;
+  --text-muted: #64748B;
 }
 
-/* Mode Sombre Luxe Néo-Futuriste */
 html.dark {
-  --bg-primary: #050505;
+  /* Mode Sombre : Teintes éclatantes et néon sur fond noir */
+  --accent-gold: #D4AF37;
+  --accent-cyan: #00F0FF;
+  --accent-purple: #9D00FF;
+  --accent-emerald: #10B981;
+  --accent-ruby: #EF4444;
+  --accent-slate: #E2E8F0;
+  --accent-amber: #F59E0B;
+
+  /* Valeur d'accent active par défaut (Cyan Néon) */
+  --accent-primary: var(--accent-cyan);
+  --accent-glow: rgba(0, 240, 255, 0.4);
+  --accent-border: rgba(0, 240, 255, 0.3);
+
+  /* Mode Sombre Thème Racine */
+  --bg-primary: #0A0A0A;
   --bg-secondary: #121212;
   --text-primary: #FFFFFF;
   --text-secondary: #9CA3AF;
   --border-accent: #1F2937;
   
-  --bg-card: #0A0A0A;
-  --bg-card-hover: #161616;
+  --bg-card: rgba(18, 18, 18, 0.85);
+  --bg-card-hover: #1A1A1A;
   --bg-input: #121212;
   --text-muted: #6B7280;
 }
 
-/* Styles pour Contrastes Élevés (Option d'accessibilité) */
+/* Styles pour Contrastes Élevés (Option Accessibilité) */
 .high-contrast {
   --bg-primary: #000000 !important;
   --bg-secondary: #000000 !important;
   --text-primary: #FFFFFF !important;
   --text-secondary: #FFFFFF !important;
   --border-accent: #FFFFFF !important;
-  --accent-color: #00FF00 !important; /* Vert fluo pour contraste maximal */
+  --accent-primary: #00FF00 !important;
 }
 
-/* Prise en compte de prefers-reduced-motion pour économie d'énergie / accessibilité */
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-delay: 0s !important;

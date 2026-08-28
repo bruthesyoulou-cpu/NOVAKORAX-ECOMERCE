@@ -146,6 +146,23 @@ body {
 .pl-safe  { padding-left: max(0px, var(--safe-left)); }
 .pr-safe  { padding-right: max(0px, var(--safe-right)); }
 
+/* ═══════════════════════════════════════════════════════
+   CLASSES DE CONTRASTE HAUTE LISIBILITÉ (Mode Clair & Sombre)
+═══════════════════════════════════════════════════════ */
+.text-title {
+  color: var(--text-primary) !important;
+}
+
+.text-subtitle {
+  color: var(--text-secondary) !important;
+}
+
+.bg-card-contrast {
+  background-color: var(--bg-card) !important;
+  border: 1px solid var(--border-accent) !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
 /* Animation fadeIn */
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(6px); }
