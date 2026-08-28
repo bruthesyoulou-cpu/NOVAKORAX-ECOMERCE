@@ -36,10 +36,13 @@ export default function VendorFollowersManager({ isDarkMode, shopId, userId }: V
         .select('*', { count: 'exact', head: true })
         .eq('shop_id', shopId);
 
-      if (error) throw error;
-      setFollowerCount(count || 0);
-    } catch (err: any) {
-      console.error("Erreur lors de la récupération des abonnés :", err.message);
+      if (!error) {
+        setFollowerCount(count || 0);
+      } else {
+        setFollowerCount(0);
+      }
+    } catch (_) {
+      setFollowerCount(0);
     } finally {
       setLoading(false);
     }

@@ -208,52 +208,58 @@ export default function SyncedMarketCatalog({ isDarkMode }: SyncedMarketCatalogP
 
   // Charger les produits et s'abonner au temps réel
   useEffect(() => {
-    const hasKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY !== '';
-    if (!hasKey) {
-      setIsSupabaseConfigured(false);
-      loadMockProducts();
-    } else {
-      fetchPublishedProducts();
+    fetchPublishedProducts();
 
-      // S'abonner aux modifications en temps réel sur la table products (CDC global)
-      const channel = supabase
-        .channel('realtime_published_products')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'products' },
-          (payload) => {
-            console.log('Changement détecté dans le catalogue:', payload);
-            fetchPublishedProducts();
-            
-            // Notification visuelle
-            if (payload.eventType === 'INSERT') {
-              toast.success(`✨ Nouvel article en direct : "${payload.new.name}" !`);
-            } else if (payload.eventType === 'UPDATE') {
-              toast.info(`🔄 Article mis à jour : "${payload.new.name}"`);
-            }
+    // S'abonner aux modifications en temps réel sur la table products (CDC global)
+    const channel = supabase
+      .channel('realtime_published_products')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'products' },
+        (payload) => {
+          fetchPublishedProducts();
+          if (payload.eventType === 'INSERT') {
+            toast.success(`✨ Nouvel article en direct : "${payload.new.name}" !`);
+          } else if (payload.eventType === 'UPDATE') {
+            toast.info(`🔄 Article mis à jour : "${payload.new.name}"`);
           }
-        )
-        .subscribe();
+        }
+      )
+      .subscribe();
 
-      return () => {
-        supabase.removeChannel(channel);
-      };
+    const handleLocalProductChange = () => {
+      fetchPublishedProducts();
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('novakorax_product_created', handleLocalProductChange);
+      window.addEventListener('storage', handleLocalProductChange);
     }
+
+    return () => {
+      supabase.removeChannel(channel);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('novakorax_product_created', handleLocalProductChange);
+        window.removeEventListener('storage', handleLocalProductChange);
+      }
+    };
   }, []);
 
   const loadMockProducts = () => {
     setSyncedProducts([
-      { id: '1', name: 'T-shirt Cyberpunk 2026', category: 'tshirt', price: 25000, stock: 12, description: '100% Coton bio, design futuriste exclusif.', extraField: 'Tailles : S, M, L, XL | Couleur : Noir Mat', store: 'Novakorax Official Store', isCollector: true },
-      { id: '2', name: 'Sneakers Korax Runner', category: 'shoes', price: 65000, stock: 5, description: 'Chaussures légères avec amorti intelligent.', extraField: 'Pointures : 40, 41, 42, 43 | Couleur : Blanc / Cyan', store: 'Novakorax Official Store', isCollector: false },
-      { id: '3', name: 'Veste Bomber Urban Pro', category: 'streetwear', price: 95000, stock: 2, description: 'Isolation thermique avancée pour sessions nocturnes.', extraField: 'Tailles : L, XL | Couleur : Vert Militaire', store: 'CyberStreet Wear Pro', isCollector: true }
+      { id: '1', name: 'T-shirt Cyberpunk 2026', category: 'tshirt', price: 25000, stock: 12, description: '100% Coton bio, design futuriste exclusif.', extraField: 'Tailles : S, M, L, XL | Couleur : Noir Mat', store: 'Novakorax Official Store', isCollector: true, shopId: 'demo-shop' },
+      { id: '2', name: 'Sneakers Korax Runner', category: 'shoes', price: 65000, stock: 5, description: 'Chaussures légères avec amorti intelligent.', extraField: 'Pointures : 40, 41, 42, 43 | Couleur : Blanc / Cyan', store: 'Novakorax Official Store', isCollector: false, shopId: 'demo-shop' },
+      { id: '3', name: 'Veste Bomber Urban Pro', category: 'streetwear', price: 95000, stock: 2, description: 'Isolation thermique avancée pour sessions nocturnes.', extraField: 'Tailles : L, XL | Couleur : Vert Militaire', store: 'CyberStreet Wear Pro', isCollector: true, shopId: 'demo-shop' }
     ]);
   };
 
   const fetchPublishedProducts = async () => {
     setIsLoading(true);
     try {
-      // Récupérer uniquement les articles publiés avec jointure sur la boutique
-      const { data, error } = await supabase
+      let combined: any[] = [];
+
+      // 1. Charger depuis Supabase
+      const { data } = await supabase
         .from('products')
         .select(`
           id,
@@ -272,29 +278,58 @@ export default function SyncedMarketCatalog({ isDarkMode }: SyncedMarketCatalogP
             id,
             name
           )
-        `)
-        .eq('status', 'published');
+        `);
 
-      if (error) throw error;
+      if (data && data.length > 0) {
+        combined = data.map((p: any) => ({
+          id: p.id,
+          name: p.name,
+          price: Number(p.price),
+          stock: p.stock,
+          category: p.category || 'streetwear',
+          description: p.description || 'Produit de qualité supérieure Novakorax.',
+          extraField: (p.sizes || p.colors)
+            ? `Tailles : ${p.sizes || 'Unique'} | Couleurs : ${p.colors || 'Unique'}`
+            : (p.stock > 0 ? 'Disponible immédiatement' : 'Rupture temporaire'),
+          store: p.shops?.name || 'Boutique Novakorax',
+          shopId: p.shops?.id || '',
+          imageUrl: p.image_url,
+          isCollector: p.is_collector,
+          blockchainHash: p.blockchain_hash
+        }));
+      }
 
-      const formatted = (data || []).map((p: any) => ({
-        id: p.id,
-        name: p.name,
-        price: Number(p.price),
-        stock: p.stock,
-        category: p.category || 'streetwear',
-        description: p.description || 'Produit de qualité supérieure Novakorax.',
-        extraField: (p.sizes || p.colors)
-          ? `Tailles : ${p.sizes || 'Unique'} | Couleurs : ${p.colors || 'Unique'}`
-          : (p.stock > 0 ? 'Disponible immédiatement' : 'Rupture temporaire'),
-        store: p.shops?.name || 'Novakorax Flagship Store',
-        shopId: p.shops?.id || '',
-        imageUrl: p.image_url,
-        isCollector: p.is_collector,
-        blockchainHash: p.blockchain_hash
-      }));
+      // 2. Charger les produits locaux ajoutés par les vendeurs
+      if (typeof window !== 'undefined') {
+        try {
+          const localProds = JSON.parse(localStorage.getItem('novakorax_local_products') || '[]');
+          localProds.forEach((lp: any) => {
+            if (!combined.some(p => p.id === lp.id || p.name === lp.name)) {
+              combined.unshift({
+                id: lp.id,
+                name: lp.name,
+                price: Number(lp.price),
+                stock: lp.stock,
+                category: lp.category || 'streetwear',
+                description: lp.description || 'Produit publié par le vendeur',
+                extraField: (lp.sizes || lp.colors)
+                  ? `Tailles : ${lp.sizes || 'Unique'} | Couleurs : ${lp.colors || 'Unique'}`
+                  : (lp.stock > 0 ? 'Disponible immédiatement' : 'Rupture temporaire'),
+                store: lp.store || 'Boutique Vendeur Pro',
+                shopId: lp.shop_id || '',
+                imageUrl: lp.image_url,
+                isCollector: false
+              });
+            }
+          });
+        } catch (_) {}
+      }
 
-      setSyncedProducts(formatted);
+      if (combined.length === 0) {
+        loadMockProducts();
+      } else {
+        setSyncedProducts(combined);
+      }
     } catch (e: any) {
       console.error("Erreur de récupération des produits:", e);
       loadMockProducts();

@@ -11,41 +11,36 @@ export function useAuthSignOut() {
 
   const handleSignOut = async () => {
     try {
-      // 1. Déterminer la destination
-      const targetRoute = "/login";
-
-      // 2. Nettoyer les WebSockets
+      // 1. Nettoyer les WebSockets
       try {
         RealtimeSocketPool.removeAllChannels();
       } catch (wsErr) {
         console.warn("Échec du nettoyage des WebSockets :", wsErr);
       }
 
-      // 3. Vider les cookies serveur
+      // 2. Vider les cookies serveur
       try {
         await clearSessionCookies();
       } catch (cookieErr) {
         console.warn("Échec de suppression des cookies :", cookieErr);
       }
 
-      // 4. Supprimer le stockage local
-      localStorage.removeItem("novakorax_user_session");
-      localStorage.removeItem("novakorax_admin_unlocked");
-      sessionStorage.clear();
-
-      // 5. Déconnecter Supabase
+      // 3. Déconnecter Supabase
       try {
         await supabase.auth.signOut();
       } catch (authErr) {
         console.warn("Échec du signOut Supabase :", authErr);
       }
-      // 6. Redirection directe forcée vers /login
-      setTimeout(() => {
-        window.location.href = targetRoute;
-      }, 200);
     } catch (error) {
       console.error("Erreur lors de la déconnexion :", error);
-      window.location.href = "/login";
+    } finally {
+      // Purge totale des sessions locales pour éviter toute boucle de réauthentification
+      localStorage.clear();
+      sessionStorage.clear();
+      sessionStorage.setItem("novakorax_show_logout_splash", "true");
+      
+      // Redirection dure (hard reload) pour vider le cache React
+      window.location.href = '/login';
     }
   };
 

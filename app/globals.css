@@ -2,6 +2,15 @@
 @import "../styles/themes.css";
 
 /* ═══════════════════════════════════════════════════════
+   COMPATIBILITÉ COULEURS LEGS — Fallbacks sRGB pour OKLAB / OKLCH
+═══════════════════════════════════════════════════════ */
+@supports not (color: oklab(0 0 0)) {
+  * {
+    color-interpolation: sRGB;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
    THEME TOKENS — Dark / Light
 ═══════════════════════════════════════════════════════ */
 :root, html.light {

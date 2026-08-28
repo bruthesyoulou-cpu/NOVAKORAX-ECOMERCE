@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { AccentColorProvider } from "@/providers/AccentColorProvider";
 import SentinelGlobalListener from "@/components/SentinelGlobalListener";
 import InactivityProvider from "@/components/auth/InactivityProvider";
+import SplashScreenWrapper from "@/components/ui/animations/SplashScreenWrapper";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -58,6 +59,7 @@ export default function RootLayout({
             <GlobalAppSettingsProvider>
               <InactivityProvider>
                 <SentinelGlobalListener />
+                <SplashScreenWrapper />
                 {children}
               </InactivityProvider>
             </GlobalAppSettingsProvider>

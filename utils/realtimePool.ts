@@ -45,6 +45,24 @@ export class RealtimeSocketPool {
   }
 
   /**
+   * Récupère un canal WebSocket strictement isolé par rôle (`admin:channel`, `vendor:channel`, `courier:channel`, `customer:channel`).
+   */
+  public static acquireRoleChannel(role: 'admin' | 'vendor' | 'courier' | 'customer' | string, subTopic: string = 'main'): RealtimeChannel {
+    const roleChannelMap: Record<string, string> = {
+      admin: 'admin:channel',
+      super_admin: 'admin:channel',
+      vendor: 'vendor:channel',
+      courier: 'courier:channel',
+      client: 'customer:channel',
+      user: 'customer:channel',
+    };
+
+    const rolePrefix = roleChannelMap[role] || `${role}:channel`;
+    const fullChannelName = `${rolePrefix}:${subTopic}`;
+    return this.acquireChannel(fullChannelName);
+  }
+
+  /**
    * Libère tous les canaux actifs du pool (fermeture globale lors de la déconnexion).
    */
   public static removeAllChannels() {

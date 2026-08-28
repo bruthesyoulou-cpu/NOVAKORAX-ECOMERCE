@@ -28,8 +28,10 @@ import {
 // Import du hook utilisateur Supabase / S3
 import { useUserProfile } from '@/hooks/useUserProfile';
 
-// Import de la Card Hub Vendeur pour lier le profil au statut vendeur
+// Import du composant de déblocage dynamique de boutique et du switcher de mode
 import HubVendeurCard from '@/components/HubVendeurCard';
+import ShopManagementCard from '@/components/profile/ShopManagementCard';
+import ProfileModeSwitcher from '@/components/navigation/ProfileModeSwitcher';
 
 // Import du badge de confiance Korax & Karma
 import KoraxKarmaBadge from '@/components/market/shared/KoraxKarmaBadge';
@@ -137,7 +139,7 @@ export default function ProfileHub({ isDarkMode, onBack }: ProfileHubProps) {
             </button>
             <span className="text-xs font-semibold text-[#00E5FF]">Basculement Profil Vendeur Actif</span>
           </div>
-          <HubVendeurCard isDarkMode={isDarkMode} />
+          <ShopManagementCard isDarkMode={isDarkMode} />
         </div>
       ) : activeSubProfile === null ? (
         <>
@@ -153,17 +155,13 @@ export default function ProfileHub({ isDarkMode, onBack }: ProfileHubProps) {
               <h1 className="text-2xl md:text-3xl font-bold tracking-widest text-orange-500">MON PROFIL</h1>
             </div>
 
-            <div className="flex items-center gap-3">
-              {/* Bouton de liaison directe vers le Hub Vendeur (Basculement Client <-> Vendeur) */}
-              <button
-                onClick={() => {
-                  setShowVendorPortal(true);
-                  toast.success("Passage au Hub Vendeur Pro depuis votre profil.");
-                }}
-                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-[0_0_15px_rgba(0,229,255,0.3)] hover:opacity-90 transition-all cursor-pointer"
-              >
-                <Store size={16} /> Basculer vers le Hub Vendeur
-              </button>
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Interrupteur discret de Bascule Mode Client 🔁 Mode Vendeur */}
+              <ProfileModeSwitcher 
+                currentMode={showVendorPortal ? 'vendeur' : 'client'} 
+                onModeChange={(mode) => setShowVendorPortal(mode === 'vendeur')}
+                isDarkMode={isDarkMode}
+              />
 
               <button
                 onClick={() => handleSignOut()}

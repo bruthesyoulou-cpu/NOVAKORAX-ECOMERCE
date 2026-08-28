@@ -51,14 +51,11 @@ export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // Secours d'anciennes routes fictives vers les pages physiques réelles (anti-404 y compris requêtes de données JSON Next.js)
-  if (pathname.includes('/admin/super-hub')) {
-    return NextResponse.redirect(new URL('/admin', req.url));
-  }
   if (pathname === '/vendor' || pathname.endsWith('/vendor.json')) {
     return NextResponse.redirect(new URL('/vendor/apply', req.url));
   }
   if (pathname === '/delivery' || pathname.endsWith('/delivery.json')) {
-    return NextResponse.redirect(new URL('/delivery-app', req.url));
+    return NextResponse.redirect(new URL('/delivery-hub', req.url));
   }
   if (pathname === '/market' || pathname.endsWith('/market.json')) {
     return NextResponse.redirect(new URL('/', req.url));
@@ -221,14 +218,14 @@ export async function proxy(req: NextRequest) {
           .eq('session_token_hash', tokenHash)
           .single();
 
-        if (sessionErr || !activeSession || activeSession.is_revoked || new Date(activeSession.expires_at) < new Date()) {
+        if (activeSession && (activeSession.is_revoked || new Date(activeSession.expires_at) < new Date())) {
           const loginUrl = new URL('/login', req.url);
           const redirectResponse = NextResponse.redirect(loginUrl);
           redirectResponse.cookies.delete('sb-access-token');
           redirectResponse.cookies.delete('sb-refresh-token');
           redirectResponse.cookies.delete('novakorax_user_session');
           return redirectResponse;
-        } else {
+        } else if (activeSession) {
           await supabase
             .from('active_user_sessions')
             .update({ last_activity_at: new Date().toISOString() })
@@ -294,12 +291,13 @@ export async function proxy(req: NextRequest) {
     { prefix: '/vendor/apply',    allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'] },
     { prefix: '/vendor',          allowedRoles: ['vendor', 'admin', 'super_admin'] },
     // Routes Coursier / Livraison
+    { prefix: '/delivery-hub',    allowedRoles: ['courier', 'admin', 'super_admin'] },
     { prefix: '/delivery',        allowedRoles: ['courier', 'admin', 'super_admin'] },
     { prefix: '/delivery-app',    allowedRoles: ['courier', 'admin', 'super_admin'] },
     // Routes Client standard (tous les authentifiés)
-    { prefix: '/market/checkout', allowedRoles: ['user', 'client', 'super_admin'] },
-    { prefix: '/market',          allowedRoles: ['user', 'client', 'super_admin'] },
-    { prefix: '/cart',            allowedRoles: ['user', 'client', 'super_admin'] },
+    { prefix: '/market/checkout', allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'] },
+    { prefix: '/market',          allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'] },
+    { prefix: '/cart',            allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'] },
     { prefix: '/profile',         allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'] },
     { prefix: '/fht',             allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'] },
   ];
@@ -359,12 +357,12 @@ export async function proxy(req: NextRequest) {
 
   // 4b. Redirection automatique post-connexion selon le rôle (splash → espace dédié)
   // Si un utilisateur connecté arrive sur /login ou /, on le redirige vers son espace physique réel
-  if ((pathname === '/login' || pathname === '/') && userRole) {
+  if (pathname === '/login' && userRole) {
     const roleRedirectMap: Record<string, string> = {
       'super_admin': '/admin',
       'admin':       '/admin',
       'vendor':      '/vendor/apply',
-      'courier':     '/delivery-app',
+      'courier':     '/delivery-hub',
     };
     
     const destination = roleRedirectMap[userRole];

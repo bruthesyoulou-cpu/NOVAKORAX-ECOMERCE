@@ -82,6 +82,38 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
   const [pinEmailInput, setPinEmailInput] = useState('');
   const [pinValue, setPinValue] = useState('');
 
+  // Reconnexion intelligente via Google Smart Lock / Credential Manager
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'credentials' in navigator) {
+      navigator.credentials.get({ password: true, mediation: 'optional' })
+        .then((credential: any) => {
+          if (credential && credential.type === 'password') {
+            setEmailInput(credential.id);
+            setPasswordInput(credential.password);
+            toast.info(`🔑 Identifiants récupérés (${credential.id}). Connexion...`);
+            
+            // Auto-connexion immédiate
+            loginWithEmail(credential.id, credential.password).then((res) => {
+              if (res.success) {
+                localStorage.setItem('novakorax_user_session', JSON.stringify({ email: credential.id, role: 'user' }));
+                sessionStorage.setItem('novakorax_show_login_splash', 'true');
+                if (onSuccess) onSuccess(credential.id);
+                router.push('/');
+              }
+            });
+          }
+        })
+        .catch((err) => console.warn("Smart Lock credential retrieve skipped:", err));
+    }
+  }, []);
+
+  // Déclencheur biométrique automatique si l'onglet Biométrie est ouvert
+  useEffect(() => {
+    if (activeChannel === 'biometric') {
+      handleBiometricLogin();
+    }
+  }, [activeChannel]);
+
   // Minuteur pour l'OTP expirable de 5 minutes
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -103,6 +135,16 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
     return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
   };
 
+  // Helper de timeout de sécurité de 5 secondes sur les appels API
+  async function withTimeout<T>(promise: Promise<T>, timeoutMs = 5000): Promise<T> {
+    return Promise.race([
+      promise,
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("Délai de connexion dépassé (Timeout 5s).")), timeoutMs)
+      )
+    ]);
+  }
+
   // --- SOUMISSIONS ---
 
   // 1. Email / password
@@ -112,15 +154,35 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
       toast.error("Veuillez remplir tous les champs.");
       return;
     }
-    const res = await loginWithEmail(emailInput, passwordInput);
-    if (res.success) {
-      toast.success("🔓 Connexion réussie ! Redirection...");
-      const email = emailInput;
-      localStorage.setItem('novakorax_user_session', JSON.stringify({ email, role: 'user' }));
-      if (onSuccess) onSuccess(email);
-      setTimeout(() => router.push('/'), 1000);
-    } else {
-      toast.error(res.error || "Échec de la connexion.");
+    try {
+      const res = await withTimeout(loginWithEmail(emailInput, passwordInput));
+      if (res.success) {
+        toast.success("🔓 Connexion réussie ! Redirection...");
+        const email = emailInput;
+        localStorage.setItem('novakorax_user_session', JSON.stringify({ email, role: 'user' }));
+        sessionStorage.setItem('novakorax_show_login_splash', 'true');
+
+        // Enregistrement Google Credential Manager / Smart Lock
+        if (typeof window !== 'undefined' && 'PasswordCredential' in window) {
+          try {
+            const cred = new (window as any).PasswordCredential({
+              id: email,
+              password: passwordInput,
+              name: email.split('@')[0]
+            });
+            navigator.credentials.store(cred).catch((err) => console.warn("Google Credential store err:", err));
+          } catch (e) {
+            console.warn("Credential API non supportée ou erreur d'init :", e);
+          }
+        }
+
+        if (onSuccess) onSuccess(email);
+        setTimeout(() => router.push('/'), 1000);
+      } else {
+        toast.error(res.error || "Échec de la connexion.");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Erreur de connexion.");
     }
   };
 
@@ -131,18 +193,22 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
       toast.error("Veuillez saisir votre numéro de téléphone.");
       return;
     }
-    const res = await sendSmsOtp(phoneInput);
-    if (res.success) {
-      setOtpSent(true);
-      setOtpTimer(300); // Reset timer 5 min
-      if (res.otp) {
-        setSimulatedOtp(res.otp);
-        toast.success(`✨ OTP envoyé par SMS ! (Simulé : ${res.otp})`, { duration: 8000 });
+    try {
+      const res = await withTimeout(sendSmsOtp(phoneInput));
+      if (res.success) {
+        setOtpSent(true);
+        setOtpTimer(300); // Reset timer 5 min
+        if (res.otp) {
+          setSimulatedOtp(res.otp);
+          toast.success(`✨ OTP envoyé par SMS ! (Simulé : ${res.otp})`, { duration: 8000 });
+        } else {
+          toast.success("✨ OTP envoyé par SMS !");
+        }
       } else {
-        toast.success("✨ OTP envoyé par SMS !");
+        toast.error(res.error || "Impossible d'envoyer l'OTP.");
       }
-    } else {
-      toast.error(res.error || "Impossible d'envoyer l'OTP.");
+    } catch (err: any) {
+      toast.error(err.message || "Erreur réseau d'envoi OTP.");
     }
   };
 
@@ -153,14 +219,19 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
       toast.error("Veuillez saisir un code à 6 chiffres.");
       return;
     }
-    const res = await verifySmsOtp(phoneInput, otpCode);
-    if (res.success && res.user) {
-      toast.success("🔓 Authentification OTP validée ! Redirection...");
-      localStorage.setItem('novakorax_user_session', JSON.stringify({ email: res.user.email, role: 'user' }));
-      if (onSuccess) onSuccess(res.user.email);
-      setTimeout(() => router.push('/'), 1000);
-    } else {
-      toast.error(res.error || "Code OTP invalide.");
+    try {
+      const res = await withTimeout(verifySmsOtp(phoneInput, otpCode));
+      if (res.success && res.user) {
+        toast.success("🔓 Authentification OTP validée ! Redirection...");
+        localStorage.setItem('novakorax_user_session', JSON.stringify({ email: res.user.email, role: 'user' }));
+        sessionStorage.setItem('novakorax_show_login_splash', 'true');
+        if (onSuccess) onSuccess(res.user.email);
+        setTimeout(() => router.push('/'), 1000);
+      } else {
+        toast.error(res.error || "Code OTP invalide.");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Erreur de validation OTP.");
     }
   };
 
@@ -171,6 +242,7 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
       toast.success(`🔓 Connexion avec ${provider} réussie !`, { id: 'social-login' });
       const email = `${provider.toLowerCase()}.user@novakorax.com`;
       localStorage.setItem('novakorax_user_session', JSON.stringify({ email, role: 'user' }));
+      sessionStorage.setItem('novakorax_show_login_splash', 'true');
       if (onSuccess) onSuccess(email);
       router.push('/');
     }, 1500);
@@ -179,15 +251,20 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
   // 4. Biométrique (Passkey/FIDO2)
   const handleBiometricLogin = async () => {
     toast.loading("🔐 Communication avec l'authentificateur biométrique...", { id: 'bio-login' });
-    const res = await loginWithBiometric();
-    if (res.success) {
-      toast.success("🔓 Authentification biométrique validée !", { id: 'bio-login' });
-      const email = res.email || 'biometric.user@novakorax.com';
-      localStorage.setItem('novakorax_user_session', JSON.stringify({ email, role: 'user' }));
-      if (onSuccess) onSuccess(email);
-      setTimeout(() => router.push('/'), 1000);
-    } else {
-      toast.error(res.error || "Échec de l'authentification biométrique.", { id: 'bio-login' });
+    try {
+      const res = await withTimeout(loginWithBiometric());
+      if (res.success) {
+        toast.success("🔓 Authentification biométrique validée !", { id: 'bio-login' });
+        const email = res.email || 'biometric.user@novakorax.com';
+        localStorage.setItem('novakorax_user_session', JSON.stringify({ email, role: 'user' }));
+        sessionStorage.setItem('novakorax_show_login_splash', 'true');
+        if (onSuccess) onSuccess(email);
+        setTimeout(() => router.push('/'), 1000);
+      } else {
+        toast.error(res.error || "Échec de l'authentification biométrique.", { id: 'bio-login' });
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Erreur biométrique.", { id: 'bio-login' });
     }
   };
 
@@ -213,15 +290,21 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
     }
 
     toast.loading("Vérification du code PIN...", { id: 'pin-auth' });
-    const res = await loginWithPin(pinEmailInput, pinValue);
-    if (res.success && res.user) {
-      toast.success("🔓 Code PIN validé. Connexion autorisée !", { id: 'pin-auth' });
-      localStorage.setItem('novakorax_user_session', JSON.stringify({ email: res.user.email, role: 'user' }));
-      if (onSuccess) onSuccess(res.user.email);
-      setTimeout(() => router.push('/'), 1000);
-    } else {
-      toast.error(res.error || "Code PIN invalide.", { id: 'pin-auth' });
-      setPinValue(''); // Effacer le PIN en cas d'erreur
+    try {
+      const res = await withTimeout(loginWithPin(pinEmailInput, pinValue));
+      if (res.success && res.user) {
+        toast.success("🔓 Code PIN validé. Connexion autorisée !", { id: 'pin-auth' });
+        localStorage.setItem('novakorax_user_session', JSON.stringify({ email: res.user.email, role: 'user' }));
+        sessionStorage.setItem('novakorax_show_login_splash', 'true');
+        if (onSuccess) onSuccess(res.user.email);
+        setTimeout(() => router.push('/'), 1000);
+      } else {
+        toast.error(res.error || "Code PIN invalide.", { id: 'pin-auth' });
+        setPinValue(''); // Effacer le PIN en cas d'erreur
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Erreur réseau PIN.", { id: 'pin-auth' });
+      setPinValue('');
     }
   };
 
@@ -240,6 +323,7 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
                 <input
                   type="email"
                   required
+                  autoComplete="username"
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
                   placeholder="contact@novakorax.com"
@@ -267,6 +351,7 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
                 <input
                   type="password"
                   required
+                  autoComplete="current-password"
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
                   placeholder="••••••••"

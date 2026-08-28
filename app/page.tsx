@@ -68,7 +68,6 @@ import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import CommandPalette from '@/components/ui/CommandPalette';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminEmergencyKillSwitch from '@/components/admin/AdminEmergencyKillSwitch';
-import SplashScreen from '@/components/ui/SplashScreen';
 
 
 export default function HomePage() {
@@ -98,6 +97,7 @@ export default function HomePage() {
   // --- ÉTATS RACCOURCIS CLAVIER & COMMAND PALETTE ---
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
   const [isAdminUser, setIsAdminUser] = useState<boolean>(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
 
   // Synchronisation de la session et redirection automatique vers /login si non authentifié
   useEffect(() => {
@@ -110,10 +110,16 @@ export default function HomePage() {
           parsed.role === 'admin' ||
           localStorage.getItem('novakorax_admin_unlocked') === 'true'
         );
+        setIsAuthenticated(true);
       } catch (e) {
         console.error(e);
+        setIsAuthenticated(false);
+        if (typeof window !== 'undefined') {
+          window.location.replace('/login');
+        }
       }
     } else {
+      setIsAuthenticated(false);
       if (typeof window !== 'undefined' && activeSection !== 'admin' && activeSection !== 'portal') {
         window.location.replace('/login');
       }
@@ -190,6 +196,10 @@ export default function HomePage() {
     { id: 'settings', label: 'Paramètres Système & Thème', icon: Settings },
   ];
 
+  if (isAuthenticated !== true) {
+    return null;
+  }
+
   if (isEmergencyLocked && activeSection !== 'admin' && activeSection !== 'portal') {
     return (
       <main className="min-h-screen flex flex-col items-center justify-center p-6 bg-rose-950 text-white text-center space-y-6 animate-fadeIn select-none">
@@ -229,8 +239,7 @@ export default function HomePage() {
       isDarkMode ? 'bg-[#090D16] text-[#F3F4F6]' : 'bg-[#F8FAFC] text-[#1E293B]'
     }`}>
       
-      {/* Splash Screen Néo-Futuriste */}
-      <SplashScreen />
+
 
       <ShareSmartCartModal 
         isOpen={isSmartCartOpen} 

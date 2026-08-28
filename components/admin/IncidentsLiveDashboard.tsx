@@ -20,6 +20,7 @@ import {
   Terminal
 } from 'lucide-react';
 import { playAppSound, triggerHaptic } from '@/lib/hardware/deviceBridge';
+import { supabase } from '@/utils/supabaseClient';
 
 interface IncidentItem {
   id: string;
@@ -68,8 +69,22 @@ export default function IncidentsLiveDashboard() {
 
   useEffect(() => {
     fetchLiveIncidents();
-    const interval = setInterval(fetchLiveIncidents, 10000);
-    return () => clearInterval(interval);
+
+    // Abonnement événementiel Supabase Realtime sur la table des incidents pour zéro surcharge HTTP
+    const channel = supabase
+      .channel('sentinel_incidents_live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'telemetry_logs' }, () => {
+        fetchLiveIncidents();
+      })
+      .subscribe();
+
+    // Timer de secours espacé à 60 secondes (remplace le polling agressif de 10s)
+    const interval = setInterval(fetchLiveIncidents, 60000);
+
+    return () => {
+      supabase.removeChannel(channel);
+      clearInterval(interval);
+    };
   }, []);
 
   const handleResolveIncident = async (incidentId: string) => {

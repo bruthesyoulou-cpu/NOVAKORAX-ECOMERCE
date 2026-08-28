@@ -12,6 +12,7 @@ import CourierRegistrationForm from '@/components/auth/CourierRegistrationForm';
 import UnifiedAuthModal from '@/components/auth/UnifiedAuthModal';
 import AuthHub from '@/components/auth/AuthHub';
 import RegisterProfileSelector from '@/components/auth/RegisterProfileSelector';
+import LogoSplashTransition from '@/components/auth/LogoSplashTransition';
 
 // --- IMPORT DE L'ADMIN SUPERHUB & ACTIONS ---
 import AdminDashboardPage from '@/app/admin/page';
@@ -23,6 +24,8 @@ export default function LoginPage() {
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [onboardingFlow, setOnboardingFlow] = useState<'none' | 'vendor' | 'courier'>('none');
   const [isClientModalOpen, setIsClientModalOpen] = useState<boolean>(false);
+  const [isTransitioning, setIsTransitioning] = useState<boolean>(false);
+  const [transitionMessage, setTransitionMessage] = useState<string>('');
   
   // --- ÉTATS POUR LA SÉCURITÉ ADMIN & ACCÈS DIRECT ---
   const [showAdminModal, setShowAdminModal] = useState<boolean>(false);
@@ -242,7 +245,13 @@ export default function LoginPage() {
             </div>
 
             {authMode === 'login' ? (
-              <UnifiedAuthModal isDarkMode={isDarkMode} />
+              <UnifiedAuthModal 
+                isDarkMode={isDarkMode} 
+                onSuccess={(email) => {
+                  setIsTransitioning(true);
+                  setTransitionMessage('Initialisation de la session sécurisée...');
+                }}
+              />
             ) : (
               <RegisterProfileSelector
                 isDarkMode={isDarkMode}
@@ -313,7 +322,6 @@ export default function LoginPage() {
         </div>
       )}
 
-      {/* --- MODALE D'INSCRIPTION CLIENT EXPRESS --- */}
       <RegisterClientModal 
         isOpen={isClientModalOpen} 
         onClose={() => setIsClientModalOpen(false)} 
@@ -322,6 +330,8 @@ export default function LoginPage() {
           toast.success("Votre compte client express est prêt. Vous pouvez vous connecter.");
         }}
       />
+
+      <LogoSplashTransition isVisible={isTransitioning} message={transitionMessage} />
 
     </main>
   );

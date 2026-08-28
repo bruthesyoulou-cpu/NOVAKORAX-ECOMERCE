@@ -3,7 +3,7 @@ import MarketHub from '@/components/market/MarketHub';
 import { useState, useEffect, useRef } from 'react';
 import AdminSecurityGestureModal from '@/components/admin/AdminSecurityGestureModal';
 import { Toaster, toast } from 'sonner';
-import { Lock, X, ArrowRight, ArrowLeft, BarChart3, Package, RefreshCw, CreditCard, Settings, Moon, Sun, LogOut, Layers, Menu, Store, ShoppingBag, Video, Heart, ShieldCheck, Camera, ShieldAlert, Star } from 'lucide-react';
+import { Lock, X, ArrowRight, ArrowLeft, BarChart3, Package, RefreshCw, CreditCard, Settings, Moon, Sun, LogOut, Layers, Menu, Store, ShoppingBag, Video, Heart, ShieldCheck, Camera, ShieldAlert, Star, FileText } from 'lucide-react';
 import { useAuthSignOut } from '@/hooks/useAuthSignOut';
 import ProfileHub from '@/components/ProfileHub';
 import AdminPortal from '@/components/admin/AdminPortal';
@@ -18,6 +18,7 @@ import SystemThemeManager from '@/components/admin/SystemThemeManager';
 import VendorReviewsManager from '@/components/admin/VendorReviewsManager';
 import OfficialStoreAdminManager from '@/components/admin/OfficialStoreAdminManager';
 import FoundationAdminManager from '@/components/admin/FoundationAdminManager';
+import CourierKycValidation from '@/components/admin/CourierKycValidation';
 
 // Import du gestionnaire de promos admin sécurisé (uniquement pour l'Admin)
 import AdminPromoManager from '@/components/market/promo/AdminPromoManager';
@@ -168,6 +169,7 @@ export default function HomePage() {
   const adminMenuItems = [
     { id: 'stats', label: 'Rapport Global & Stats', icon: BarChart3 },
     { id: 'vendors', label: 'Gestion des Vendeurs', icon: Package },
+    { id: 'kyc', label: 'Validation KYC Livrateurs', icon: FileText },
     { id: 'promos', label: 'Gestion des Campagnes & Promos', icon: Layers },
     { id: 'moderation', label: 'Modération IA Médias', icon: ShieldCheck },
     { id: 'reviews', label: 'Notes & Avis Clients', icon: Star },
@@ -327,6 +329,7 @@ export default function HomePage() {
               <>
                 {activeAdminTab === 'stats' && <GlobalAdminReport isDarkMode={isDarkMode} />}
                 {activeAdminTab === 'vendors' && <VendorsManagement isDarkMode={isDarkMode} />}
+                {activeAdminTab === 'kyc' && <CourierKycValidation isDarkMode={isDarkMode} />}
                 {activeAdminTab === 'promos' && <AdminPromoManager isDarkMode={isDarkMode} />}
                 {activeAdminTab === 'moderation' && <AIMediaModerator isDarkMode={isDarkMode} />}
                 {activeAdminTab === 'reviews' && <VendorReviewsManager isDarkMode={isDarkMode} />}
