@@ -1,11 +1,74 @@
 'use client';
 
 import { useEffect } from 'react';
+import { toast } from 'sonner';
 import { SentinelInterceptor } from '@/lib/sentinelInterceptor';
+import { supabase } from '@/utils/supabaseClient';
 
 export default function SentinelGlobalListener() {
   useEffect(() => {
     SentinelInterceptor.init();
+
+    // 1. Récupération de l'utilisateur actif local ou session Supabase
+    let userId: string | null = null;
+    try {
+      const sessionRaw = localStorage.getItem('novakorax_user_session');
+      if (sessionRaw) {
+        const parsed = JSON.parse(sessionRaw);
+        userId = parsed.id || parsed.userId || null;
+      }
+    } catch (_) {}
+
+    // 2. Abonnement Realtime WebSockets aux canaux personnels de l'utilisateur
+    if (userId) {
+      // Canal A : Permissions & Rôles en direct (Événement 'role_updated_live')
+      const permissionsChannel = supabase.channel(`user:permissions:${userId}`);
+      permissionsChannel
+        .on('broadcast', { event: 'role_updated_live' }, (payload: any) => {
+          console.info("⚡ [REALTIME SENTINEL] Nouveau rôle reçu en direct :", payload);
+          const newRole = payload?.payload?.newRole || 'user';
+          
+          // Mise à jour de la session locale sans rechargement
+          try {
+            const current = JSON.parse(localStorage.getItem('novakorax_user_session') || '{}');
+            localStorage.setItem('novakorax_user_session', JSON.stringify({ ...current, role: newRole }));
+          } catch (_) {}
+
+          toast.success(`🎉 Privilèges mis à jour en direct : Vous êtes désormais [${newRole.toUpperCase()}] !`, {
+            duration: 5000,
+          });
+        })
+        .subscribe();
+
+      // Canal B : Sécurité & Expulsion immédiate si suspendu (Événement 'force_logout_remote')
+      const securityChannel = supabase.channel(`user:security:${userId}`);
+      securityChannel
+        .on('broadcast', { event: 'force_logout_remote' }, (payload: any) => {
+          console.warn("🚨 [SECURITY EXPULSION] Session révoquée / Compte suspendu :", payload);
+          
+          // Nettoyage complet
+          localStorage.removeItem('novakorax_user_session');
+          localStorage.removeItem('novakorax_admin_unlocked');
+          sessionStorage.clear();
+          supabase.auth.signOut().catch(() => {});
+
+          toast.error("🚨 Votre compte a été suspendu par l'administration ou déconnecté à distance.", {
+            duration: 8000,
+          });
+
+          setTimeout(() => {
+            if (typeof window !== 'undefined') {
+              window.location.href = '/';
+            }
+          }, 1500);
+        })
+        .subscribe();
+
+      return () => {
+        permissionsChannel.unsubscribe();
+        securityChannel.unsubscribe();
+      };
+    }
   }, []);
 
   return null;

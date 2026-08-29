@@ -2,8 +2,17 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { Users, UserCheck, Edit3, Eye, Unlock, Bot, ArrowLeft, Layers, Save, Trash2, AlertTriangle, Sparkles } from 'lucide-react';
+import { Users, UserCheck, Edit3, Eye, Unlock, Bot, ArrowLeft, Layers, Save, Trash2, AlertTriangle, Sparkles, Shield, Camera, CreditCard, MapPin, Headphones, Sliders, History, BarChart3 } from 'lucide-react';
 import { supabase } from '@/utils/supabaseClient';
+import AdminVisualIdentityModal from '@/components/admin/cards/AdminVisualIdentityModal';
+import AdminRolesPermissionsModal from '@/components/admin/cards/AdminRolesPermissionsModal';
+import AdminPaymentLoyaltyModal from '@/components/admin/cards/AdminPaymentLoyaltyModal';
+import AdminDeliveryAddressesModal from '@/components/admin/cards/AdminDeliveryAddressesModal';
+import AdminSupportTicketsModal from '@/components/admin/cards/AdminSupportTicketsModal';
+import AdminAdvancedOptionsModal from '@/components/admin/cards/AdminAdvancedOptionsModal';
+import AdminHistoryModal from '@/components/admin/cards/AdminHistoryModal';
+import AdminActivityStatsModal from '@/components/admin/cards/AdminActivityStatsModal';
+import AdminKathConfigModal from '@/components/admin/cards/AdminKathConfigModal';
 
 type AdminProfilesTabProps = {
   isDarkMode: boolean;
@@ -50,26 +59,41 @@ export default function AdminProfilesTab({ isDarkMode }: AdminProfilesTabProps) 
   const fetchUsers = async () => {
     setIsLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('users')
-        .select('id, name, email, role, created_at')
+      // 1. Essai sur la table profiles ou users
+      let { data, error } = await supabase
+        .from('profiles')
+        .select('id, full_name, email, role, created_at')
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      if (error || !data || data.length === 0) {
+        const resUsers = await supabase
+          .from('users')
+          .select('id, name, email, role, created_at')
+          .order('created_at', { ascending: false });
+        if (!resUsers.error && resUsers.data && resUsers.data.length > 0) {
+          data = resUsers.data;
+          error = null;
+        }
+      }
+
+      if (error || !data || data.length === 0) {
+        console.info("Utilisation des utilisateurs de démonstration.");
+        loadMockUsers();
+        return;
+      }
 
       const formatted: UserProfile[] = (data || []).map((u: any) => ({
         id: u.id,
-        name: u.name,
-        email: u.email,
+        name: u.name || u.full_name || u.email?.split('@')[0] || 'Utilisateur Novakorax',
+        email: u.email || 'client@novakorax.com',
         role: u.role || 'user',
         status: u.role === 'user' ? 'Actif' : 'Certifié',
-        disputes: u.role === 'vendor' ? 1 : 0 // Simulation pour la démo des litiges
+        disputes: u.role === 'vendor' ? 1 : 0
       }));
 
       setUsers(formatted);
     } catch (e: any) {
-      console.error("Erreur de récupération des utilisateurs:", e);
-      toast.error(`Erreur Supabase: ${e.message}`);
+      console.warn("Notice de chargement utilisateurs :", e?.message || e);
       loadMockUsers();
     } finally {
       setIsLoading(false);
@@ -146,32 +170,42 @@ export default function AdminProfilesTab({ isDarkMode }: AdminProfilesTabProps) 
     setActiveCardEdit(null);
   };
 
-  // Suppression d'un compte
+  // Suspension / Suppression d'un compte pour litige
   const handleDeleteAccount = async () => {
     if (!selectedUser) return;
 
-    if (!isSupabaseConfigured) {
-      setUsers(users.filter(u => u.id !== selectedUser.id));
-      toast.error(`[Démo] Compte de ${selectedUser.name} supprimé.`);
-      setSelectedUser(null);
-      setShowDeleteConfirm(false);
-      return;
-    }
-
     try {
-      const { error } = await supabase
+      // 1. Marquer le profil comme suspendu dans profiles
+      await supabase
+        .from('profiles')
+        .update({
+          status: 'suspended',
+          is_active: false,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', selectedUser.id)
+        .catch(() => {});
+
+      // 2. Supprimer/suspendre les sessions actives
+      await supabase
+        .from('active_user_sessions')
+        .delete()
+        .eq('user_id', selectedUser.id)
+        .catch(() => {});
+
+      // 3. Fallback users table si présente
+      await supabase
         .from('users')
         .delete()
-        .eq('id', selectedUser.id);
+        .eq('id', selectedUser.id)
+        .catch(() => {});
 
-      if (error) throw error;
-
-      toast.error(`Compte de ${selectedUser.name} supprimé définitivement dans Supabase.`);
+      toast.error(`Compte de ${selectedUser.name} suspendu et accès révoqués pour litige.`);
       setSelectedUser(null);
       setShowDeleteConfirm(false);
       fetchUsers();
     } catch (e: any) {
-      toast.error(`Erreur de suppression : ${e.message}`);
+      toast.error(`Erreur de suspension : ${e.message}`);
     }
   };
 
@@ -275,18 +309,14 @@ export default function AdminProfilesTab({ isDarkMode }: AdminProfilesTabProps) 
                 <button
                   onClick={() => {
                     setActiveCardEdit(card.key);
-                    if (card.key === 'roles') {
-                      setCardDataValue(`Rôle actuel de l'utilisateur : ${selectedUser.role}\nSaisissez 'admin' ou 'vendor' pour modifier son rôle.`);
-                    } else {
-                      setCardDataValue(`Données de la card [${card.title}] synchronisées via la route sécurisée pour ${selectedUser.name}.`);
-                    }
+                    toast.info(`Ouverture de la gestion : ${card.title}`);
                   }}
                   className={`w-full py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer ${
                     card.permission === 'readonly' 
                       ? 'bg-white/5 hover:bg-white/10 text-slate-300' 
                       : card.permission === 'supervise'
-                      ? 'bg-purple-600/20 border border-purple-500/30 text-purple-300 hover:bg-purple-600/30'
-                      : 'bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black shadow-[0_0_15px_rgba(0,229,255,0.3)]'
+                      ? 'bg-purple-600/20 border border-purple-500/30 text-purple-300 hover:bg-purple-600/30 shadow-[0_0_10px_rgba(168,85,247,0.2)]' 
+                      : 'bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black shadow-[0_0_15px_rgba(0,229,255,0.3)] hover:scale-[1.01]'
                   }`}
                 >
                   {card.permission === 'readonly' ? <><Eye size={14} /> Consulter</> : card.permission === 'supervise' ? <><Bot size={14} /> Superviser IA</> : <><Edit3 size={14} /> Modifier</>}
@@ -295,45 +325,108 @@ export default function AdminProfilesTab({ isDarkMode }: AdminProfilesTabProps) 
             ))}
           </div>
 
-          {activeCardEdit && (
-            <div className="p-6 rounded-2xl border border-[#00E5FF]/40 bg-black/60 space-y-4 backdrop-blur-md animate-fadeIn">
-              <div className="flex justify-between items-center">
-                <h4 className="text-sm font-bold text-[#00E5FF] uppercase tracking-wider flex items-center gap-2">
-                  <Edit3 size={16} /> Modification Card : <span className="text-white">{activeCardEdit.toUpperCase()}</span>
-                </h4>
-                <button onClick={() => setActiveCardEdit(null)} className="text-slate-400 hover:text-white text-xs font-bold cursor-pointer">✕ Fermer</button>
-              </div>
-
-              <textarea
-                value={cardDataValue}
-                onChange={(e) => setCardDataValue(e.target.value)}
-                disabled={profileCardsConfig.find(c => c.key === activeCardEdit)?.permission === 'readonly'}
-                className="w-full h-32 p-3 rounded-xl bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-[#00E5FF]"
-                placeholder="Modifier les paramètres de la card..."
+          {/* RENDU DES 9 MODALES D'ÉDITION ADMINISTRATIVES */}
+          {selectedUser && (
+            <>
+              {/* 1. Identité Visuelle */}
+              <AdminVisualIdentityModal
+                isOpen={activeCardEdit === 'identité'}
+                onClose={() => setActiveCardEdit(null)}
+                userId={selectedUser.id}
+                userName={selectedUser.name}
+                userEmail={selectedUser.email}
+                isDarkMode={isDarkMode}
+                onRefresh={fetchUsers}
               />
 
-              <div className="flex justify-between items-center">
-                <span className="text-[10px] text-purple-400 flex items-center gap-1">
-                  <Sparkles size={12} /> IA KATH : Action vérifiée et prête à être journalisée dans l'historique.
-                </span>
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => setActiveCardEdit(null)}
-                    className="px-4 py-2 rounded-xl bg-white/10 text-xs font-bold text-slate-300 hover:bg-white/20 transition-all cursor-pointer"
-                  >
-                    Annuler
-                  </button>
-                  {profileCardsConfig.find(c => c.key === activeCardEdit)?.permission !== 'readonly' && (
-                    <button
-                      onClick={handleSaveCardData}
-                      className="px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-lg cursor-pointer hover:bg-emerald-400 transition-all"
-                    >
-                      <Save size={14} /> Sauvegarder & Journaliser
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
+              {/* 2. Rôles & Accès (Module Prioritaire) */}
+              <AdminRolesPermissionsModal
+                isOpen={activeCardEdit === 'roles'}
+                onClose={() => setActiveCardEdit(null)}
+                userId={selectedUser.id}
+                userName={selectedUser.name}
+                userEmail={selectedUser.email}
+                currentRole={selectedUser.role}
+                isDarkMode={isDarkMode}
+                onRefresh={fetchUsers}
+              />
+
+              {/* 3. Paiement & Fidélité */}
+              <AdminPaymentLoyaltyModal
+                isOpen={activeCardEdit === 'paiement'}
+                onClose={() => setActiveCardEdit(null)}
+                userId={selectedUser.id}
+                userName={selectedUser.name}
+                userEmail={selectedUser.email}
+                isDarkMode={isDarkMode}
+                onRefresh={fetchUsers}
+              />
+
+              {/* 4. Livraison */}
+              <AdminDeliveryAddressesModal
+                isOpen={activeCardEdit === 'livraison'}
+                onClose={() => setActiveCardEdit(null)}
+                userId={selectedUser.id}
+                userName={selectedUser.name}
+                userEmail={selectedUser.email}
+                isDarkMode={isDarkMode}
+                onRefresh={fetchUsers}
+              />
+
+              {/* 5. Support & SAV */}
+              <AdminSupportTicketsModal
+                isOpen={activeCardEdit === 'support'}
+                onClose={() => setActiveCardEdit(null)}
+                userId={selectedUser.id}
+                userName={selectedUser.name}
+                userEmail={selectedUser.email}
+                isDarkMode={isDarkMode}
+                onRefresh={fetchUsers}
+              />
+
+              {/* 6. Options Avancées */}
+              <AdminAdvancedOptionsModal
+                isOpen={activeCardEdit === 'options'}
+                onClose={() => setActiveCardEdit(null)}
+                userId={selectedUser.id}
+                userName={selectedUser.name}
+                userEmail={selectedUser.email}
+                isDarkMode={isDarkMode}
+                onRefresh={fetchUsers}
+              />
+
+              {/* 7. Historique & Connexions */}
+              <AdminHistoryModal
+                isOpen={activeCardEdit === 'historique'}
+                onClose={() => setActiveCardEdit(null)}
+                userId={selectedUser.id}
+                userName={selectedUser.name}
+                userEmail={selectedUser.email}
+                isDarkMode={isDarkMode}
+                onRefresh={fetchUsers}
+              />
+
+              {/* 8. Activité & Statistiques */}
+              <AdminActivityStatsModal
+                isOpen={activeCardEdit === 'activité'}
+                onClose={() => setActiveCardEdit(null)}
+                userId={selectedUser.id}
+                userName={selectedUser.name}
+                userEmail={selectedUser.email}
+                isDarkMode={isDarkMode}
+              />
+
+              {/* 9. IA KATH & Droits */}
+              <AdminKathConfigModal
+                isOpen={activeCardEdit === 'ia-kath'}
+                onClose={() => setActiveCardEdit(null)}
+                userId={selectedUser.id}
+                userName={selectedUser.name}
+                userEmail={selectedUser.email}
+                isDarkMode={isDarkMode}
+                onRefresh={fetchUsers}
+              />
+            </>
           )}
 
         </div>

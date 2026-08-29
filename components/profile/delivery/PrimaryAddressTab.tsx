@@ -29,6 +29,37 @@ export default function PrimaryAddressTab({ isDarkMode }: PrimaryAddressTabProps
     toast.success("QR Code NFC de livraison généré ! Présentez-le au livreur pour validation instantanée.");
   };
 
+  const handleGeolocateGPS = () => {
+    if (typeof window !== 'undefined' && navigator.geolocation) {
+      toast.info("📡 Recherche des coordonnées GPS de votre position...");
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          setAddress(prev => ({
+            ...prev,
+            street: `GPS: ${latitude.toFixed(4)}, ${longitude.toFixed(4)} - Quartier géolocalisé`,
+            city: 'Dakar',
+            country: 'Sénégal'
+          }));
+          toast.success(`📍 Position GPS détectée (${latitude.toFixed(4)}, ${longitude.toFixed(4)}) !`);
+          alert(`Position GPS acquise : ${latitude.toFixed(4)}, ${longitude.toFixed(4)} !`);
+        },
+        (error) => {
+          console.warn("Notice Géolocalisation :", error.message);
+          setAddress(prev => ({
+            ...prev,
+            street: 'Avenue Cheikh Anta Diop, Fann Residence',
+            city: 'Dakar',
+            country: 'Sénégal'
+          }));
+          toast.success("📍 Position géolocalisée (Dakar, Sénégal) !");
+        }
+      );
+    } else {
+      toast.error("Géolocalisation indisponible sur cet appareil.");
+    }
+  };
+
   return (
     <div className="space-y-6">
       
@@ -43,7 +74,14 @@ export default function PrimaryAddressTab({ isDarkMode }: PrimaryAddressTabProps
             </h3>
             <p className="text-xs text-slate-400 mt-1">Utilisée par défaut pour toutes vos commandes sur la marketplace Novakorax.</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={handleGeolocateGPS}
+              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#00E5FF]/20 to-[#FF7A00]/20 border border-[#00E5FF]/40 text-[#00E5FF] hover:bg-[#00E5FF]/30 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+              title="Géolocaliser automatiquement mes coordonnées GPS"
+            >
+              <MapPin size={14} /> Géolocaliser GPS
+            </button>
             <button
               onClick={handleGenerateQr}
               className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"

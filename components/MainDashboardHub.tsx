@@ -8,7 +8,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Store, ShoppingBag, LogOut, Sun, Moon, ArrowRight, Package, Sparkles, Navigation, Heart, Video, Star, Compass, Menu, X, ShieldCheck, Lock, Volume2, VolumeX, Vibrate } from 'lucide-react';
+import { Store, ShoppingBag, LogOut, Sun, Moon, ArrowRight, Package, Sparkles, Navigation, Heart, Video, Star, Compass, Menu, X, ShieldCheck, Lock, KeyRound, Volume2, VolumeX, Vibrate } from 'lucide-react';
 import { useAuthSignOut } from '@/hooks/useAuthSignOut';
 import { loadDevicePreferences, saveDevicePreferences } from '@/lib/hardware/devicePreferences';
 import { playAppSound, triggerHaptic } from '@/lib/hardware/deviceBridge';
@@ -56,11 +56,21 @@ export default function MainDashboardHub() {
   const handleTripleClickAdmin = () => {
     clickCountRef.current += 1;
 
-    if (clickCountRef.current >= 3 || clickCountRef.current === 2) {
+    // Sur la page d'accueil client (Étape 1), le triple-clic redirige vers le Portail Pré-Admin (Étape 2)
+    if (clickCountRef.current >= 3) {
+      if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
+      clickCountRef.current = 0;
+      toast.info("🔑 Triple-clic détecté ! Redirection vers le Portail Pré-Admin...");
+      router.push('/admin');
+      return;
+    }
+
+    // Sur le Portail Pré-Admin (Étape 2), le double-clic ouvre le Sas de Sécurité (Étape 3)
+    if (clickCountRef.current === 2 && (isPreAdminPage || typeof window !== 'undefined' && window.location.pathname.includes('/admin'))) {
       if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
       clickCountRef.current = 0;
       setShowAdminModal(true);
-      toast.info("🔑 Triple-clic détecté ! Saisie du mot de passe secret administrateur requise...");
+      toast.info("🔐 Double-clic Pré-Admin détecté ! Ouverture du Sas de Sécurité Admin...");
       return;
     }
 
@@ -77,7 +87,7 @@ export default function MainDashboardHub() {
     const cleanPass = adminPasswordInput.trim();
     if (cleanPass === 'novakorax_secure_admin_2026' || cleanPass === 'novakorax2026') {
       localStorage.setItem('novakorax_admin_unlocked', 'true');
-      toast.success("🔐 Accès Admin autorisé avec succès ! Redirection vers le Panel Admin...");
+      toast.success("🔐 Accès Admin autorisé avec succès ! Déverrouillage de l'Admin Control Center...");
       setShowAdminModal(false);
       setAdminPasswordInput('');
       router.push('/admin/super-hub/ai-master');
@@ -148,8 +158,21 @@ export default function MainDashboardHub() {
     toast.info(nextHaptics ? "📳 Vibrations haptiques activées" : "📴 Vibrations désactivées");
   };
 
+  const [isPreAdminPage, setIsPreAdminPage] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setIsPreAdminPage(window.location.pathname.includes('/admin'));
+    }
+  }, []);
+
   const handleLogout = () => {
+    localStorage.removeItem('novakorax_admin_unlocked');
+    toast.info("🚪 Déconnexion effectuée : Redirection vers la page d'accueil (Unir Vendre Partager).");
     handleSignOut();
+    if (typeof window !== 'undefined') {
+      window.location.href = '/';
+    }
   };
 
   const handleRoleChange = (role: 'client' | 'vendeur' | 'livreur' | 'home') => {
@@ -164,6 +187,35 @@ export default function MainDashboardHub() {
 
   return (
     <div className={`min-w-0 w-full max-w-full min-h-screen transition-all duration-700 flex flex-col overflow-x-hidden ${isDarkMode ? 'bg-[#090D16] text-slate-100' : 'bg-[#F8FAFC] text-slate-900'}`}>
+
+      {/* BANNIÈRE SPÉCIFIQUE PORTAIL PRÉ-ADMIN (IMAGE 1 : /admin) */}
+      {isPreAdminPage && (
+        <div className="w-full py-6 px-4 text-center bg-gradient-to-b from-[#FF7A00]/15 via-purple-950/20 to-transparent border-b border-white/10 space-y-3 animate-fadeIn">
+          <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-[0.25em] text-[#FF7A00] drop-shadow-[0_0_20px_rgba(255,122,0,0.4)]">
+            NOVAKORAX
+          </h1>
+          <p className="text-xs sm:text-sm font-mono tracking-[0.3em] text-slate-300 uppercase font-bold">
+            HUB CENTRAL & PORTAIL UNIVERSEL
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#00E5FF]/10 border border-[#00E5FF]/40 text-[#00E5FF] text-[11px] font-mono font-bold shadow-[0_0_15px_rgba(0,229,255,0.2)]">
+              <Lock size={12} className="animate-pulse" />
+              <span>🔐 Portail Pré-Admin Novakorax — Vous êtes à proximité du Panel Admin (Double-cliquez sur le logo ou entrez le mot de passe secret).</span>
+            </div>
+
+            {/* Bouton Portail Admin Sécurisé (Image 2) */}
+            <button
+              onClick={() => {
+                setShowAdminModal(true);
+                toast.info("🔐 Ouverture du Sas de Sécurité Admin...");
+              }}
+              className="px-5 py-2 rounded-2xl bg-gradient-to-r from-[#FF7A00] to-orange-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow-[0_0_20px_rgba(255,122,0,0.4)] hover:scale-105 transition-all cursor-pointer flex items-center gap-2"
+            >
+              <KeyRound size={15} /> Portail Admin Sécurisé
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Barre de navigation supérieure en Plein Écran absolu */}
       <header className={`sticky top-0 z-50 flex items-center justify-between px-4 sm:px-6 lg:px-10 py-3 border-b backdrop-blur-2xl w-full transition-colors ${
