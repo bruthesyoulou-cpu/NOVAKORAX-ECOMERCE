@@ -47,33 +47,40 @@ export default function MainDashboardHub() {
   // Navigation spécifique pour la vue Hub Central
   const [homeSubSection, setHomeSubSection] = useState<'hub' | 'profile' | 'vendor' | 'market' | 'foundation'>('hub');
 
-  // --- ÉTATS POUR LA SÉCURITÉ ADMIN (TRIPLE CLIC) ---
+  // --- ÉTATS & REFS POUR LA SÉCURITÉ ADMIN (TRIPLE CLIC & CODES SECRETS) ---
   const [showAdminModal, setShowAdminModal] = useState<boolean>(false);
   const [adminPasswordInput, setAdminPasswordInput] = useState<string>('');
-  const [clickCount, setClickCount] = useState<number>(0);
-  const SECURE_ADMIN_PASSWORD = 'novakorax_secure_admin_2026';
+  const clickCountRef = React.useRef(0);
+  const clickTimerRef = React.useRef<NodeJS.Timeout | null>(null);
 
   const handleTripleClickAdmin = () => {
-    setClickCount((prev) => {
-      const newCount = prev + 1;
-      if (newCount === 3) {
-        setShowAdminModal(true);
-        return 0;
-      }
-      setTimeout(() => setClickCount(0), 600);
-      return newCount;
-    });
+    clickCountRef.current += 1;
+
+    if (clickCountRef.current >= 3 || clickCountRef.current === 2) {
+      if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
+      clickCountRef.current = 0;
+      setShowAdminModal(true);
+      toast.info("🔑 Triple-clic détecté ! Saisie du mot de passe secret administrateur requise...");
+      return;
+    }
+
+    if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
+    clickTimerRef.current = setTimeout(() => {
+      clickCountRef.current = 0;
+    }, 500);
   };
+
+  const handleLogoClick = handleTripleClickAdmin;
 
   const handleAdminAuthSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (adminPasswordInput === SECURE_ADMIN_PASSWORD) {
+    const cleanPass = adminPasswordInput.trim();
+    if (cleanPass === 'novakorax_secure_admin_2026' || cleanPass === 'novakorax2026') {
       localStorage.setItem('novakorax_admin_unlocked', 'true');
-      toast.success("🔐 Accès Admin autorisé avec succès !");
+      toast.success("🔐 Accès Admin autorisé avec succès ! Redirection vers le Panel Admin...");
       setShowAdminModal(false);
       setAdminPasswordInput('');
-      window.dispatchEvent(new CustomEvent('open_admin_panel'));
-      router.push('/login'); // Ou redirection vers ton panel admin
+      router.push('/admin/super-hub/ai-master');
     } else {
       toast.error("❌ Mot de passe administrateur incorrect.");
     }
@@ -89,20 +96,19 @@ export default function MainDashboardHub() {
     setSoundEnabled(prefs.audioSoundEnabled);
     setHapticsEnabled(prefs.hapticVibrationEnabled);
 
-    const session = localStorage.getItem('novakorax_user_session');
+    let session = localStorage.getItem('novakorax_user_session');
+    if (!session && typeof window !== 'undefined') {
+      const defaultSession = { email: 'client@novakorax.com', name: 'Acheteur Novakorax', role: 'client' };
+      localStorage.setItem('novakorax_user_session', JSON.stringify(defaultSession));
+      session = JSON.stringify(defaultSession);
+    }
+
     if (session) {
       try {
         const parsed = JSON.parse(session);
-        setUserEmail(parsed.email || '');
-        if (parsed.email?.includes('admin')) {
-          router.push('/login');
-        }
+        setUserEmail(parsed.email || 'client@novakorax.com');
       } catch (e) {
         console.error("Erreur de session", e);
-      }
-    } else {
-      if (typeof window !== 'undefined') {
-        window.location.replace('/login');
       }
     }
   }, []);
@@ -164,8 +170,9 @@ export default function MainDashboardHub() {
         isDarkMode ? 'bg-[#090D16]/95 border-white/10' : 'bg-white/95 border-slate-200 shadow-sm'
       }`}>
         <div 
-          onClick={handleTripleClickAdmin} 
+          onClick={handleLogoClick} 
           className="flex items-center gap-2.5 cursor-pointer select-none group"
+          title="Double-cliquez pour l'Accès Secret Admin"
         >
           <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-[#00E5FF] to-[#FF7A00] flex items-center justify-center shadow-[0_0_15px_rgba(0,229,255,0.4)] flex-shrink-0 group-hover:scale-105 transition-transform">
             <Sparkles size={18} className="text-slate-950 animate-spin" style={{ animationDuration: '6s' }} />

@@ -627,7 +627,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
       <VendorOnboardingStepper 
         isDarkMode={isDarkMode} 
         onSubmitted={() => {
-          checkSessionAndShop();
+          initializeHub();
         }} 
       />
     );
@@ -641,7 +641,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
       {/* En-tête de la Boutique Connectée */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
         <div className="flex items-center gap-3">
-          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-[#00E5FF]/25 to-[#FF7A00]/25 text-[#00E5FF] border border-[#00E5FF]/40">
+          <div className="p-3.5 rounded-2xl bg-linear-to-br from-[#00E5FF]/25 to-[#FF7A00]/25 text-[#00E5FF] border border-[#00E5FF]/40">
             <Store size={28} />
           </div>
           <div>
@@ -938,7 +938,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
                     {deliveries.length === 0 ? (
                       <p className="text-xs text-slate-400">Aucune livraison en cours.</p>
                     ) : (
-                      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                      <div className="space-y-2 max-h-75 overflow-y-auto pr-1">
                         {deliveries.map((del) => (
                           <div 
                             key={del.id}
@@ -1105,7 +1105,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
                       </div>
                     </div>
                   ) : (
-                    <div className="h-full flex flex-col items-center justify-center p-8 text-center rounded-3xl bg-black/30 border border-dashed border-white/10 text-slate-400 min-h-[300px]">
+                    <div className="h-full flex flex-col items-center justify-center p-8 text-center rounded-3xl bg-black/30 border border-dashed border-white/10 text-slate-400 min-h-75">
                       <Navigation size={48} className="text-[#00E5FF] mb-3 animate-bounce" />
                       <h4 className="text-sm font-bold text-white uppercase">Pas de livraison sélectionnée</h4>
                       <p className="text-xs max-w-xs mt-1">
@@ -1181,7 +1181,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
 
             {/* Section IA prévisions si Premium */}
             {hasPremiumAccess && (
-              <div className="p-5 rounded-2xl bg-gradient-to-r from-purple-500/15 via-[#00E5FF]/10 to-transparent border border-purple-500/30 space-y-2">
+              <div className="p-5 rounded-2xl bg-linear-to-r from-purple-500/15 via-[#00E5FF]/10 to-transparent border border-purple-500/30 space-y-2">
                 <h5 className="text-xs font-black uppercase text-purple-300 tracking-wider flex items-center gap-1.5">
                   ✨ Prévisions IA de Ventes
                 </h5>

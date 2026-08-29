@@ -241,9 +241,13 @@ export default function HomePage() {
             </button>
           </div>
 
-          <aside className={`w-full md:w-72 border-r flex flex-col justify-between p-5 select-none transition-all duration-300 overflow-y-auto max-h-screen sticky top-0 custom-scrollbar ${
+          <aside className={`select-none transition-all duration-300 custom-scrollbar ${
             isDarkMode ? 'bg-[#071630]/95 border-white/10 text-white' : 'bg-white/95 border-slate-200 text-slate-900'
-          } ${isMobileMenuOpen ? 'max-h-[85vh] overflow-y-auto block' : 'hidden md:flex'}`}>
+          } ${
+            isMobileMenuOpen 
+              ? 'fixed inset-x-0 top-[64px] bottom-0 z-40 p-5 overflow-y-auto block backdrop-blur-2xl border-b shadow-2xl' 
+              : 'hidden md:flex md:w-72 md:border-r md:flex-col md:justify-between md:p-5 md:overflow-y-auto md:max-h-screen md:sticky md:top-0'
+          }`}>
             
             <div className="space-y-5">
               {/* En-tête de la barre latérale Admin */}
