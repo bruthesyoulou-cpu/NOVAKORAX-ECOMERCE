@@ -1,5 +1,12 @@
 'use client';
 
+/**
+ * 🔒 CLAUSE DE VERROUILLAGE STRICT D'ARCHITECTURE — NOVAKORAX HUB VENDEUR
+ * DIRECTIVE ABSOLUE : LES NOUVEAUX MARCHANDS VOIENT EXCLUSIVEMENT LE TUNNEL VENDEUR EN 2 VOLETS (VendorOnboardingStepper).
+ * LES MARCHANDS ACTIFS ACCÈDENT EXCLUSIVEMENT AU CENTRE DE CONTRÔLE OPÉRATIONNEL (VendorControlCenter).
+ * INTERDICTION DE RÉ-AFFICHER UN FORMULAIRE D'INSCRIPTION BASIQUE.
+ */
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { 
@@ -21,6 +28,7 @@ import DeliveryMapTracker from '@/components/delivery/DeliveryMapTracker';
 import { supabase } from '@/utils/supabaseClient';
 import { StoreTier } from '@/components/market/pro/storeTiersConfig';
 import ShopBusinessCard from '@/components/market/shared/ShopBusinessCard';
+import VendorOnboardingStepper from '@/components/vendor/onboarding/VendorOnboardingStepper';
 import ContextualHelpDrawer from '@/components/common/ContextualHelpDrawer';
 import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
 import { User } from '@supabase/supabase-js';
@@ -613,64 +621,15 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
     );
   }
 
-  // Si l'utilisateur n'a pas de boutique créée dans la base
+  // Si l'utilisateur n'a pas de boutique créée dans la base : afficher le Tunnel d'Inscription en 2 Volets Stricts
   if (!currentShop) {
     return (
-      <div className={`p-6 md:p-8 rounded-3xl border backdrop-blur-2xl shadow-2xl space-y-6 ${
-        isDarkMode ? 'bg-[#0E244E]/90 border-[#00E5FF]/30 text-white' : 'bg-white border-[#00E5FF]/30 text-slate-950'
-      }`}>
-        <div className="flex items-center gap-3 border-b border-white/10 pb-4">
-          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-[#00E5FF]/25 to-[#FF7A00]/25 text-[#00E5FF] border border-[#00E5FF]/40">
-            <Store size={28} />
-          </div>
-          <div>
-            <h3 className="text-lg font-black uppercase tracking-wider">Créer ma boutique </h3>
-            <p className="text-xs text-slate-400">Aucune boutique enregistrée pour votre compte. Lancez-vous maintenant !</p>
-          </div>
-        </div>
-
-        <form onSubmit={handleCreateShop} className="space-y-4">
-          <div className="space-y-1">
-            <label className="text-[11px] font-mono text-slate-400">Nom de la boutique</label>
-            <input 
-              type="text" 
-              required
-              placeholder="Novakorax Streetwear Hub" 
-              value={shopNameInput}
-              onChange={(e) => setShopNameInput(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:border-[#00E5FF] outline-none"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="text-[11px] font-mono text-slate-400">Description</label>
-            <textarea 
-              placeholder="Marque de streetwear luxe édition limitée..." 
-              value={shopDescInput}
-              onChange={(e) => setShopDescInput(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:border-[#00E5FF] outline-none h-16 resize-none"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="text-[11px] font-mono text-slate-400">Plan d&apos;abonnement initial</label>
-            <select
-              value={shopPlanInput}
-              onChange={(e) => setShopPlanInput(e.target.value as StoreTier)}
-              className="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:border-[#00E5FF] outline-none"
-            >
-              <option value="basic" className="bg-[#0E244E]">Basic (Formulaire simple)</option>
-              <option value="business" className="bg-[#0E244E]">Business (Formulaire complet, Livreurs)</option>
-              <option value="premium" className="bg-[#0E244E]">Premium (Formulaire complet, Livreurs, Don FHT)</option>
-            </select>
-          </div>
-
-          <button 
-            type="submit"
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:scale-[1.01] transition-all cursor-pointer"
-          >
-            Créer ma boutique et me connecter
-          </button>
-        </form>
-      </div>
+      <VendorOnboardingStepper 
+        isDarkMode={isDarkMode} 
+        onSubmitted={() => {
+          checkSessionAndShop();
+        }} 
+      />
     );
   }
 

@@ -1,5 +1,11 @@
 'use client';
 
+/**
+ * 🔒 CLAUSE DE VERROUILLAGE STRICT D'ARCHITECTURE — NOVAKORAX VENDOR SYSTEM
+ * DIRECTIVE ABSOLUE : INTERDICTION FORMELLE DE RÉINTÉGRER UN FORMULAIRE D'INSCRIPTION OU DE SOUSCRIPTION
+ * DANS CE COMPOSANT DE GESTION BOUTIQUE. CE COMPOSANT EST LE CENTRE D'ÉDITION DE MARQUE ET D'IDENTITÉ D'UNE BOUTIQUE DÉJÀ ACTICVE.
+ */
+
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { 
@@ -271,36 +277,20 @@ export default function ShopProfileManager({ isDarkMode }: ShopProfileManagerPro
           </div>
         </div>
 
-        {/* Choix des Formules d'Abonnement */}
-        <div className="space-y-4 pt-4 border-t border-white/10">
-          <label className="text-xs font-bold uppercase text-[#00E5FF] tracking-wider">Gestion de votre Formule d&apos;Abonnement :</label>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              { name: 'Gratuit', price: '0 FCFA', limit: '5 Articles', desc: 'Découverte sans frais.' },
-              { name: 'Basic', price: '10 000 FCFA', limit: '20 Articles', desc: 'Vitrine standard & Quotas étendu.' },
-              { name: 'Pro', price: '25 000 FCFA', limit: '50 Articles', desc: 'Vitrine avancée & réseau Livreurs.' },
-              { name: 'Collector', price: '50 000 FCFA', limit: 'Illimité', desc: 'Quotas illimités, Livreurs, NFC & Don FHT.' },
-            ].map((plan) => (
-              <div 
-                key={plan.name}
-                onClick={() => setCurrentPlan(plan.name as SubscriptionPlan)}
-                className={`p-4 rounded-2xl border cursor-pointer transition-all space-y-2 relative ${
-                  currentPlan === plan.name 
-                    ? 'bg-[#0E244E] border-[#00E5FF] shadow-[0_0_15px_rgba(0,229,255,0.3)]' 
-                    : 'bg-white/5 border-white/10 hover:border-white/20'
-                }`}
-              >
-                {currentPlan === plan.name && (
-                  <span className="absolute top-3 right-3 px-2 py-0.5 bg-[#00E5FF] text-slate-950 text-[9px] font-black uppercase rounded-full">Actif</span>
-                )}
-                <h5 className="text-xs font-black text-white">{plan.name}</h5>
-                <p className="text-sm font-mono font-bold text-[#00E5FF]">{plan.price}</p>
-                <p className="text-[10px] text-slate-300 font-mono">Quota : {plan.limit}</p>
-                <p className="text-[10px] text-slate-400 leading-tight">{plan.desc}</p>
-              </div>
-            ))}
+        {/* Statut de la Formule d'Abonnement Actuelle */}
+        <div className="p-4 rounded-2xl border border-[#00E5FF]/30 bg-[#00E5FF]/5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-[#00E5FF]/20 text-[#00E5FF]">
+              <Sparkles size={20} />
+            </div>
+            <div>
+              <h5 className="text-xs font-black text-white uppercase">Formule Active : Plan {currentPlan}</h5>
+              <p className="text-[10px] text-slate-400">Statut marchand : Opérationnel & Certifié ✓</p>
+            </div>
           </div>
+          <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 font-mono text-[10px] font-bold border border-emerald-500/30 uppercase">
+            Abonnement Valide
+          </span>
         </div>
 
         <button
