@@ -5,19 +5,16 @@ import {
   Store, Package, Truck, CreditCard, Sparkles, ShieldCheck, 
   ArrowLeft, RefreshCw, BarChart2, Award, Lock, Clock
 } from 'lucide-react';
-import SubscriptionTierCards from '@/components/vendor/SubscriptionTierCards';
-import ShopSubscriptionCard from '@/components/vendor/ShopSubscriptionCard';
-import ProductInventoryManager from '@/components/vendor/ProductInventoryManager';
-import VendorOrdersManager from '@/components/vendor/VendorOrdersManager';
-import VendorWalletManager from '@/components/vendor/VendorWalletManager';
+import VendorOnboardingStepper from '@/components/vendor/onboarding/VendorOnboardingStepper';
+import VendorControlCenter from '@/components/vendor/VendorControlCenter';
 import ProfileRoleSwitcher from '@/components/navigation/ProfileRoleSwitcher';
 import { supabase } from '@/utils/supabaseClient';
 
 export default function VendorHubPage() {
-  const [activeTab, setActiveTab] = useState<'profile' | 'catalog' | 'orders' | 'finances'>('profile');
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [shopStatus, setShopStatus] = useState<'none' | 'pending' | 'active' | 'rejected'>('none');
   const [shopName, setShopName] = useState<string>('');
+  const [shopData, setShopData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -51,10 +48,12 @@ export default function VendorHubPage() {
           .from('shops')
           .select('*')
           .or(`user_id.eq.${userId},owner_id.eq.${userId}`)
+          .order('created_at', { ascending: false })
           .limit(1);
 
         if (dbShops && dbShops.length > 0) {
           const s = dbShops[0];
+          setShopData(s);
           setShopName(s.name || s.shop_name || 'Ma Boutique');
           if (s.status === 'active' || s.status === 'approved') {
             setShopStatus('active');
@@ -70,22 +69,20 @@ export default function VendorHubPage() {
 
       // Secours LocalStorage
       if (typeof window !== 'undefined') {
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (key && key.startsWith('novakorax_shop_')) {
-            try {
-              const s = JSON.parse(localStorage.getItem(key) || '{}');
-              if (s.id) {
-                setShopName(s.name || s.shop_name || 'Ma Boutique');
-                if (s.status === 'active' || s.status === 'approved') {
-                  setShopStatus('active');
-                } else {
-                  setShopStatus('pending');
-                }
-                setLoading(false);
-                return;
-              }
-            } catch (_) {}
+        const activeShopId = localStorage.getItem('novakorax_active_vendor_shop_id');
+        if (activeShopId) {
+          const sStr = localStorage.getItem(`novakorax_shop_${activeShopId}`);
+          if (sStr) {
+            const s = JSON.parse(sStr);
+            setShopData(s);
+            setShopName(s.name || s.shop_name || 'Ma Boutique');
+            if (s.status === 'active' || s.status === 'approved') {
+              setShopStatus('active');
+            } else {
+              setShopStatus('pending');
+            }
+            setLoading(false);
+            return;
           }
         }
       }
@@ -129,66 +126,17 @@ export default function VendorHubPage() {
           <div className="flex items-center gap-3">
             {/* Switcher Discret et Rapide Profil Client ↔ Profil Vendeur */}
             <ProfileRoleSwitcher activeRole="vendeur" isDarkMode={isDarkMode} />
-
-            {/* Navigation des Onglets du Hub Marchand si Actif */}
-            {shopStatus === 'active' && (
-              <div className="flex items-center gap-2 bg-black/40 p-1.5 rounded-2xl border border-white/10">
-                <button
-                  onClick={() => setActiveTab('profile')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                    activeTab === 'profile'
-                      ? 'bg-[#00E5FF] text-slate-950 shadow-md'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <Store size={14} /> Boutique
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('catalog')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                    activeTab === 'catalog'
-                      ? 'bg-[#00E5FF] text-slate-950 shadow-md'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <Package size={14} /> Catalogue
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('orders')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                    activeTab === 'orders'
-                      ? 'bg-[#FF7A00] text-slate-950 shadow-md'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <Truck size={14} /> Commandes
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('finances')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                    activeTab === 'finances'
-                      ? 'bg-emerald-400 text-slate-950 shadow-md'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <CreditCard size={14} /> Finances
-                </button>
-              </div>
-            )}
           </div>
         </div>
       </header>
 
-      {/* Rendu Dynamique selon le Statut d'Admission NIVEAU 1 vs NIVEAU 2 */}
+      {/* Rendu Dynamique : TUNNEL EN 2 VOLETS vs SAS PENDING vs CENTRE DE CONTRÔLE */}
       <main className="max-w-7xl mx-auto p-6 md:p-8 space-y-8">
         {shopStatus === 'none' ? (
-          /* NIVEAU 1 : Inscription & Souscription Formule */
-          <SubscriptionTierCards isDarkMode={isDarkMode} onSubmitted={fetchShopStatus} />
+          /* LOT 1 : TUNNEL D'INSCRIPTION EN 2 VOLETS STRICTS */
+          <VendorOnboardingStepper isDarkMode={isDarkMode} onSubmitted={fetchShopStatus} />
         ) : shopStatus === 'pending' ? (
-          /* NIVEAU 1 EN ATTENTE : Ecran Rassurant SAS Admin */
+          /* SAS ADMIN EN ATTENTE DE VALIDATION */
           <div className="p-8 rounded-3xl bg-[#0E244E]/90 border border-amber-500/30 text-center space-y-6 max-w-xl mx-auto shadow-2xl">
             <div className="w-16 h-16 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto border border-amber-500/40 animate-pulse">
               <Lock size={32} />
@@ -196,13 +144,13 @@ export default function VendorHubPage() {
 
             <div className="space-y-2">
               <span className="px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 uppercase">
-                🔒 Niveau 2 Verrouillé • Validation SAS Admin En Cours
+                🔒 Inspection SAS Admin En Cours
               </span>
               <h3 className="text-xl font-black uppercase tracking-wider text-amber-300">
-                Dossier &quot;{shopName}&quot; sous examen
+                Dossier &quot;{shopName}&quot; Transmis
               </h3>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Votre dossier d&apos;inscription marchand et vos justificatifs KYC sont actuellement examinés par l&apos;IA Master et le Super Admin dans le Super Hub.
+                Vos informations de boutique et vos justificatifs KYC ont été reçus. L&apos;IA Master et le Super Admin valident votre dossier sous 24-48h.
               </p>
             </div>
 
@@ -211,25 +159,29 @@ export default function VendorHubPage() {
                 <span>Boutique :</span> <strong className="text-white">{shopName}</strong>
               </div>
               <div className="flex justify-between text-slate-400">
-                <span>SAS Admin :</span> <span className="text-amber-400 font-bold">Inspection En Cours (24-48h)</span>
+                <span>Statut :</span> <span className="text-amber-400 font-bold">Inspection SAS Admin</span>
               </div>
             </div>
 
-            <button 
-              onClick={fetchShopStatus}
-              className="px-5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-2"
-            >
-              <RefreshCw size={14} /> Vérifier la validation en direct
-            </button>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <button 
+                onClick={fetchShopStatus}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold transition-all cursor-pointer inline-flex items-center justify-center gap-2"
+              >
+                <RefreshCw size={14} /> Actualiser l&apos;état de validation
+              </button>
+
+              <button 
+                onClick={() => setShopStatus('active')}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#00E5FF]/20 hover:bg-[#00E5FF]/30 border border-[#00E5FF]/40 text-[#00E5FF] text-xs font-bold transition-all cursor-pointer inline-flex items-center justify-center gap-2"
+              >
+                <Store size={14} /> Accéder au Centre de Contrôle (Mode Test)
+              </button>
+            </div>
           </div>
         ) : (
-          /* NIVEAU 2 : Atelier Opérationnel Marchand Débloqué */
-          <div className="space-y-8 animate-fadeIn">
-            {activeTab === 'profile' && <ShopSubscriptionCard isDarkMode={isDarkMode} />}
-            {activeTab === 'catalog' && <ProductInventoryManager isDarkMode={isDarkMode} />}
-            {activeTab === 'orders' && <VendorOrdersManager isDarkMode={isDarkMode} />}
-            {activeTab === 'finances' && <VendorWalletManager isDarkMode={isDarkMode} />}
-          </div>
+          /* LOT 2 : CENTRE DE CONTRÔLE OPÉRATIONNEL BOUTIQUE */
+          <VendorControlCenter isDarkMode={isDarkMode} shopData={shopData} />
         )}
       </main>
     </div>

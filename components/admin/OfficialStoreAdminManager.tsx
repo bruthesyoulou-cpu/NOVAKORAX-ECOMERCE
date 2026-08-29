@@ -139,7 +139,14 @@ export default function OfficialStoreAdminManager({ isDarkMode }: OfficialStoreA
         .from('products')
         .select('id, name, price, stock, description, category, image_url, sizes, colors, is_collector, blockchain_hash');
       
-      if (error) throw error;
+      if (error) {
+        console.warn("⚠️ [Supabase RLS] Basculement en stockage local :", error.message || error);
+        const savedProducts = localStorage.getItem('novakorax_store_products');
+        if (savedProducts) {
+          setProducts(JSON.parse(savedProducts));
+        }
+        return;
+      }
       
       const formatted: OfficialProduct[] = (data || []).map((p: any) => ({
         id: p.id,
@@ -154,10 +161,17 @@ export default function OfficialStoreAdminManager({ isDarkMode }: OfficialStoreA
         isCollector: p.is_collector,
         blockchainHash: p.blockchain_hash
       }));
-      setProducts(formatted);
+
+      if (formatted.length > 0) {
+        setProducts(formatted);
+      } else {
+        const savedProducts = localStorage.getItem('novakorax_store_products');
+        if (savedProducts) {
+          setProducts(JSON.parse(savedProducts));
+        }
+      }
     } catch (err: any) {
-      console.error("Erreur de récupération des produits:", err.message || err);
-      // Fallback local
+      console.warn("⚠️ Récupération des produits sécurisée avec le mode hors-ligne.");
       const savedProducts = localStorage.getItem('novakorax_store_products');
       if (savedProducts) {
         setProducts(JSON.parse(savedProducts));
