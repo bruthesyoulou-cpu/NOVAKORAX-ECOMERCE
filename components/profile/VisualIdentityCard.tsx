@@ -129,15 +129,14 @@ export default function VisualIdentityCard({
   }, [setStatusText]);
 
   const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (isLocked) return;
     const file = e.target.files?.[0];
     if (file) {
-      toast.loading("Téléversement sécurisé de la couverture via URL pré-signée S3...");
-      const result = await uploadFileToS3(file, 'covers');
+      toast.loading("Téléversement sécurisé de la couverture...");
+      const result = onUploadCover ? await onUploadCover(file) : await uploadFileToS3(file, 'covers');
       toast.dismiss();
       if (result.success && result.fileUrl) {
         setCoverImage(result.fileUrl);
-        toast.success("Photo de couverture chargée et stockée avec succès !");
+        toast.success("Photo de couverture mise à jour !");
       } else {
         toast.error("Échec du téléversement de la couverture.");
       }
@@ -145,15 +144,14 @@ export default function VisualIdentityCard({
   };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (isLocked) return;
     const file = e.target.files?.[0];
     if (file) {
-      toast.loading("Téléversement sécurisé de l'avatar via URL pré-signée S3...");
-      const result = await uploadFileToS3(file, 'avatars');
+      toast.loading("Téléversement sécurisé de l'avatar...");
+      const result = onUploadAvatar ? await onUploadAvatar(file) : await uploadFileToS3(file, 'avatars');
       toast.dismiss();
       if (result.success && result.fileUrl) {
         setAvatarImage(result.fileUrl);
-        toast.success("Avatar chargé et stocké avec succès !");
+        toast.success("Avatar mis à jour !");
       } else {
         toast.error("Échec du téléversement de l'avatar.");
       }
@@ -287,13 +285,17 @@ export default function VisualIdentityCard({
           </div>
           
           <div 
-            onClick={() => !isLocked && coverInputRef.current?.click()}
-            className={`relative h-40 w-full rounded-2xl overflow-hidden border border-orange-500/30 group bg-gradient-to-r from-[#0A1F44] via-[#FF7A00]/20 to-[#00E5FF]/20 flex items-center justify-center shadow-inner ${
-              isLocked ? 'cursor-default' : 'cursor-pointer'
-            }`}
+            onClick={() => {
+              if (isLocked) {
+                setIsLocked(false);
+                toast.info("Mode édition déverrouillé !");
+              }
+              setTimeout(() => coverInputRef.current?.click(), 50);
+            }}
+            className="relative h-40 w-full rounded-2xl overflow-hidden border border-orange-500/30 group bg-gradient-to-r from-[#0A1F44] via-[#FF7A00]/20 to-[#00E5FF]/20 flex items-center justify-center shadow-inner cursor-pointer"
           >
             {coverImage ? (
-              <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${coverImage})` }} />
+              <img src={coverImage} alt="Couverture" className="absolute inset-0 w-full h-full object-cover" />
             ) : coverType === 'image' ? (
               <div className="absolute inset-0 bg-cover bg-center opacity-60" style={{ backgroundImage: 'url("https://img.magnific.com/premium-photo/luxurious-gold-satin-silk-fabric-with-smooth-gradient-silky-texture-draped-folds-white-background_252600-23013.jpg?semt=ais_hybrid&w=740&q=80")' }} />
             ) : (
@@ -302,12 +304,10 @@ export default function VisualIdentityCard({
               </div>
             )}
             
-            {!isLocked && (
-              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 backdrop-blur-xs">
-                <Camera size={18} className="text-[#00E5FF]" />
-                <span className="text-xs font-bold text-white">Cliquer pour uploader une nouvelle couverture</span>
-              </div>
-            )}
+            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 backdrop-blur-xs">
+              <Camera size={18} className="text-[#00E5FF]" />
+              <span className="text-xs font-bold text-white">Changer la photo de couverture</span>
+            </div>
           </div>
 
           {/* Badge de statut structuré tout en bas de la couverture */}
@@ -331,25 +331,27 @@ export default function VisualIdentityCard({
           <div className="flex flex-col items-center space-y-3">
             {/* Cercle central */}
             <div 
-              onClick={() => !isLocked && avatarInputRef.current?.click()}
-              className={`w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-[#00E5FF] via-[#FF7A00] to-[#0A1F44] animate-pulse shadow-[0_0_25px_rgba(0,229,255,0.5)] group ${
-                isLocked ? 'cursor-default' : 'cursor-pointer'
-              }`}
+              onClick={() => {
+                if (isLocked) {
+                  setIsLocked(false);
+                  toast.info("Mode édition déverrouillé !");
+                }
+                setTimeout(() => avatarInputRef.current?.click(), 50);
+              }}
+              className="w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-[#00E5FF] via-[#FF7A00] to-[#0A1F44] animate-pulse shadow-[0_0_25px_rgba(0,229,255,0.5)] group cursor-pointer"
             >
               <div className="w-full h-full rounded-full bg-slate-900 flex items-center justify-center overflow-hidden relative">
                 {avatarImage ? (
-                  <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${avatarImage})` }} />
+                  <img src={avatarImage} alt="Avatar" className="absolute inset-0 w-full h-full object-cover" />
                 ) : avatarMode === 'photo' ? (
                   <span className="text-3xl font-black text-[#00E5FF]">BM</span>
                 ) : (
                   <span className="text-2xl animate-spin">🤖</span>
                 )}
                 
-                {!isLocked && (
-                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-[10px] text-white font-bold p-1 text-center">
-                    <Camera size={14} className="text-[#00E5FF] mb-0.5" /> Modifier
-                  </div>
-                )}
+                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-[10px] text-white font-bold p-1 text-center">
+                  <Camera size={14} className="text-[#00E5FF] mb-0.5" /> Modifier
+                </div>
               </div>
             </div>
 

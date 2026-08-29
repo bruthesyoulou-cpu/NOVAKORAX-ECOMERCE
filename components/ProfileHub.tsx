@@ -106,11 +106,21 @@ export default function ProfileHub({ isDarkMode, onBack }: ProfileHubProps) {
   };
 
   const handleUploadCover = async (file: File) => {
-    return await uploadFileToS3(file, 'covers');
+    const res = await uploadFileToS3(file, 'covers');
+    if (res.success && res.fileUrl) {
+      setCoverImage(res.fileUrl);
+      await updateProfile({ cover_image: res.fileUrl });
+    }
+    return res;
   };
 
   const handleUploadAvatar = async (file: File) => {
-    return await uploadFileToS3(file, 'avatars');
+    const res = await uploadFileToS3(file, 'avatars');
+    if (res.success && res.fileUrl) {
+      setAvatarImage(res.fileUrl);
+      await updateProfile({ avatar_image: res.fileUrl });
+    }
+    return res;
   };
 
   const profileSections = [

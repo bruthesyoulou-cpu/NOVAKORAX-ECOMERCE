@@ -17,6 +17,18 @@ export interface UploadResult {
 }
 
 /**
+ * Convertit un fichier en Data URL (Base64) pour un affichage réactif 100% garanti
+ */
+export function fileToDataURL(file: File): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve((e.target?.result as string) || '');
+    reader.onerror = () => resolve('');
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
  * Redimensionne et compresse une image en WebP via un canvas HTML5 avant l'upload
  */
 export async function compressAndConvertToWebP(
@@ -25,12 +37,11 @@ export async function compressAndConvertToWebP(
   maxHeight = 1200,
   quality = 0.85
 ): Promise<Blob> {
-  // Si ce n'est pas une image (ex: PDF KYC), on retourne le fichier intact
   if (!file.type.startsWith('image/')) {
     return file;
   }
 
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const reader = new FileReader();
     reader.readAsDataURL(file);
     reader.onload = (event) => {
@@ -40,7 +51,6 @@ export async function compressAndConvertToWebP(
         let width = img.width;
         let height = img.height;
 
-        // Calcul des proportions
         if (width > maxWidth) {
           height = Math.round((height * maxWidth) / width);
           width = maxWidth;
@@ -63,11 +73,7 @@ export async function compressAndConvertToWebP(
         ctx.drawImage(img, 0, 0, width, height);
         canvas.toBlob(
           (blob) => {
-            if (blob) {
-              resolve(blob);
-            } else {
-              resolve(file);
-            }
+            resolve(blob || file);
           },
           'image/webp',
           quality
@@ -86,6 +92,9 @@ export async function uploadToStorage(
   file: File,
   options: UploadOptions
 ): Promise<UploadResult> {
+  // Générer préventivement une Data URL Base64 instantanée
+  const base64DataUrl = await fileToDataURL(file);
+
   try {
     const { bucket, folderPath = '', maxDimensions, quality = 0.85, isPrivate = false } = options;
 
@@ -94,12 +103,12 @@ export async function uploadToStorage(
       ? await compressAndConvertToWebP(file, maxDimensions.width, maxDimensions.height, quality)
       : await compressAndConvertToWebP(file, 1200, 1200, quality);
 
-    // 2. Generation d'un nom de fichier unique et securisé
+    // 2. Génération d'un nom de fichier unique et sécurisé
     const fileExt = file.type.startsWith('image/') ? 'webp' : file.name.split('.').pop() || 'bin';
     const uniqueFileName = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
     const fullPath = folderPath ? `${folderPath.replace(/\/$/, '')}/${uniqueFileName}` : uniqueFileName;
 
-    // 3. Upload vers Supabase Storage
+    // 3. Tentative d'Upload vers Supabase Storage
     const { data, error } = await supabase.storage
       .from(bucket)
       .upload(fullPath, processedBlob, {
@@ -108,39 +117,36 @@ export async function uploadToStorage(
       });
 
     if (error) {
-      console.warn(`Supabase storage upload fallback (${error.message})`);
-      // Fallback URL de secours si deconnecté
       return {
-        url: URL.createObjectURL(file),
-        path: fullPath
+        url: base64DataUrl,
+        path: fullPath,
+        error: error.message
       };
     }
 
     // 4. Obtention de URL Publique ou Pré-signée
     if (bucket === 'kyc-documents' || isPrivate) {
-      // Pour les documents KYC privés, générer une URL pré-signée valide 1 heure (3600s)
       const { data: signedData } = await supabase.storage
         .from(bucket)
         .createSignedUrl(fullPath, 3600);
 
       return {
-        url: signedData?.signedUrl || '',
+        url: signedData?.signedUrl || base64DataUrl,
         path: fullPath
       };
     } else {
-      // Pour les images publiques, obtenir la Public URL standard
       const { data: publicData } = supabase.storage
         .from(bucket)
         .getPublicUrl(fullPath);
 
       return {
-        url: publicData.publicUrl,
+        url: publicData?.publicUrl || base64DataUrl,
         path: fullPath
       };
     }
   } catch (err: any) {
     return {
-      url: URL.createObjectURL(file),
+      url: base64DataUrl,
       path: 'fallback/local-preview',
       error: err.message
     };

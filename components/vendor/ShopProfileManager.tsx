@@ -200,28 +200,74 @@ export default function ShopProfileManager({ isDarkMode }: ShopProfileManagerPro
           />
         </div>
 
-        {/* URLs des Médias (Logo & Bannière) */}
+        {/* URLs et Upload Direct des Médias (Logo & Bannière) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-300 uppercase">URL du Logo de Marque</label>
-            <input 
-              type="url" 
-              value={logoUrl}
-              onChange={(e) => setLogoUrl(e.target.value)}
-              placeholder="https://..."
-              className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-slate-300 focus:border-[#00E5FF] outline-none"
-            />
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-slate-300 uppercase">Logo de Marque</label>
+            <div className="flex gap-2">
+              <input 
+                type="url" 
+                value={logoUrl}
+                onChange={(e) => setLogoUrl(e.target.value)}
+                placeholder="https://..."
+                className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-slate-300 focus:border-[#00E5FF] outline-none"
+              />
+              <label className="px-3 py-2.5 rounded-xl bg-[#00E5FF]/20 border border-[#00E5FF]/40 text-[#00E5FF] font-bold text-xs flex items-center gap-1 cursor-pointer hover:bg-[#00E5FF]/30 transition-all flex-shrink-0">
+                <Upload size={14} /> Img
+                <input 
+                  type="file" 
+                  accept="image/*" 
+                  className="hidden" 
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (f) {
+                      toast.loading("Téléversement du logo...");
+                      const { uploadToStorage } = await import('@/lib/storage/imageUploadHelper');
+                      const res = await uploadToStorage(f, { bucket: 'shop-assets' });
+                      toast.dismiss();
+                      if (res.url) {
+                        setLogoUrl(res.url);
+                        toast.success("Logo mis à jour !");
+                      }
+                    }
+                  }}
+                />
+              </label>
+            </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-300 uppercase">URL de la Bannière d&apos;En-Tête</label>
-            <input 
-              type="url" 
-              value={bannerUrl}
-              onChange={(e) => setBannerUrl(e.target.value)}
-              placeholder="https://..."
-              className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-slate-300 focus:border-[#00E5FF] outline-none"
-            />
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-slate-300 uppercase">Bannière d&apos;En-Tête</label>
+            <div className="flex gap-2">
+              <input 
+                type="url" 
+                value={bannerUrl}
+                onChange={(e) => setBannerUrl(e.target.value)}
+                placeholder="https://..."
+                className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-slate-300 focus:border-[#00E5FF] outline-none"
+              />
+              <label className="px-3 py-2.5 rounded-xl bg-[#FF7A00]/20 border border-[#FF7A00]/40 text-[#FF7A00] font-bold text-xs flex items-center gap-1 cursor-pointer hover:bg-[#FF7A00]/30 transition-all flex-shrink-0">
+                <Upload size={14} /> Img
+                <input 
+                  type="file" 
+                  accept="image/*" 
+                  className="hidden" 
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (f) {
+                      toast.loading("Téléversement de la bannière...");
+                      const { uploadToStorage } = await import('@/lib/storage/imageUploadHelper');
+                      const res = await uploadToStorage(f, { bucket: 'shop-assets' });
+                      toast.dismiss();
+                      if (res.url) {
+                        setBannerUrl(res.url);
+                        toast.success("Bannière mise à jour !");
+                      }
+                    }
+                  }}
+                />
+              </label>
+            </div>
           </div>
         </div>
 

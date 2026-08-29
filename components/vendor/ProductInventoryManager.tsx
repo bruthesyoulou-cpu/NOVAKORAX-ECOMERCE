@@ -370,14 +370,37 @@ export default function ProductInventoryManager({ isDarkMode }: ProductInventory
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300">URL Photo Principale (Galerie HD)</label>
-                <input 
-                  type="url" 
-                  placeholder="https://..." 
-                  value={mainPhotoUrl}
-                  onChange={(e) => setMainPhotoUrl(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-slate-300"
-                />
+                <label className="text-xs font-bold text-slate-300">Photo Principale (HD)</label>
+                <div className="flex gap-2">
+                  <input 
+                    type="url" 
+                    placeholder="https://..." 
+                    value={mainPhotoUrl}
+                    onChange={(e) => setMainPhotoUrl(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-slate-300"
+                  />
+                  <label className="px-3 py-2.5 rounded-xl bg-[#00E5FF]/20 border border-[#00E5FF]/40 text-[#00E5FF] font-bold text-xs flex items-center gap-1 cursor-pointer hover:bg-[#00E5FF]/30 transition-all flex-shrink-0">
+                    <ImageIcon size={14} /> Upload
+                    <input 
+                      type="file" 
+                      accept="image/*" 
+                      className="hidden" 
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (f) {
+                          toast.loading("Téléversement de l'image produit...");
+                          const { uploadToStorage } = await import('@/lib/storage/imageUploadHelper');
+                          const res = await uploadToStorage(f, { bucket: 'product-images' });
+                          toast.dismiss();
+                          if (res.url) {
+                            setMainPhotoUrl(res.url);
+                            toast.success("Photo produit chargée !");
+                          }
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
 
               {/* Toggles Avancés 3D/AR & NFC */}

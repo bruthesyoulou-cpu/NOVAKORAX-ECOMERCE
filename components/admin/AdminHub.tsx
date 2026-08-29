@@ -59,6 +59,8 @@ import DeliveryAdminSyncPanel from '@/components/delivery/DeliveryAdminSyncPanel
 import AdminSupabaseStockManager from '@/components/admin/AdminSupabaseStockManager';
 import HardwareDeviceManager from '@/components/admin/HardwareDeviceManager';
 
+import AdminHeaderLogo from '@/components/admin/AdminHeaderLogo';
+
 type AdminHubProps = {
   isDarkMode: boolean;
   onBack: () => void;
@@ -152,7 +154,7 @@ export default function AdminHub({ isDarkMode, onBack, onOpenPortal }: AdminHubP
   ];
 
   return (
-    <div className={`space-y-6 p-4 sm:p-6 transition-colors duration-500 ${isDarkMode ? 'text-slate-100' : 'text-slate-900'}`}>
+    <div className={`space-y-8 p-4 sm:p-8 transition-colors duration-500 min-h-screen overflow-y-auto w-full pb-32 ${isDarkMode ? 'text-slate-100' : 'text-slate-900'}`}>
       
       {/* Si le mode Profil/Sous-composants est actif, on l'affiche */}
       {showUserProfileHub ? (
@@ -200,32 +202,32 @@ export default function AdminHub({ isDarkMode, onBack, onOpenPortal }: AdminHubP
         <>
           {/* En-tête principal si aucun module n'est ouvert */}
           {activeAdminModule === null && (
-            <>
-              <header className={`mb-8 sm:mb-10 border-b pb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 ${
-                isDarkMode ? 'border-orange-950/50' : 'border-orange-200'
-              }`}>
-                <div className="flex items-center gap-3 sm:gap-4">
-                  <button 
-                    onClick={onBack}
-                    className={`group flex items-center justify-center w-10 h-10 rounded-full border transition-all duration-300 hover:scale-110 cursor-pointer ${
-                      isDarkMode ? 'border-orange-500/20 text-orange-400 hover:border-orange-500 hover:bg-orange-500/10' : 'border-orange-500/30 text-orange-600 hover:border-orange-500 hover:bg-orange-500/10'
-                    }`}
-                    title="Retour au Accueil"
-                  >
-                    <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform duration-300" />
-                  </button>
-                  <h1 className="text-lg sm:text-xl md:text-2xl font-bold tracking-widest text-orange-500">ADMIN CONTROL CENTER</h1>
-                </div>
+            <div className="space-y-6">
+              <div className="flex items-center justify-between gap-4">
+                <button 
+                  onClick={onBack}
+                  className={`group flex items-center justify-center w-10 h-10 rounded-full border transition-all duration-300 hover:scale-110 cursor-pointer ${
+                    isDarkMode ? 'border-orange-500/20 text-orange-400 hover:border-orange-500 hover:bg-orange-500/10' : 'border-orange-500/30 text-orange-600 hover:border-orange-500 hover:bg-orange-500/10'
+                  }`}
+                  title="Retour à l'accueil"
+                >
+                  <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform duration-300" />
+                </button>
 
                 {onOpenPortal && (
                   <button
                     onClick={onOpenPortal}
-                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#FF7A00]/40 bg-[#FF7A00]/10 text-[#FF7A00] text-xs font-bold flex items-center justify-center gap-2 hover:bg-[#FF7A00]/20 transition-all cursor-pointer shadow-[0_0_15px_rgba(255,122,0,0.2)]"
+                    className="px-4 py-2.5 rounded-xl border border-[#FF7A00]/40 bg-[#FF7A00]/10 text-[#FF7A00] text-xs font-bold flex items-center justify-center gap-2 hover:bg-[#FF7A00]/20 transition-all cursor-pointer shadow-[0_0_15px_rgba(255,122,0,0.2)]"
                   >
                     <KeyRound size={14} /> Portail Admin Sécurisé
                   </button>
                 )}
-              </header>
+              </div>
+
+              {/* Logo Officiel Novakorax & Badge Super Admin */}
+              <AdminHeaderLogo isDarkMode={isDarkMode} />
+            </div>
+          )}
 
               {/* Grille des modules admin */}
               <AdminSuperHubGrid

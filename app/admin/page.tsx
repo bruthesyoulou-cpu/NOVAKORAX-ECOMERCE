@@ -318,7 +318,7 @@ export default function HomePage() {
             </div>
           </aside>
 
-          <main className="flex-1 p-6 md:p-12 overflow-y-auto">
+          <main className="flex-1 p-4 md:p-8 overflow-y-auto min-h-screen pb-32">
             {adminView === 'modules' ? (
               <AdminHub 
                 isDarkMode={isDarkMode} 
