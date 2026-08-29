@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMultiAuth, AuthChannel } from '@/hooks/useMultiAuth';
+import { supabase } from '@/utils/supabaseClient';
 import { toast } from 'sonner';
 import AuthMethodSelector from './AuthMethodSelector';
 import ForgotPasswordModal from './ForgotPasswordModal';
@@ -268,16 +269,19 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
         options.queryParams = { access_type: 'offline', prompt: 'consent' };
       }
 
-      const { error } = await supabase.auth.signInWithOAuth({
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider,
         options
       });
 
       if (error) {
-        toast.error(`Erreur OAuth ${provider} : ${error.message}`, { id: 'social-login' });
+        toast.error(`Configuration OAuth ${provider.toUpperCase()} requise : ${error.message}`, { id: 'social-login' });
+      } else if (data?.url) {
+        // Redirection explicite vers l'URL de consentement Google/Apple
+        window.location.href = data.url;
       }
     } catch (err: any) {
-      toast.error(`Erreur connexion OAuth ${provider}.`, { id: 'social-login' });
+      toast.error(`Erreur de connexion OAuth ${provider} : ${err.message || 'Vérifiez la configuration Supabase'}`, { id: 'social-login' });
     }
   };
 

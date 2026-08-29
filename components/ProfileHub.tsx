@@ -52,11 +52,11 @@ export default function ProfileHub({ isDarkMode, onBack }: ProfileHubProps) {
   // Hook Profil Utilisateur
   const { profile, updateProfile, uploadFileToS3, loading } = useUserProfile();
   // États partagés et synchronisés pour toute l'application
-  const [sharedPhone, setSharedPhone] = useState<string>('+221 77 000 00 00');
-  const [sharedEmail, setSharedEmail] = useState<string>('bruthes.myguel@novakorax.com');
-  const [firstName, setFirstName] = useState<string>('Bruthes');
-  const [lastName, setLastName] = useState<string>('Myguel');
-  const [profileType, setProfileType] = useState<'client' | 'vendeur'>('client');
+  const [sharedPhone, setSharedPhone] = useState<string>(profile?.phone || '+221 77 000 00 00');
+  const [sharedEmail, setSharedEmail] = useState<string>(profile?.email || 'user@novakorax.com');
+  const [firstName, setFirstName] = useState<string>(profile?.first_name || 'Utilisateur');
+  const [lastName, setLastName] = useState<string>(profile?.last_name || 'Korax');
+  const [profileType, setProfileType] = useState<'client' | 'vendeur'>(profile?.profile_type || 'client');
 
   // Nouveaux états synchronisés avec l'identité visuelle
   const [nickname, setNickname] = useState('Novakorax Prime');

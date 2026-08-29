@@ -1,6 +1,9 @@
-import { createServerClient } from '@supabase/ssr';
+import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://dpaeniiphdzxombuqwzp.supabase.co';
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
@@ -8,25 +11,9 @@ export async function GET(request: NextRequest) {
   const next = requestUrl.searchParams.get('next') ?? '/';
 
   if (code) {
-    const cookieStore = await cookies();
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return cookieStore.getAll();
-          },
-          setAll(cookiesToSet) {
-            try {
-              cookiesToSet.forEach(({ name, value, options }) =>
-                cookieStore.set(name, value, options)
-              );
-            } catch (_) {}
-          },
-        },
-      }
-    );
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false }
+    });
 
     // Échange du code PKCE contre une session utilisateur persistante
     const { data: sessionData, error } = await supabase.auth.exchangeCodeForSession(code);
@@ -34,6 +21,25 @@ export async function GET(request: NextRequest) {
     if (!error && sessionData?.user) {
       const user = sessionData.user;
       const metadata = user.user_metadata || {};
+
+      // Synchronisation des cookies de session
+      const cookieStore = await cookies();
+      if (sessionData.session) {
+        cookieStore.set('sb-access-token', sessionData.session.access_token, {
+          path: '/',
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          maxAge: sessionData.session.expires_in || 3600
+        });
+        cookieStore.set('sb-refresh-token', sessionData.session.refresh_token, {
+          path: '/',
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          maxAge: 60 * 60 * 24 * 30 // 30 jours
+        });
+      }
 
       // Synchronisation automatique du profil souverain dans public.profiles
       const profilePayload = {
