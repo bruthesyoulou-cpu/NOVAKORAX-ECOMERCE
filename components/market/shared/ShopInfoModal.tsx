@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Mail, Phone, MapPin, ShieldCheck, Calendar, Loader2 } from 'lucide-react';
+import { Mail, Phone, MapPin, ShieldCheck, Calendar, Loader2, ExternalLink } from 'lucide-react';
 import { fetchShopDetails } from '@/app/actions/shops';
 import ResponsiveModal from '@/components/layout/ResponsiveModal';
 
@@ -124,10 +124,19 @@ export default function ShopInfoModal({ shopId, isOpen, onClose }: ShopInfoModal
                   </a>
                 )}
                 {shop.physical_address && (
-                  <div className="flex items-center gap-3 text-slate-300 min-h-[48px]">
-                    <MapPin size={16} className="text-[#00E5FF] shrink-0" />
-                    <span>{shop.physical_address}</span>
-                  </div>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.physical_address)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Voir l'emplacement sur Google Maps"
+                    className="flex items-center gap-3 text-slate-300 hover:text-[#00E5FF] transition-all touch-manipulation min-h-[48px] group cursor-pointer"
+                  >
+                    <MapPin size={16} className="text-[#00E5FF] group-hover:scale-110 transition-transform shrink-0" />
+                    <span className="group-hover:underline flex items-center gap-1.5">
+                      {shop.physical_address}
+                      <ExternalLink size={12} className="opacity-60 group-hover:opacity-100 text-[#00E5FF] shrink-0" />
+                    </span>
+                  </a>
                 )}
                 <div className="flex items-center gap-3 text-slate-400 text-[11px] font-mono min-h-[44px]">
                   <Calendar size={16} className="text-slate-500 shrink-0" />

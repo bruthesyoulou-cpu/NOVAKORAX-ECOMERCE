@@ -7,6 +7,8 @@ import {
   CreditCard, Sparkles, Award, ArrowRight, ArrowLeft, RefreshCw, FileText, Image as ImageIcon, Lock
 } from 'lucide-react';
 import { supabase } from '@/utils/supabaseClient';
+import { WaveLogo, OrangeMoneyLogo, FreeMoneyLogo } from '@/components/ui/icons/PaymentLogos';
+import { initializePayment } from '@/lib/payments/paymentAggregatorService';
 import { fileToDataURL } from '@/lib/storage/imageUploadHelper';
 
 type VendorOnboardingStepperProps = {
@@ -158,9 +160,26 @@ export default function VendorOnboardingStepper({
       const { data: dbShop } = await supabase.from('shops').insert(shopData).select().single();
       const createdShopId = dbShop?.id || `shop_${Date.now()}`;
 
-      // 2. Insertion Supabase Subscriptions
+      // 2. Initialisation du paiement d'abonnement via le Moteur Centralisé
       const prices = { particulier: 0, basic: 10000, pro: 25000, collector: 50000 };
       const fhtContributions = { particulier: 0, basic: 200, pro: 500, collector: 1000 };
+
+      if (selectedPlan !== 'particulier') {
+        const paymentRes = await initializePayment({
+          orderId: `SUB-${createdShopId}-${Date.now().toString().slice(-4)}`,
+          amountFcfa: prices[selectedPlan],
+          paymentMethod: paymentMethod === 'orange' ? 'orange_money' : (paymentMethod as any),
+          customerPhone: phoneNumber,
+          customerEmail: 'marchand@novakorax.com',
+          customData: {
+            shopId: createdShopId,
+            plan: selectedPlan,
+            type: 'vendor_subscription'
+          }
+        });
+
+        toast.info(`📱 Passerelle ${paymentMethod.toUpperCase()} initialisée (Réf: ${paymentRes.transactionToken})`);
+      }
 
       await supabase.from('shop_subscriptions').insert({
         shop_id: createdShopId,
@@ -536,41 +555,44 @@ export default function VendorOnboardingStepper({
                 <CreditCard size={18} /> 4. Règlement de l'Abonnement via Mobile Money
               </h3>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('wave')}
-                  className={`p-3 rounded-xl border font-mono font-bold text-xs transition-all cursor-pointer text-center ${
+                  className={`p-3 rounded-xl border font-mono font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-2 ${
                     paymentMethod === 'wave'
-                      ? 'border-cyan-400 bg-cyan-500/20 text-cyan-300 shadow-md'
+                      ? 'border-[#1DA1F2] bg-[#1DA1F2]/20 text-[#1DA1F2] shadow-md'
                       : 'border-white/10 bg-black/30 text-slate-400'
                   }`}
                 >
-                  🌊 Wave Sénégal
+                  <WaveLogo className="w-6 h-6 shrink-0" />
+                  <span>Wave Sénégal / CI</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setPaymentMethod('orange_money')}
-                  className={`p-3 rounded-xl border font-mono font-bold text-xs transition-all cursor-pointer text-center ${
-                    paymentMethod === 'orange_money'
-                      ? 'border-orange-500 bg-orange-500/20 text-orange-400 shadow-md'
+                  onClick={() => setPaymentMethod('orange')}
+                  className={`p-3 rounded-xl border font-mono font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                    paymentMethod === 'orange'
+                      ? 'border-[#FF7900] bg-[#FF7900]/20 text-[#FF7900] shadow-md'
                       : 'border-white/10 bg-black/30 text-slate-400'
                   }`}
                 >
-                  🍊 Orange Money
+                  <OrangeMoneyLogo className="w-6 h-6 shrink-0" />
+                  <span>Orange Money</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('card')}
-                  className={`p-3 rounded-xl border font-mono font-bold text-xs transition-all cursor-pointer text-center ${
+                  className={`p-3 rounded-xl border font-mono font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-2 ${
                     paymentMethod === 'card'
                       ? 'border-purple-500 bg-purple-500/20 text-purple-300 shadow-md'
                       : 'border-white/10 bg-black/30 text-slate-400'
                   }`}
                 >
-                  💳 Carte Bancaire
+                  <CreditCard size={18} className="text-purple-400" />
+                  <span>Carte Visa / MC</span>
                 </button>
               </div>
 

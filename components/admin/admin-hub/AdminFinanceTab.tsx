@@ -27,7 +27,12 @@ export default function AdminFinanceTab({ isDarkMode }: AdminFinanceTabProps) {
     setActionReason('');
   };
 
-  const [financeSubTab, setFinanceSubTab] = useState<'transactions' | 'tontines'>('transactions');
+  const [financeSubTab, setFinanceSubTab] = useState<'transactions' | 'tontines' | 'fht_donations'>('transactions');
+  const [fhtTotalCollected, setFhtTotalCollected] = useState<number>(2450000);
+  const [fhtCampaigns, setFhtCampaigns] = useState([
+    { id: 'FHT-CAM-01', title: 'Distribution Alimentaire & Bourses d\'Études Dakar', target: 5000000, collected: 2450000, percentage: 49 },
+    { id: 'FHT-CAM-02', title: 'Soutien aux Jeunes Créateurs Textile Indépendants', target: 3000000, collected: 1850000, percentage: 61 }
+  ]);
   const [tontinePools, setTontinePools] = useState([
     {
       id: 'TON-9821',
@@ -149,10 +154,54 @@ export default function AdminFinanceTab({ isDarkMode }: AdminFinanceTabProps) {
               >
                 📱 Tontines & Séquestres Wave / OM
               </button>
+              <button
+                onClick={() => setFinanceSubTab('fht_donations')}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  financeSubTab === 'fht_donations' ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black shadow-md' : 'bg-white/5 text-slate-400 hover:text-white'
+                }`}
+              >
+                ❤️ Fondation FHT (Dons Collectés)
+              </button>
             </div>
           </div>
 
-          {financeSubTab === 'tontines' ? (
+          {financeSubTab === 'fht_donations' ? (
+            /* Rapport des Dons Collectés par la Fondation Heaven Terrence (FHT) */
+            <div className="space-y-6 animate-fadeIn">
+              <div className="p-6 rounded-3xl bg-gradient-to-br from-amber-500/15 via-black/40 to-orange-500/15 border border-amber-500/40 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <span className="text-[10px] font-mono uppercase text-amber-400 font-bold tracking-wider">Fonds Solidaire FHT • Cumul Global</span>
+                  <h4 className="text-2xl font-black text-white">{fhtTotalCollected.toLocaleString()} FCFA</h4>
+                  <p className="text-xs text-slate-300">Quote-part 2% sur ventes individuelles & 4% sur paniers partagés + micro-arrondis clients.</p>
+                </div>
+                <button
+                  onClick={() => toast.success("🚀 Virement solidaire initié vers la Fondation Heaven Terrence (FHT) avec reçu d'audit.")}
+                  className="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:scale-105 transition-all cursor-pointer"
+                >
+                  Débloquer les Fonds Humanitaires →
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <h4 className="text-xs font-black uppercase text-amber-300">Campagnes Solitaires Actives & Allocations</h4>
+                {fhtCampaigns.map((camp) => (
+                  <div key={camp.id} className="p-4 rounded-2xl border border-white/10 bg-black/40 space-y-3">
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <span className="text-[9px] font-mono text-slate-400">{camp.id}</span>
+                        <h5 className="text-sm font-bold text-white">{camp.title}</h5>
+                      </div>
+                      <span className="text-xs font-mono font-bold text-amber-400">{camp.collected.toLocaleString()} / {camp.target.toLocaleString()} FCFA</span>
+                    </div>
+
+                    <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-amber-400 to-orange-500 rounded-full" style={{ width: `${camp.percentage}%` }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : financeSubTab === 'tontines' ? (
             /* Innovation 5 Admin : Tableau Tontines & Cagnottes sous Séquestre */
             <div className="space-y-4 animate-fadeIn">
               <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between">

@@ -204,14 +204,55 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
     }
   ];
 
-  const toggleFavorite = (productId: string, productName: string) => {
-    if (favorites.includes(productId)) {
-      setFavorites(favorites.filter(id => id !== productId));
-      toast.error(`💔 "${productName}" retiré de vos favoris.`);
-    } else {
-      setFavorites([...favorites, productId]);
-      toast.success(`❤️ "${productName}" ajouté à vos favoris en temps réel !`);
+  useEffect(() => {
+    const loadFavs = () => {
+      const savedFavs = localStorage.getItem('novakorax_user_favorites');
+      if (savedFavs) {
+        try {
+          const parsed = JSON.parse(savedFavs);
+          setFavorites(parsed.map((p: any) => p.id));
+        } catch (e) {}
+      }
+    };
+    loadFavs();
+    window.addEventListener('novakorax_favorites_updated', loadFavs);
+    return () => window.removeEventListener('novakorax_favorites_updated', loadFavs);
+  }, []);
+
+  const toggleFavorite = (product: Product) => {
+    const savedFavs = localStorage.getItem('novakorax_user_favorites');
+    let currentFavs: any[] = [];
+    if (savedFavs) {
+      try {
+        currentFavs = JSON.parse(savedFavs);
+      } catch (e) {}
     }
+
+    const isAlreadyFav = currentFavs.some(item => item.id === product.id || item.name === product.name);
+    let updatedFavs: any[];
+
+    if (isAlreadyFav) {
+      updatedFavs = currentFavs.filter(item => item.id !== product.id && item.name !== product.name);
+      setFavorites(favorites.filter(id => id !== product.id));
+      toast.error(`💔 "${product.name}" retiré de vos favoris.`);
+    } else {
+      const newFavItem = {
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        quantity: 1,
+        storeOrigin: product.store,
+        category: product.category,
+        solidaire: true
+      };
+      updatedFavs = [...currentFavs, newFavItem];
+      setFavorites([...favorites, product.id]);
+      toast.success(`❤️ "${product.name}" sauvegardé dans vos Favoris & synchronisé dans le Panier Intelligent !`);
+    }
+
+    localStorage.setItem('novakorax_user_favorites', JSON.stringify(updatedFavs));
+    window.dispatchEvent(new Event('novakorax_favorites_updated'));
+    window.dispatchEvent(new Event('storage'));
   };
 
   const handleAddAction = (product: Product) => {
@@ -366,7 +407,7 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
                     {product.store.includes('PRO') ? 'PRO VENDEUR' : 'OFFICIEL'}
                   </span>
                   <button
-                    onClick={() => toggleFavorite(product.id, product.name)}
+                    onClick={() => toggleFavorite(product)}
                     className={`p-2 rounded-xl backdrop-blur-md transition-all cursor-pointer pointer-events-auto ${
                       isFav ? 'bg-rose-500 text-white shadow-[0_0_15px_rgba(244,63,94,0.6)]' : 'bg-black/60 text-slate-300 hover:text-white border border-white/10'
                     }`}

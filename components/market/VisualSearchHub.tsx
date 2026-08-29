@@ -31,6 +31,24 @@ export default function VisualSearchHub({ isDarkMode }: VisualSearchHubProps) {
     }
   };
 
+  const handleCaptureFromCamera = async () => {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+        toast.info("📷 Demande d'accès à la caméra...");
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        // Fermer le flux après vérification
+        stream.getTracks().forEach(track => track.stop());
+        toast.success("📷 Caméra autorisée ! Prenez votre photo.");
+      }
+    } catch (err: any) {
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        toast.error("⚠️ Accès à la caméra refusé. Vous pouvez toujours importer une photo depuis vos fichiers.");
+      } else {
+        toast.warn("💡 Caméra non disponible. Veuillez utiliser l'import de fichier.");
+      }
+    }
+  };
+
   const handleRunVisualSearch = () => {
     if (!selectedImage) {
       toast.error("Veuillez d'abord importer ou capturer une image !");
@@ -82,19 +100,26 @@ export default function VisualSearchHub({ isDarkMode }: VisualSearchHubProps) {
             )}
           </div>
 
-          <div className="flex flex-wrap gap-3 w-full">
-            <label className="flex-1 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold uppercase tracking-wider cursor-pointer border border-white/10 flex items-center justify-center gap-2 transition-all">
-              <Upload size={14} /> Importer une image
+          <div className="flex flex-wrap gap-2 w-full">
+            <button
+              onClick={handleCaptureFromCamera}
+              className="flex-1 px-3 py-3 rounded-xl bg-[#00E5FF]/20 hover:bg-[#00E5FF]/30 text-[#00E5FF] text-xs font-bold uppercase tracking-wider cursor-pointer border border-[#00E5FF]/40 flex items-center justify-center gap-1.5 transition-all"
+            >
+              <Camera size={14} /> Prendre une Photo
+            </button>
+
+            <label className="flex-1 px-3 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold uppercase tracking-wider cursor-pointer border border-white/10 flex items-center justify-center gap-1.5 transition-all">
+              <Upload size={14} /> Importer Fichier
               <input type="file" accept="image/*" onChange={handleSimulateUpload} className="hidden" />
             </label>
 
             <button 
               onClick={handleRunVisualSearch}
               disabled={!selectedImage || isScanning}
-              className="flex-1 px-4 py-3 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white font-black text-xs uppercase tracking-wider cursor-pointer shadow-md flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50"
+              className="w-full sm:flex-1 px-4 py-3 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white font-black text-xs uppercase tracking-wider cursor-pointer shadow-md flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50"
             >
               <Sparkles size={14} className={isScanning ? 'animate-spin' : ''} />
-              {isScanning ? 'Analyse en cours...' : 'Lancer la Recherche IA'}
+              {isScanning ? 'Analyse en cours...' : 'Lancer Recherche IA'}
             </button>
           </div>
         </div>

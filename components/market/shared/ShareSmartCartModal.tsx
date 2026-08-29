@@ -13,6 +13,9 @@ import { useCollaborativeCartRealtime } from '@/hooks/useCollaborativeCartRealti
 import { createCollabSession, joinCollabSession } from '@/app/actions/collabCart';
 import ResponsiveModal from '@/components/layout/ResponsiveModal';
 import { useNativeShare } from '@/hooks/useNativeShare';
+import { WaveLogo, OrangeMoneyLogo, FreeMoneyLogo } from '@/components/ui/icons/PaymentLogos';
+import PromoCodeInput from '@/components/checkout/PromoCodeInput';
+import PaymentMethodSelector from '@/components/checkout/PaymentMethodSelector';
 
 type CartItem = {
   id: string;
@@ -220,9 +223,11 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
   const deliveryFee = deliveryMode === 'Express (24h)' ? 5000 : deliveryMode === 'Point Relais' ? 1500 : 3000;
   const tax = Math.round(rawTotal * 0.05);
 
-  // Micro-dons solidaires FHT intégrés (Micro-donation de 100 FCFA d'office si total >= 10000, plus 1% du panier)
+  // Quote-part solidaire FHT : 2% sur chaque vente, DOUBLÉE (4%) sur les paniers partagés multi-acheteurs
+  const isCollaborativeShared = Boolean(collabSessionCode && collabMembers.length > 1);
+  const solidarityRate = isCollaborativeShared ? 0.04 : 0.02;
   const automaticFoundationDonation = rawTotal >= 10000 ? 100 : 0;
-  const realtimeFHTMicroDon = Math.round(rawTotal * 0.01);
+  const realtimeFHTMicroDon = Math.round(rawTotal * solidarityRate);
   const totalFoundationContributions = automaticFoundationDonation + realtimeFHTMicroDon + manualCartDonation;
 
   const finalTotal = Math.max(0, rawTotal + deliveryFee + tax + totalFoundationContributions - discount);
@@ -447,7 +452,20 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
         window.dispatchEvent(new Event('novakorax_cart_updated'));
       }
 
-      toast.success(`🎉 Commande ${newOrderId} validée avec succès ! (${totalFoundationContributions} FCFA versés à la Fondation FHT)`);
+      // Crédit automatique du Score Korax Karma (+50 pts) sur le profil utilisateur
+      if (typeof window !== 'undefined') {
+        const localSession = localStorage.getItem('novakorax_user_session');
+        if (localSession) {
+          try {
+            const parsed = JSON.parse(localSession);
+            parsed.karma = (parsed.karma || 450) + 50;
+            localStorage.setItem('novakorax_user_session', JSON.stringify(parsed));
+            window.dispatchEvent(new Event('novakorax_user_updated'));
+          } catch (_) {}
+        }
+      }
+
+      toast.success(`🎉 Commande ${newOrderId} validée ! +50 Korax Karma crédités 🌟 (${totalFoundationContributions.toLocaleString()} FCFA versés à la Fondation FHT)`);
     }, 1500);
   };
 
@@ -993,23 +1011,18 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
                           onUpdateDonation={(amt) => setManualCartDonation(amt)} 
                         />
 
-                        <div className="flex gap-2 pt-2">
-                          <input
-                            type="text"
-                            placeholder="Code promo (ex: NOVAKORAX2026)"
-                            value={promoCode}
-                            onChange={(e) => setPromoCode(e.target.value)}
-                            disabled={collabSessionCode && collabIsLocked}
-                            className="flex-1 px-3 py-1.5 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none focus:border-[#00E5FF] disabled:opacity-50"
-                          />
-                          <button 
-                            onClick={handleApplyPromo} 
-                            disabled={collabSessionCode && collabIsLocked}
-                            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer disabled:opacity-50"
-                          >
-                            OK
-                          </button>
-                        </div>
+                        <PromoCodeInput
+                          orderAmount={rawTotal}
+                          onApplyPromo={(promoData) => {
+                            setDiscount(promoData.discountAmount);
+                            setPromoCode(promoData.code);
+                          }}
+                          onRemovePromo={() => {
+                            setDiscount(0);
+                            setPromoCode('');
+                          }}
+                          isDarkMode={isDarkMode}
+                        />
 
                         <div className="space-y-1 pt-2">
                           <label className="text-[10px] uppercase text-slate-400 font-bold">Mode de livraison</label>
