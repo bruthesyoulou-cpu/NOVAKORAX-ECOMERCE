@@ -9,6 +9,7 @@ import { GlobalAppSettingsProvider } from "@/components/profile/settings/GlobalA
 import SentinelGlobalListener from "@/components/SentinelGlobalListener";
 import InactivityProvider from "@/components/auth/InactivityProvider";
 import SplashScreenWrapper from "@/components/ui/animations/SplashScreenWrapper";
+import AppErrorBoundary from "@/components/ui/AppErrorBoundary";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -60,9 +61,11 @@ export default function RootLayout({
             <GlobalAppSettingsProvider>
               <GlobalAppProvider>
                 <InactivityProvider>
-                  <SentinelGlobalListener />
-                  <SplashScreenWrapper />
-                  {children}
+                  <AppErrorBoundary>
+                    <SentinelGlobalListener />
+                    <SplashScreenWrapper />
+                    {children}
+                  </AppErrorBoundary>
                 </InactivityProvider>
               </GlobalAppProvider>
             </GlobalAppSettingsProvider>

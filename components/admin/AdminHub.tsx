@@ -60,6 +60,7 @@ import AdminSupabaseStockManager from '@/components/admin/AdminSupabaseStockMana
 import HardwareDeviceManager from '@/components/admin/HardwareDeviceManager';
 
 import AdminHeaderLogo from '@/components/admin/AdminHeaderLogo';
+import ComponentErrorBoundary from '@/components/ui/ComponentErrorBoundary';
 
 type AdminHubProps = {
   isDarkMode: boolean;
@@ -226,8 +227,6 @@ export default function AdminHub({ isDarkMode, onBack, onOpenPortal }: AdminHubP
 
               {/* Logo Officiel Novakorax & Badge Super Admin */}
               <AdminHeaderLogo isDarkMode={isDarkMode} />
-            </div>
-          )}
 
               {/* Grille des modules admin */}
               <AdminSuperHubGrid
@@ -252,30 +251,32 @@ export default function AdminHub({ isDarkMode, onBack, onOpenPortal }: AdminHubP
                   }
                 }}
               />
-            </>
+            </div>
           )}
 
-          {/* Rendu dynamique du module sélectionné */}
-          {activeAdminModule === 1 && <RolesManagement isDarkMode={isDarkMode} />}
-          {activeAdminModule === 2 && <AuditLogs isDarkMode={isDarkMode} />}
-          {activeAdminModule === 3 && <SmartAutomation isDarkMode={isDarkMode} />}
-          {activeAdminModule === 4 && <NotificationsControl isDarkMode={isDarkMode} />}
-          {activeAdminModule === 5 && <RealtimeMonitoring isDarkMode={isDarkMode} />}
-          {activeAdminModule === 6 && <ExternalIntegrations isDarkMode={isDarkMode} />}
-          {activeAdminModule === 7 && <GlobalSettings isDarkMode={isDarkMode} />}
-          {activeAdminModule === 8 && <KathAdminAI isDarkMode={isDarkMode} />}
-          {activeAdminModule === 9 && <HolographicDashboard isDarkMode={isDarkMode} />}
-          {activeAdminModule === 13 && <CampaignsPromosManager isDarkMode={isDarkMode} />}
-          {activeAdminModule === 14 && <FHTFoundationManager isDarkMode={isDarkMode} />}
-          {activeAdminModule === 15 && <PredictiveAIHub isDarkMode={isDarkMode} />}
-          {activeAdminModule === 16 && <FoundationAdminBlockchain isDarkMode={isDarkMode} />}
-          {activeAdminModule === 17 && <FoundationAdminGamification isDarkMode={isDarkMode} />}
-          {activeAdminModule === 18 && <FoundationAdminNotifications isDarkMode={isDarkMode} />}
-          {activeAdminModule === 19 && <AdvancedSecurityHub isDarkMode={isDarkMode} />}
-          {activeAdminModule === 20 && <KoraxScoreKarmaHub isDarkMode={isDarkMode} userName="Malonga Youlou" userType="vendeur" />}
-          {activeAdminModule === 21 && <TotalAdminControlCard isDarkMode={isDarkMode} />}
-          {activeAdminModule === 23 && <AdminSupabaseStockManager isDarkMode={isDarkMode} />}
-          {activeAdminModule === 24 && <HardwareDeviceManager />}
+          {/* Rendu dynamique du module sélectionné avec isolation anti-crash Sentinelle */}
+          <ComponentErrorBoundary fallbackTitle="Module Admin sous-jacent momentanément indisponible" fallbackMessage="Une exception locale a été isolée pour préserver l'ensemble du Control Center.">
+            {activeAdminModule === 1 && <RolesManagement isDarkMode={isDarkMode} />}
+            {activeAdminModule === 2 && <AuditLogs isDarkMode={isDarkMode} />}
+            {activeAdminModule === 3 && <SmartAutomation isDarkMode={isDarkMode} />}
+            {activeAdminModule === 4 && <NotificationsControl isDarkMode={isDarkMode} />}
+            {activeAdminModule === 5 && <RealtimeMonitoring isDarkMode={isDarkMode} />}
+            {activeAdminModule === 6 && <ExternalIntegrations isDarkMode={isDarkMode} />}
+            {activeAdminModule === 7 && <GlobalSettings isDarkMode={isDarkMode} />}
+            {activeAdminModule === 8 && <KathAdminAI isDarkMode={isDarkMode} />}
+            {activeAdminModule === 9 && <HolographicDashboard isDarkMode={isDarkMode} />}
+            {activeAdminModule === 13 && <CampaignsPromosManager isDarkMode={isDarkMode} />}
+            {activeAdminModule === 14 && <FHTFoundationManager isDarkMode={isDarkMode} />}
+            {activeAdminModule === 15 && <PredictiveAIHub isDarkMode={isDarkMode} />}
+            {activeAdminModule === 16 && <FoundationAdminBlockchain isDarkMode={isDarkMode} />}
+            {activeAdminModule === 17 && <FoundationAdminGamification isDarkMode={isDarkMode} />}
+            {activeAdminModule === 18 && <FoundationAdminNotifications isDarkMode={isDarkMode} />}
+            {activeAdminModule === 19 && <AdvancedSecurityHub isDarkMode={isDarkMode} />}
+            {activeAdminModule === 20 && <KoraxScoreKarmaHub isDarkMode={isDarkMode} userName="Malonga Youlou" userType="vendeur" />}
+            {activeAdminModule === 21 && <TotalAdminControlCard isDarkMode={isDarkMode} />}
+            {activeAdminModule === 23 && <AdminSupabaseStockManager isDarkMode={isDarkMode} />}
+            {activeAdminModule === 24 && <HardwareDeviceManager />}
+          </ComponentErrorBoundary>
           
           {/* Rendu du module 22 : Novakorax Delivery & Card 22 d'indentification interactive */}
           {activeAdminModule === 22 && (

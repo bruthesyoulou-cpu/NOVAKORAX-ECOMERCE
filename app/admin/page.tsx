@@ -57,6 +57,17 @@ import MainDashboardHub from '@/components/MainDashboardHub';
 
 // Import du Context Global des Paramètres
 import { useGlobalSettings } from '@/components/profile/settings/GlobalAppSettingsContext';
+import ComponentErrorBoundary from '@/components/ui/ComponentErrorBoundary';
+import { 
+  GlassAdminVendorIcon, 
+  GlassAdminDeliveryIcon, 
+  GlassAdminReleaseIcon, 
+  GlassAdminEventIcon, 
+  GlassAdminFlagsIcon, 
+  GlassAdminFinancesIcon, 
+  GlassAdminAiIcon, 
+  GlassAdminIncidentsIcon 
+} from '@/components/admin/icons/AdminGlassmorphicIcons';
 
 export default function HomePage() {
   const { handleSignOut } = useAuthSignOut();
@@ -230,45 +241,65 @@ export default function HomePage() {
             </button>
           </div>
 
-          <aside className={`w-full md:w-72 border-r flex flex-col justify-between p-6 select-none transition-all duration-300 ${
-            isDarkMode ? 'bg-[#071630] border-white/10' : 'bg-white border-slate-200'
-          } ${isMobileMenuOpen ? 'max-h-[80vh] overflow-y-auto' : 'hidden md:flex'}`}>
+          <aside className={`w-full md:w-72 border-r flex flex-col justify-between p-5 select-none transition-all duration-300 overflow-y-auto max-h-screen sticky top-0 custom-scrollbar ${
+            isDarkMode ? 'bg-[#071630]/95 border-white/10 text-white' : 'bg-white/95 border-slate-200 text-slate-900'
+          } ${isMobileMenuOpen ? 'max-h-[85vh] overflow-y-auto block' : 'hidden md:flex'}`}>
             
-            <div className="space-y-6">
-              <div className="hidden md:flex items-center gap-3 border-b border-white/5 pb-4">
+            <div className="space-y-5">
+              {/* En-tête de la barre latérale Admin */}
+              <div className="hidden md:flex items-center gap-3 border-b border-white/10 pb-4">
                 <div 
                   onClick={handleAvatarClick}
-                  className="w-10 h-10 rounded-full bg-gradient-to-r from-[#00E5FF] to-purple-600 border border-[#00E5FF]/40 flex items-center justify-center cursor-pointer select-none text-white font-black text-xs shrink-0 transition-all transform hover:scale-105 active:scale-95 shadow-md shadow-[#00E5FF]/10"
+                  className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#00E5FF] via-purple-600 to-[#FF7A00] p-0.5 shadow-[0_0_15px_rgba(0,229,255,0.3)] cursor-pointer transition-transform transform hover:scale-105 active:scale-95 shrink-0"
                   title="Avatar Administrateur (Triple-clic de sécurité)"
                 >
-                  ADMIN
+                  <div className="w-full h-full rounded-[14px] bg-slate-950 flex items-center justify-center font-black text-xs text-[#00E5FF]">
+                    ADMIN
+                  </div>
                 </div>
                 <div>
-                  <h1 className="text-sm font-black tracking-wider text-white">
-                    {dynamicPlatformName}
+                  <h1 className="text-sm font-black tracking-wider text-white flex items-center gap-1">
+                    <span>{dynamicPlatformName}</span>
                   </h1>
-                  <p className="text-[9px] uppercase tracking-widest text-[#00E5FF]">
-                    Super Admin
+                  <p className="text-[9px] font-mono font-bold uppercase tracking-widest text-[#00E5FF]">
+                    SUPER ADMIN • MASTER HUB
                   </p>
                 </div>
               </div>
 
+              {/* Bouton d'accès rapide au Dashboard ou aux 9 Modules */}
               <button
                 onClick={() => {
                   setAdminView(adminView === 'dashboard' ? 'modules' : 'dashboard');
                   setIsMobileMenuOpen(false);
                   toast.info(adminView === 'dashboard' ? "Ouverture des 9 modules avancés..." : "Retour au tableau de bord principal...");
                 }}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#00E5FF]/20 to-[#FF7A00]/20 border border-[#00E5FF]/40 text-xs font-black uppercase tracking-wider text-[#00E5FF] hover:bg-[#00E5FF]/30 transition-all cursor-pointer shadow-[0_0_15px_rgba(0,229,255,0.2)]"
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#00E5FF]/20 via-[#FF7A00]/20 to-purple-600/20 border border-[#00E5FF]/40 text-xs font-black uppercase tracking-wider text-[#00E5FF] hover:bg-[#00E5FF]/30 transition-all cursor-pointer shadow-[0_0_20px_rgba(0,229,255,0.25)]"
               >
                 <Layers size={16} />
                 <span>{adminView === 'dashboard' ? 'Voir les 9 Modules' : 'Tableau de Bord Principal'}</span>
               </button>
 
-              <nav className="space-y-2 pt-2">
+              {/* Navigation de la barre latérale avec Icônes 3D Glassmorphic et Défilement Débloqué */}
+              <nav className="space-y-2 pt-1 max-h-[calc(100vh-230px)] overflow-y-auto pr-1 custom-scrollbar">
                 {adminMenuItems.map((item) => {
-                  const Icon = item.icon;
+                  const FallbackIcon = item.icon;
                   const isActive = adminView === 'dashboard' && activeAdminTab === item.id;
+                  
+                  // Attribution dynamique des icônes 3D Glassmorphic
+                  let render3DIcon = <FallbackIcon size={18} />;
+                  if (item.id === 'stats') render3DIcon = <GlassAdminDeliveryIcon size={22} />;
+                  if (item.id === 'vendors') render3DIcon = <GlassAdminVendorIcon size={22} />;
+                  if (item.id === 'kyc') render3DIcon = <GlassAdminIncidentsIcon size={22} />;
+                  if (item.id === 'promos') render3DIcon = <GlassAdminEventIcon size={22} />;
+                  if (item.id === 'moderation') render3DIcon = <GlassAdminAiIcon size={22} />;
+                  if (item.id === 'reviews') render3DIcon = <GlassAdminEventIcon size={22} />;
+                  if (item.id === 'official_store') render3DIcon = <GlassAdminVendorIcon size={22} />;
+                  if (item.id === 'foundation_admin') render3DIcon = <GlassAdminFinancesIcon size={22} />;
+                  if (item.id === 'updates') render3DIcon = <GlassAdminReleaseIcon size={22} />;
+                  if (item.id === 'subscriptions') render3DIcon = <GlassAdminFinancesIcon size={22} />;
+                  if (item.id === 'settings') render3DIcon = <GlassAdminFlagsIcon size={22} />;
+
                   return (
                     <button
                       key={item.id}
@@ -278,29 +309,32 @@ export default function HomePage() {
                         setIsMobileMenuOpen(false);
                         toast.info(`Navigation vers : ${item.label}`);
                       }}
-                      style={isActive ? { backgroundColor: accentColorHex, color: '#0A1F44', boxShadow: `0 0 20px ${accentColorHex}66` } : {}}
-                      className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+                      style={isActive ? { backgroundColor: `${accentColorHex}25`, borderColor: accentColorHex, color: '#00E5FF', boxShadow: `0 0 15px ${accentColorHex}40` } : {}}
+                      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all duration-300 cursor-pointer border ${
                         isActive
-                          ? 'font-black'
+                          ? 'border-[var(--accent-primary)] bg-[#00E5FF]/10 text-[#00E5FF] shadow-lg font-black'
                           : isDarkMode 
-                            ? 'text-slate-300 hover:bg-white/5 hover:text-white' 
-                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                            ? 'border-white/5 bg-black/20 text-slate-300 hover:bg-white/10 hover:border-white/20 hover:text-white' 
+                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-950'
                       }`}
                     >
-                      <Icon size={18} />
-                      <span>{item.label}</span>
+                      <div className="shrink-0 p-1 rounded-xl bg-black/20 border border-white/10">
+                        {render3DIcon}
+                      </div>
+                      <span className="truncate">{item.label}</span>
                     </button>
                   );
                 })}
               </nav>
             </div>
 
-            <div className="space-y-4 pt-6 border-t border-white/10 mt-6">
+            {/* Thème & Déconnexion */}
+            <div className="space-y-3 pt-4 border-t border-white/10 mt-4">
               <div className="flex items-center justify-between px-2">
                 <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Thème</span>
                 <button
                   onClick={toggleTheme}
-                  className={`p-2.5 rounded-full border transition-all cursor-pointer ${
+                  className={`p-2 rounded-full border transition-all cursor-pointer ${
                     isDarkMode ? 'border-white/10 bg-black/40 text-[#00E5FF]' : 'border-slate-200 bg-slate-100 text-[#FF7A00]'
                   }`}
                 >
@@ -310,7 +344,7 @@ export default function HomePage() {
 
               <button
                 onClick={handleSignOut}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-xs font-bold transition-all cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-xs font-bold transition-all cursor-pointer"
               >
                 <LogOut size={16} />
                 <span>Déconnexion</span>
@@ -319,33 +353,35 @@ export default function HomePage() {
           </aside>
 
           <main className="flex-1 p-4 md:p-8 overflow-y-auto min-h-screen pb-32">
-            {adminView === 'modules' ? (
-              <AdminHub 
-                isDarkMode={isDarkMode} 
-                onBack={() => setAdminView('dashboard')} 
-                onOpenPortal={() => setActiveSection('portal')} 
-              />
-            ) : (
-              <>
-                {activeAdminTab === 'stats' && <GlobalAdminReport isDarkMode={isDarkMode} />}
-                {activeAdminTab === 'vendors' && <VendorsManagement isDarkMode={isDarkMode} />}
-                {activeAdminTab === 'kyc' && <CourierKycValidation isDarkMode={isDarkMode} />}
-                {activeAdminTab === 'promos' && <AdminPromoManager isDarkMode={isDarkMode} />}
-                {activeAdminTab === 'moderation' && <AIMediaModerator isDarkMode={isDarkMode} />}
-                {activeAdminTab === 'reviews' && <VendorReviewsManager isDarkMode={isDarkMode} />}
-                {activeAdminTab === 'official_store' && <OfficialStoreAdminManager isDarkMode={isDarkMode} />}
-                {activeAdminTab === 'foundation_admin' && <FoundationAdminManager isDarkMode={isDarkMode} />}
-                {activeAdminTab === 'updates' && <AppUpdates isDarkMode={isDarkMode} />}
-                {activeAdminTab === 'subscriptions' && <SubscriptionsPayments isDarkMode={isDarkMode} />}
-                
-                {activeAdminTab === 'settings' && (
-                  <div className="space-y-8">
-                    <SystemSettings isDarkMode={isDarkMode} />
-                    <SystemThemeManager isDarkMode={isDarkMode} />
-                  </div>
-                )}
-              </>
-            )}
+            <ComponentErrorBoundary fallbackTitle="Panneau d'administration sous-jacent isolé" fallbackMessage="Une exception locale a été capturée. Cliquez sur Réinitialiser pour recharger ce composant sans impacter l'application.">
+              {adminView === 'modules' ? (
+                <AdminHub 
+                  isDarkMode={isDarkMode} 
+                  onBack={() => setAdminView('dashboard')} 
+                  onOpenPortal={() => setActiveSection('portal')} 
+                />
+              ) : (
+                <>
+                  {activeAdminTab === 'stats' && <GlobalAdminReport isDarkMode={isDarkMode} />}
+                  {activeAdminTab === 'vendors' && <VendorsManagement isDarkMode={isDarkMode} />}
+                  {activeAdminTab === 'kyc' && <CourierKycValidation isDarkMode={isDarkMode} />}
+                  {activeAdminTab === 'promos' && <AdminPromoManager isDarkMode={isDarkMode} />}
+                  {activeAdminTab === 'moderation' && <AIMediaModerator isDarkMode={isDarkMode} />}
+                  {activeAdminTab === 'reviews' && <VendorReviewsManager isDarkMode={isDarkMode} />}
+                  {activeAdminTab === 'official_store' && <OfficialStoreAdminManager isDarkMode={isDarkMode} />}
+                  {activeAdminTab === 'foundation_admin' && <FoundationAdminManager isDarkMode={isDarkMode} />}
+                  {activeAdminTab === 'updates' && <AppUpdates isDarkMode={isDarkMode} />}
+                  {activeAdminTab === 'subscriptions' && <SubscriptionsPayments isDarkMode={isDarkMode} />}
+                  
+                  {activeAdminTab === 'settings' && (
+                    <div className="space-y-8">
+                      <SystemSettings isDarkMode={isDarkMode} />
+                      <SystemThemeManager isDarkMode={isDarkMode} />
+                    </div>
+                  )}
+                </>
+              )}
+            </ComponentErrorBoundary>
           </main>
 
         </div>

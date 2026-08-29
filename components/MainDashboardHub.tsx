@@ -29,6 +29,7 @@ import ContextualHelpDrawer from '@/components/common/ContextualHelpDrawer';
 import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
 import ComprehensiveInlineGuideSection from '@/components/help/ComprehensiveInlineGuideSection';
 import SentinelErrorBoundary from '@/components/common/SentinelErrorBoundary';
+import WorkspaceSwitcherCards from '@/components/navigation/WorkspaceSwitcherCards';
 
 export default function MainDashboardHub() {
   const router = useRouter();
@@ -227,99 +228,13 @@ export default function MainDashboardHub() {
       {/* Corps principal Haut Standing Pleine Largeur Réactive (Web & Mobile) */}
       <main className="flex-1 w-full px-3 sm:px-6 md:px-10 lg:px-14 xl:px-20 py-4 sm:py-8 space-y-6 sm:space-y-8">
         
-        {/* Sélecteur d'espace de travail — Adaptatif Mobile & Desktop */}
-        <div className="space-y-3 w-full">
-          <div className="flex items-center justify-between px-1">
-            <h3 
-              onClick={handleTripleClickAdmin} 
-              className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-400 font-mono cursor-pointer hover:text-cyan-400 transition-colors"
-            >
-              Espaces de travail :
-            </h3>
-            <span className="text-[10px] sm:text-xs font-mono px-3 py-1 rounded-full bg-[#00E5FF]/10 text-[#00E5FF] border border-[#00E5FF]/20 shadow-sm">
-              Espace actif : <b className="uppercase">{userRole === 'home' ? 'Hub Central' : userRole}</b>
-            </span>
-          </div>
-
-          {/* Déploiement des Options : Grille Responsive Fluide (1 col sur mobile compact, 2 col sur mobile large / tablette, 4 col sur desktop) */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-6 w-full">
-            <button
-              onClick={() => handleRoleChange('home')}
-              className={`p-3.5 sm:p-5 lg:p-6 rounded-2xl sm:rounded-3xl border text-left transition-all duration-300 cursor-pointer flex items-center justify-between ${
-                userRole === 'home'
-                  ? 'bg-gradient-to-r from-purple-500/20 via-purple-500/10 to-blue-500/10 border-purple-400/80 shadow-[0_0_30px_rgba(168,85,247,0.2)] scale-[1.01]'
-                  : isDarkMode ? 'bg-white/[0.03] border-white/10 hover:border-white/25 hover:bg-white/[0.06]' : 'bg-white border-slate-200 shadow-sm hover:shadow-md'
-              }`}
-            >
-              <div className="flex items-center gap-3 sm:gap-4">
-                <div className={`p-2.5 sm:p-3.5 rounded-2xl ${animatingIcon === 'home' ? 'scale-125 rotate-12 text-purple-400' : 'text-slate-300'} ${userRole === 'home' ? 'bg-purple-500/20 text-purple-400' : 'bg-white/5'}`}>
-                  <Compass size={22} className="sm:w-6 sm:h-6" />
-                </div>
-                <div>
-                  <h4 className="text-xs sm:text-sm font-black tracking-wide text-white">Hub Central</h4>
-                  <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5">Accueil & 4 Cartes</p>
-                </div>
-              </div>
-            </button>
-
-            <button
-              onClick={() => handleRoleChange('client')}
-              className={`p-3.5 sm:p-5 lg:p-6 rounded-2xl sm:rounded-3xl border text-left transition-all duration-300 cursor-pointer flex items-center justify-between ${
-                userRole === 'client'
-                  ? 'bg-gradient-to-r from-[#00E5FF]/20 via-[#00E5FF]/10 to-blue-500/10 border-[#00E5FF]/80 shadow-[0_0_30px_rgba(0,229,255,0.2)] scale-[1.01]'
-                  : isDarkMode ? 'bg-white/[0.03] border-white/10 hover:border-white/25 hover:bg-white/[0.06]' : 'bg-white border-slate-200 shadow-sm hover:shadow-md'
-              }`}
-            >
-              <div className="flex items-center gap-3 sm:gap-4">
-                <div className={`p-2.5 sm:p-3.5 rounded-2xl ${animatingIcon === 'client' ? 'scale-125 rotate-12 text-[#00E5FF]' : 'text-slate-300'} ${userRole === 'client' ? 'bg-[#00E5FF]/20 text-[#00E5FF]' : 'bg-white/5'}`}>
-                  <ShoppingBag size={22} className="sm:w-6 sm:h-6" />
-                </div>
-                <div>
-                  <h4 className="text-xs sm:text-sm font-black tracking-wide text-white">Espace Client</h4>
-                  <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5">Market & Social</p>
-                </div>
-              </div>
-            </button>
-
-            <button
-              onClick={() => handleRoleChange('vendeur')}
-              className={`p-3.5 sm:p-5 lg:p-6 rounded-2xl sm:rounded-3xl border text-left transition-all duration-300 cursor-pointer flex items-center justify-between ${
-                userRole === 'vendeur'
-                  ? 'bg-gradient-to-r from-[#FF7A00]/20 via-[#FF7A00]/10 to-amber-500/10 border-[#FF7A00]/80 shadow-[0_0_30px_rgba(255,122,0,0.2)] scale-[1.01]'
-                  : isDarkMode ? 'bg-white/[0.03] border-white/10 hover:border-white/25 hover:bg-white/[0.06]' : 'bg-white border-slate-200 shadow-sm hover:shadow-md'
-              }`}
-            >
-              <div className="flex items-center gap-3 sm:gap-4">
-                <div className={`p-2.5 sm:p-3.5 rounded-2xl ${animatingIcon === 'vendeur' ? 'scale-125 rotate-12 text-[#FF7A00]' : 'text-slate-300'} ${userRole === 'vendeur' ? 'bg-[#FF7A00]/20 text-[#FF7A00]' : 'bg-white/5'}`}>
-                  <Store size={22} className="sm:w-6 sm:h-6" />
-                </div>
-                <div>
-                  <h4 className="text-xs sm:text-sm font-black tracking-wide text-white">Espace Vendeur</h4>
-                  <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5">Boutique & Stocks</p>
-                </div>
-              </div>
-            </button>
-
-            <button
-              onClick={() => handleRoleChange('livreur')}
-              className={`p-3.5 sm:p-5 lg:p-6 rounded-2xl sm:rounded-3xl border text-left transition-all duration-300 cursor-pointer flex items-center justify-between ${
-                userRole === 'livreur'
-                  ? 'bg-gradient-to-r from-emerald-500/20 via-cyan-500/10 to-teal-500/10 border-emerald-400/80 shadow-[0_0_30px_rgba(16,185,129,0.2)] scale-[1.01]'
-                  : isDarkMode ? 'bg-white/[0.03] border-white/10 hover:border-white/25 hover:bg-white/[0.06]' : 'bg-white border-slate-200 shadow-sm hover:shadow-md'
-              }`}
-            >
-              <div className="flex items-center gap-3 sm:gap-4">
-                <div className={`p-2.5 sm:p-3.5 rounded-2xl ${animatingIcon === 'livreur' ? 'scale-125 rotate-12 text-emerald-400' : 'text-slate-300'} ${userRole === 'livreur' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/5'}`}>
-                  <Navigation size={22} className="sm:w-6 sm:h-6" />
-                </div>
-                <div>
-                  <h4 className="text-xs sm:text-sm font-black tracking-wide text-white">Espace Livreur</h4>
-                  <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5">Tournées & Terrain</p>
-                </div>
-              </div>
-            </button>
-          </div>
-        </div>
+        {/* Sélecteur d'espace de travail — 3D Glassmorphism & Adaptatif Mobile / Desktop */}
+        <WorkspaceSwitcherCards
+          userRole={userRole}
+          onRoleChange={handleRoleChange}
+          isDarkMode={isDarkMode}
+          onTripleClickAdmin={handleTripleClickAdmin}
+        />
 
         {/* CONTENU ACTIF PLEIN ÉCRAN LIBÉRÉ */}
         {userRole === 'home' && (
