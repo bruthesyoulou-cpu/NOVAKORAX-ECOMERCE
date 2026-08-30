@@ -95,7 +95,7 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
   // Reconnexion intelligente via Google Smart Lock / Credential Manager
   useEffect(() => {
     if (typeof window !== 'undefined' && 'credentials' in navigator) {
-      navigator.credentials.get({ password: true, mediation: 'optional' })
+      navigator.credentials.get({ password: true, mediation: 'optional' } as any)
         .then((credential: any) => {
           if (credential && credential.type === 'password') {
             setEmailInput(credential.id);
@@ -488,7 +488,7 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
               Sélectionnez votre identifiant social
             </p>
             <button 
-              onClick={() => handleSocialLogin('Google')}
+              onClick={() => handleSocialLogin('google')}
               className={`w-full flex items-center justify-center gap-3 py-3 rounded-xl border text-sm font-semibold transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer ${
                 isDarkMode ? 'border-white/10 bg-white/5 text-white hover:bg-white/10' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm'
               }`}
@@ -496,7 +496,7 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
               <GoogleIcon size={18} /> Se connecter avec Google
             </button>
             <button 
-              onClick={() => handleSocialLogin('Apple')}
+              onClick={() => handleSocialLogin('apple')}
               className={`w-full flex items-center justify-center gap-3 py-3 rounded-xl border text-sm font-semibold transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer ${
                 isDarkMode ? 'border-white/10 bg-white/5 text-white hover:bg-white/10' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm'
               }`}
@@ -504,7 +504,7 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
               <AppleIcon size={18} className={isDarkMode ? 'text-white' : 'text-slate-900'} /> Se connecter avec Apple
             </button>
             <button 
-              onClick={() => handleSocialLogin('Novakorax Network')}
+              onClick={() => handleSocialLogin('novakorax' as any)}
               className={`w-full flex items-center justify-center gap-3 py-3 rounded-xl border text-sm font-semibold transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer ${
                 isDarkMode ? 'border-white/10 bg-white/5 text-white hover:bg-white/10' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm'
               }`}

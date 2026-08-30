@@ -162,7 +162,7 @@ export default function ProductInventoryManager({ isDarkMode }: ProductInventory
           { product_id: newProdId, size: 'XL', stock_quantity: parseInt(stockXL) || 0 },
           { product_id: newProdId, size: 'XXL', stock_quantity: parseInt(stockXXL) || 0 }
         ];
-        await supabase.from('product_variants').insert(variantsPayload).catch(() => {});
+        await supabase.from('product_variants').insert(variantsPayload);
       } catch (_) {}
 
       // 2. Diffusion Temps Réel au Market Client via Custom Event & LocalStorage
@@ -189,7 +189,7 @@ export default function ProductInventoryManager({ isDarkMode }: ProductInventory
 
   const handleDeleteProduct = async (id: string, name: string) => {
     try {
-      await supabase.from('products').delete().eq('id', id).catch(() => {});
+      await supabase.from('products').delete().eq('id', id);
       setProducts(products.filter(p => p.id !== id));
       if (typeof window !== 'undefined') {
         const local = JSON.parse(localStorage.getItem('novakorax_local_products') || '[]');

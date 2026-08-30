@@ -40,9 +40,9 @@ export function useDeviceSystemPreferences(userId?: string) {
     if (typeof window !== 'undefined' && window.matchMedia) {
       const mediaQuery = window.matchMedia('(prefers-color-scheme: light)');
       const handleThemeChange = (e: MediaQueryListEvent) => {
-        const autoTheme = e.matches ? 'light' : 'dark';
+        const autoTheme: 'dark' | 'light' = e.matches ? 'light' : 'dark';
         setPreferences((prev) => {
-          const updated = { ...prev, systemTheme: autoTheme };
+          const updated: DevicePreferences = { ...prev, systemTheme: (autoTheme as 'dark' | 'light') };
           saveDevicePreferences(updated, userId);
           return updated;
         });

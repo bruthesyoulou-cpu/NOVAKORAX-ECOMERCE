@@ -44,7 +44,7 @@ export default function VisualSearchHub({ isDarkMode }: VisualSearchHubProps) {
       if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
         toast.error("⚠️ Accès à la caméra refusé. Vous pouvez toujours importer une photo depuis vos fichiers.");
       } else {
-        toast.warn("💡 Caméra non disponible. Veuillez utiliser l'import de fichier.");
+        toast("💡 Caméra non disponible. Veuillez utiliser l'import de fichier.");
       }
     }
   };

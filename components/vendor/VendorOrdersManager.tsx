@@ -119,7 +119,7 @@ export default function VendorOrdersManager({ isDarkMode }: VendorOrdersManagerP
 
   const handleMarkAsReady = async (orderId: string) => {
     try {
-      await supabase.from('deliveries').update({ status: 'ready_for_pickup' }).eq('id', orderId).catch(() => {});
+      await supabase.from('deliveries').update({ status: 'ready_for_pickup' }).eq('id', orderId);
       setOrders(orders.map(o => o.id === orderId ? { ...o, status: 'ready_for_pickup' } : o));
       toast.success("🚚 Commande marquée comme 'Prête pour le livreur' ! Une notification d'approche a été envoyée.");
     } catch (_) {}

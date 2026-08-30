@@ -121,7 +121,7 @@ export async function recordFailedOtpAttempt(phoneNumber: string): Promise<void>
           severity: 'HIGH',
           description: `Attaque potentielle par force brute OTP sur le numéro ${cleanPhone}. Compte verrouillé 15min.`,
           created_at: new Date().toISOString()
-        }).catch(() => {});
+        });
 
         // Broadcast WebSockets Realtime sur le canal admin:critical-events
         const channel = supabase.channel('admin:critical-events');

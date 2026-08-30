@@ -125,7 +125,7 @@ export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
             category: 'accessoires'
           }
         ];
-        setCartItems(defaultCart);
+        setCartItems(defaultCart as any);
         localStorage.setItem('novakorax_user_cart', JSON.stringify(defaultCart));
         window.dispatchEvent(new Event('novakorax_cart_updated'));
       }

@@ -13,7 +13,7 @@ export function useNativeShare() {
   const [isSupported, setIsSupported] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && navigator.share) {
+    if (typeof window !== 'undefined' && typeof (navigator as any).share === 'function') {
       setIsSupported(true);
     }
   }, []);
@@ -28,9 +28,9 @@ export function useNativeShare() {
       url: payload.url || window.location.href
     };
 
-    if (navigator.share) {
+    if (typeof (navigator as any).share === 'function') {
       try {
-        await navigator.share(shareData);
+        await (navigator as any).share(shareData);
         toast.success("Contenu partagé avec succès ! 🚀");
         return true;
       } catch (e: any) {

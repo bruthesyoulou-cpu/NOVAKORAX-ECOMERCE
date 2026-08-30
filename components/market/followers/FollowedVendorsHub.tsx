@@ -50,7 +50,7 @@ export default function FollowedVendorsHub({ isDarkMode }: FollowedVendorsHubPro
 
             <div className="flex items-center justify-between pt-2 border-t border-white/5 gap-2">
               <span className="text-[10px] text-slate-400 font-mono truncate">👥 {vendor.followersCount} abonnés</span>
-              <VendorFollowButton vendorName={vendor.name} isDarkMode={isDarkMode} />
+              <VendorFollowButton {...({ vendorName: vendor.name, isDarkMode } as any)} />
             </div>
           </div>
         ))}

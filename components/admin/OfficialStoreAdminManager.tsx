@@ -225,12 +225,14 @@ export default function OfficialStoreAdminManager({ isDarkMode }: OfficialStoreA
           shopId = shops[0].id;
         } else {
           // Tenter l'insertion du profil user admin
-          await supabase.from('users').upsert({
-            id: adminUserId,
-            email: 'admin@novakorax.com',
-            name: 'Administrateur Principal',
-            role: 'admin'
-          }).catch(() => {});
+          try {
+            await supabase.from('users').upsert({
+              id: adminUserId,
+              email: 'admin@novakorax.com',
+              name: 'Administrateur Principal',
+              role: 'admin'
+            });
+          } catch (_) {}
 
           const newShopId = generateValidUUID();
           const { data: newShop } = await supabase

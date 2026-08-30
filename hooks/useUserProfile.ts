@@ -438,14 +438,14 @@ export function useUserProfile() {
     return await updateProfile({
       security_totp_enabled: true,
       security_totp_secret: secret
-    });
+    } as any);
   };
 
   const disable2FA = async () => {
     return await updateProfile({
       security_totp_enabled: false,
       security_totp_secret: undefined // Ou null
-    });
+    } as any);
   };
 
   const enableWebAuthn = async () => {

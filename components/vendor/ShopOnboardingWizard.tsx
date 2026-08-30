@@ -163,9 +163,9 @@ export default function ShopOnboardingWizard({ isDarkMode, onComplete }: ShopOnb
           email: `${ownerId?.slice(0, 8)}@novakorax.com`,
           name: fullName || shopName,
           role: 'vendor'
-        }).catch(() => {});
+        });
 
-        await supabase.from('shops').upsert(shopPayload).catch(() => {});
+        await supabase.from('shops').upsert(shopPayload);
       } catch (_) {}
 
       // Persistance LocalStorage

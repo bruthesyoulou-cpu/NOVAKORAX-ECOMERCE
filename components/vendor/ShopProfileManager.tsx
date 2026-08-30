@@ -111,7 +111,7 @@ export default function ShopProfileManager({ isDarkMode }: ShopProfileManagerPro
       };
 
       if (shopId) {
-        await supabase.from('shops').update(payload).eq('id', shopId).catch(() => {});
+        await supabase.from('shops').update(payload).eq('id', shopId);
       }
 
       if (typeof window !== 'undefined') {

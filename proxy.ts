@@ -62,7 +62,7 @@ export async function proxy(req: NextRequest) {
   }
 
   // Rate Limiting anti-brute force
-  const ip = req.ip || req.headers.get('x-forwarded-for')?.split(',')[0] || '127.0.0.1';
+  const ip = (req as any).ip || req.headers.get('x-forwarded-for')?.split(',')[0] || '127.0.0.1';
   const now = Date.now();
   const isSensitive = SENSITIVE_ROUTES.some(route => pathname.startsWith(route));
   const limit = isSensitive ? SENSITIVE_MAX_REQUESTS : MAX_REQUESTS_PER_WINDOW;

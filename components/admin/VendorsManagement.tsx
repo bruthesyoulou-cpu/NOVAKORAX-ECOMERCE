@@ -188,7 +188,7 @@ export default function VendorsManagement({ isDarkMode }: VendorsManagementProps
           email: newShopOwnerEmail || `vendor-${shopId.slice(0, 6)}@novakorax.com`,
           name: newShopName,
           role: 'vendor'
-        }).catch(() => {});
+        });
 
         await supabase.from('shops').insert({
           id: shopId,

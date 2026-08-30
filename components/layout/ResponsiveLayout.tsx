@@ -24,14 +24,15 @@ type ResponsiveLayoutProps = {
   /** Classes Tailwind supplementaires */
   className?: string;
   /** Balise HTML a rendre — defaut : div */
-  as?: keyof JSX.IntrinsicElements;
+  as?: any;
 };
 
 export default function ResponsiveLayout({
   children,
   className = "",
-  as: Tag = "div",
+  as = "div",
 }: ResponsiveLayoutProps) {
+  const Tag: any = as || "div";
   return (
     <Tag
       className={[

@@ -61,11 +61,13 @@ export default function NovakoraxPlatformHub({ isDarkMode }: NovakoraxPlatformHu
       {activeModule === 'store_privileges' && (
         <div className="space-y-6 animate-fadeIn">
           <VendorSubscriptionPrivileges
-            isDarkMode={isDarkMode}
-            isAdminBypass={isAdminBypass}
-            currentVendorTier={currentVendorTier}
-            onTierChange={(tier) => setCurrentVendorTier(tier)}
-            onToggleBypass={() => setIsAdminBypass(!isAdminBypass)}
+            {...({
+              isDarkMode,
+              isAdminBypass,
+              currentVendorTier,
+              onTierChange: (tier: any) => setCurrentVendorTier(tier),
+              onToggleBypass: () => setIsAdminBypass(!isAdminBypass)
+            } as any)}
           />
         </div>
       )}

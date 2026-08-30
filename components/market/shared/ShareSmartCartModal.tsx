@@ -950,7 +950,7 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
                               toast.success("Article complémentaire ajouté !");
                             }
                           }}
-                          disabled={collabSessionCode && collabIsLocked}
+                          disabled={Boolean(collabSessionCode && collabIsLocked)}
                           className="text-xs px-3 py-1.5 rounded-xl bg-purple-500/20 text-purple-200 border border-purple-500/40 hover:bg-purple-500/30 cursor-pointer font-bold transition-all disabled:opacity-30 disabled:cursor-not-allowed"
                         >
                           + Ajouter Casquette Assortie (18 500 FCFA)
@@ -1029,7 +1029,7 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
                           <select 
                             value={deliveryMode}
                             onChange={(e) => setDeliveryMode(e.target.value)}
-                            disabled={collabSessionCode && collabIsLocked}
+                            disabled={Boolean(collabSessionCode && collabIsLocked)}
                             className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none disabled:opacity-50"
                           >
                             <option value="Standard (48h)">Standard (48h) - 3 000 FCFA</option>
@@ -1043,7 +1043,7 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
                           <select 
                             value={paymentMethod}
                             onChange={(e) => setPaymentMethod(e.target.value)}
-                            disabled={collabSessionCode && collabIsLocked}
+                            disabled={Boolean(collabSessionCode && collabIsLocked)}
                             className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none disabled:opacity-50"
                           >
                             <option value="Mobile Money (Orange/MTN)">Mobile Money (Orange / MTN)</option>
@@ -1065,7 +1065,7 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
 
                         <button
                           onClick={isAnalyzingFraud ? undefined : handleProceedToCheckout}
-                          disabled={isAnalyzingFraud || (collabSessionCode && collabIsLocked)}
+                          disabled={Boolean(isAnalyzingFraud || (collabSessionCode && collabIsLocked))}
                           className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-[0_0_20px_rgba(0,229,255,0.4)] hover:opacity-95 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {isAnalyzingFraud ? (
@@ -1146,7 +1146,7 @@ export default function ShareSmartCartModal({ isOpen, onClose, isDarkMode }: Sha
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => handleMoveFavToCart(fav)}
-                          disabled={collabSessionCode && collabIsLocked}
+                          disabled={Boolean(collabSessionCode && collabIsLocked)}
                           className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 text-xs font-black uppercase tracking-wider cursor-pointer shadow-lg hover:opacity-90 transition-all flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <ShoppingBag size={14} /> Mettre au Panier

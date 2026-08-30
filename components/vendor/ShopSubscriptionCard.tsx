@@ -98,10 +98,10 @@ export default function ShopSubscriptionCard({ isDarkMode }: ShopSubscriptionCar
       };
 
       if (shopId) {
-        await supabase.from('shops').update(payload).eq('id', shopId).catch(() => {});
+        await supabase.from('shops').update(payload).eq('id', shopId);
       } else {
         const newId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `shop-${Date.now()}`;
-        await supabase.from('shops').insert({ id: newId, user_id: userId, ...payload }).catch(() => {});
+        await supabase.from('shops').insert({ id: newId, user_id: userId, ...payload });
         setShopId(newId);
       }
 

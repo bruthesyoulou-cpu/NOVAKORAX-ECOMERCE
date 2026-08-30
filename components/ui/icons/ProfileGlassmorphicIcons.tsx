@@ -262,9 +262,8 @@ export function GlassAdvancedIcon({ className = '', size = 32 }: IconProps) {
         fill="rgba(255, 255, 255, 0.08)"
         stroke="url(#gear-accent)"
         strokeWidth="3.5"
-        style={{ backdropFilter: 'blur(3px)' }}
+        style={{ backdropFilter: 'blur(3px)', animationDuration: '20s' }}
         className="animate-spin"
-        style={{ animationDuration: '20s' }}
       />
       {/* Dents d'engrenage 3D */}
       <path d="M50 18V26M50 74V82M18 50H26M74 50H82M27 27L33 33M67 67L73 73M27 73L33 67M67 27L73 33" stroke="url(#gear-accent)" strokeWidth="5" strokeLinecap="round" />

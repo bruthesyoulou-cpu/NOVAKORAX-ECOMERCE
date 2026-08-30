@@ -71,7 +71,7 @@ export default function AdminProfilesTab({ isDarkMode }: AdminProfilesTabProps) 
           .select('id, name, email, role, created_at')
           .order('created_at', { ascending: false });
         if (!resUsers.error && resUsers.data && resUsers.data.length > 0) {
-          data = resUsers.data;
+          data = (resUsers.data as any[]).map(u => ({ ...u, full_name: u.full_name || u.name || '' }));
           error = null;
         }
       }

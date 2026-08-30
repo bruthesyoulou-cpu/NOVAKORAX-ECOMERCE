@@ -58,7 +58,7 @@ export default function LiveCollectionStream({ isDarkMode, onAddToCart }: LiveSt
             </div>
             <button
               onClick={() => {
-                if (onAddToCart) onAddToCart(featuredLiveItem);
+                if (onAddToCart) onAddToCart({ ...featuredLiveItem, storeOrigin: (featuredLiveItem as any).store || 'Boutique' });
                 toast.success("✨ Article du live ajouté au panier !");
               }}
               className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase cursor-pointer shadow-lg hover:opacity-90"

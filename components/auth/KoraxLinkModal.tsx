@@ -47,7 +47,7 @@ export default function KoraxLinkModal({
         status: 'pending',
         device_info: typeof navigator !== 'undefined' ? navigator.userAgent : 'Desktop Web',
         expires_at: new Date(Date.now() + 3 * 60 * 1000).toISOString(),
-      }).catch(() => {});
+      });
 
       // 2. Écouteur Realtime Supabase CDC & Broadcast WebSockets
       const channel = supabase
@@ -136,7 +136,7 @@ export default function KoraxLinkModal({
       setMagicSent(true);
       toast.success(`✨ Magic Link transmis à ${magicEmail} !`);
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 

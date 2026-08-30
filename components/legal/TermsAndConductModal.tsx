@@ -160,7 +160,7 @@ export default function TermsAndConductModal({
                 <ShieldCheck size={20} className="text-[#00E5FF] shrink-0" />
                 <div>
                   <h3 className="text-sm font-bold text-white">{currentSection.title}</h3>
-                  <p className="text-xs text-slate-400">{currentSection.description}</p>
+                  <p className="text-xs text-slate-400">{(currentSection as any)?.description || (currentSection as any)?.content}</p>
                 </div>
               </div>
               <span className="text-[10px] font-mono text-slate-500 shrink-0">

@@ -571,9 +571,9 @@ export default function VendorOnboardingStepper({
 
                 <button
                   type="button"
-                  onClick={() => setPaymentMethod('orange')}
+                  onClick={() => setPaymentMethod('orange_money')}
                   className={`p-3 rounded-xl border font-mono font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                    paymentMethod === 'orange'
+                    paymentMethod === 'orange_money'
                       ? 'border-[#FF7900] bg-[#FF7900]/20 text-[#FF7900] shadow-md'
                       : 'border-white/10 bg-black/30 text-slate-400'
                   }`}

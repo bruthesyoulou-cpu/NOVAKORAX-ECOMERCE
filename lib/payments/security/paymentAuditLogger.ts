@@ -36,7 +36,7 @@ export async function logPaymentAuditEvent(event: {
         email: event.customerEmail,
         ...sanitizedDetails
       }
-    }).catch(() => {});
+    });
   } catch (err) {
     console.warn("Audit logger notice:", err);
   }

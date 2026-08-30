@@ -29,7 +29,7 @@ export async function broadcastMasterDirective(directive: Omit<AiMasterDirective
       payload: fullDirective,
       recommended_action: directive.instructionText,
       resolved: false
-    }).catch(() => {});
+    });
 
     // 2. Broadcast WebSockets Realtime vers toutes les instances de l'IA KATH
     const channel = supabase.channel('ai_directives_channel');

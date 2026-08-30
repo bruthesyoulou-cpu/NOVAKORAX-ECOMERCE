@@ -98,7 +98,7 @@ export default function SubscriptionTierCards({ isDarkMode, onSubmitted }: Subsc
           fht_donation_fcfa: fhtDonationMap[selectedTier],
           status: 'pending',
           expires_at: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString()
-        }).catch(() => {});
+        });
       } catch (_) {}
 
       // 2. Persistance secours LocalStorage & Événements

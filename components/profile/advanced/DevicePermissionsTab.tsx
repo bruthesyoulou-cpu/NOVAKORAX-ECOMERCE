@@ -29,8 +29,8 @@ export default function DevicePermissionsTab({ isDarkMode }: { isDarkMode: boole
         status: 'prompt',
         requestFn: async () => {
           try {
-            const { verifyUserBiometrics } = await import('@/lib/hardware/biometrics');
-            return await verifyUserBiometrics();
+            const biometricsModule: any = await import('@/lib/hardware/biometrics');
+            return await biometricsModule.verifyUserBiometrics();
           } catch (e) {
             return false;
           }
@@ -143,7 +143,7 @@ export default function DevicePermissionsTab({ isDarkMode }: { isDarkMode: boole
           perm.status = 'prompt'; // Demande explicite requise au runtime
         }
       } else if (perm.name === 'share') {
-        perm.status = navigator.share ? 'granted' : 'unsupported';
+        perm.status = (navigator as any).share ? 'granted' : 'unsupported';
       } else {
         // Geolocation
         try {

@@ -91,7 +91,7 @@ export async function initializePayment(params: {
   const req: InitiatePaymentRequest = {
     orderId: params.orderId,
     amount: params.amountFcfa,
-    paymentMethod: params.paymentMethod === 'cash_on_delivery' ? 'wave' : params.paymentMethod,
+    paymentMethod: (params.paymentMethod as any) === 'cash_on_delivery' ? 'wave' : params.paymentMethod,
     customerPhone: params.customerPhone || '+221 77 000 00 00',
     customerEmail: params.customerEmail || 'client@novakorax.com',
     customerName: params.customData?.customerName || 'Client Novakorax',

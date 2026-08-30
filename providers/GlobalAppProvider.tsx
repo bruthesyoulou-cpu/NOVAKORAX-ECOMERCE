@@ -131,7 +131,7 @@ export function GlobalAppProvider({ children }: { children: ReactNode }) {
           accent_color: updates.accent || accent,
           language_code: updates.language || language,
           updated_at: new Date().toISOString()
-        }, { onConflict: 'user_id' }).catch(() => {});
+        }, { onConflict: 'user_id' });
       }
     } catch (_) {}
   };

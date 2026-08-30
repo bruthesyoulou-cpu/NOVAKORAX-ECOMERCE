@@ -115,7 +115,7 @@ export default function VendorOrdersList({ isDarkMode }: VendorOrdersListProps) 
 
   const handleUpdateStatus = async (orderId: string, nextStatus: 'ready_for_pickup') => {
     try {
-      await supabase.from('deliveries').update({ status: nextStatus }).eq('id', orderId).catch(() => {});
+      await supabase.from('deliveries').update({ status: nextStatus }).eq('id', orderId);
       
       setOrders(orders.map(o => o.id === orderId ? { ...o, status: nextStatus } : o));
       toast.success("🚚 Commande marquée comme 'Prête pour enlèvement' ! Le livreur a été notifié.");
