@@ -69,7 +69,7 @@ Aide le client avec le catalogue, le panier collaboratif, le don solidaire FHT (
         const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${apiKey.trim()}`,
+            'Authorization': `Bearer ${groqApiKey.trim()}`,
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
