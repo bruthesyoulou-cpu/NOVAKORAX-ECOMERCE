@@ -95,11 +95,14 @@ export default function AdminVendorsApprovalPage() {
   const handleApproveShop = async (shop: PendingShop) => {
     setLoading(true);
     try {
-      await supabase
+      const { error: updateError } = await supabase
         .from('shops')
         .update({ status: 'active', subscription_tier: shop.subscription_tier || 'Pro Business' })
-        .eq('id', shop.id)
-        .catch(() => {});
+        .eq('id', shop.id);
+
+      if (updateError) {
+        console.warn('Erreur mise à jour statut boutique :', updateError.message);
+      }
 
       // Notification Realtime & In-App Vendeur
       await notifyVendorApproval({
@@ -125,11 +128,14 @@ export default function AdminVendorsApprovalPage() {
     try {
       const reason = "Justificatifs d'identité ou adresse de collecte non conformes.";
 
-      await supabase
+      const { error: rejectError } = await supabase
         .from('shops')
         .update({ status: 'rejected', rejection_reason: reason })
-        .eq('id', shop.id)
-        .catch(() => {});
+        .eq('id', shop.id);
+
+      if (rejectError) {
+        console.warn('Erreur rejet statut boutique :', rejectError.message);
+      }
 
       // Notification Realtime & In-App Vendeur
       await notifyVendorRejection({

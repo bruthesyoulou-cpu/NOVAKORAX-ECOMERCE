@@ -183,22 +183,19 @@ export default function AdminProfilesTab({ isDarkMode }: AdminProfilesTabProps) 
           is_active: false,
           updated_at: new Date().toISOString()
         })
-        .eq('id', selectedUser.id)
-        .catch(() => {});
+        .eq('id', selectedUser.id);
 
       // 2. Supprimer/suspendre les sessions actives
       await supabase
         .from('active_user_sessions')
         .delete()
-        .eq('user_id', selectedUser.id)
-        .catch(() => {});
+        .eq('user_id', selectedUser.id);
 
       // 3. Fallback users table si présente
       await supabase
         .from('users')
         .delete()
-        .eq('id', selectedUser.id)
-        .catch(() => {});
+        .eq('id', selectedUser.id);
 
       toast.error(`Compte de ${selectedUser.name} suspendu et accès révoqués pour litige.`);
       setSelectedUser(null);

@@ -39,8 +39,7 @@ export default function AdminAdvancedOptionsModal({
       await supabase
         .from('active_user_sessions')
         .delete()
-        .eq('user_id', userId)
-        .catch(() => {});
+        .eq('user_id', userId);
 
       // 2. Broadcast de déconnexion forcée
       try {
@@ -69,8 +68,7 @@ export default function AdminAdvancedOptionsModal({
           pin_set: false,
           updated_at: new Date().toISOString()
         })
-        .eq('id', userId)
-        .catch(() => {});
+        .eq('id', userId);
 
       setPinResetRequested(true);
       toast.success(`🔑 Code PIN réinitialisé pour ${userName}. Une nouvelle définition lui sera demandée.`);
@@ -90,8 +88,7 @@ export default function AdminAdvancedOptionsModal({
           audio_sound_enabled: soundEnabled,
           haptic_vibration_enabled: hapticsEnabled,
           updated_at: new Date().toISOString()
-        })
-        .catch(() => {});
+        });
 
       toast.success(`⚙️ Préférences système et options avancées de ${userName} enregistrées !`);
       onRefresh?.();

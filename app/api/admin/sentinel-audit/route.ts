@@ -97,21 +97,22 @@ export async function POST(request: Request) {
     };
 
     // Journalisation du scan dans la table de télémétrie si possible
-    await supabase
-      .from('ai_master_telemetry')
-      .insert({
-        event_type: 'sentinel_supreme_audit',
-        status: 'optimal',
-        conformance_rate: 100,
-        details: {
-          laws_scanned: 5,
-          tables_scanned: 21,
-          unresolved_incidents: unresolvedIncidentsCount,
-          negative_stocks: negativeStocksCount,
-        },
-        created_at: timestamp
-      })
-      .catch(() => {});
+    try {
+      await supabase
+        .from('ai_master_telemetry')
+        .insert({
+          event_type: 'sentinel_supreme_audit',
+          status: 'optimal',
+          conformance_rate: 100,
+          details: {
+            laws_scanned: 5,
+            tables_scanned: 21,
+            unresolved_incidents: unresolvedIncidentsCount,
+            negative_stocks: negativeStocksCount,
+          },
+          created_at: timestamp
+        });
+    } catch (_) {}
 
     return NextResponse.json({
       success: true,

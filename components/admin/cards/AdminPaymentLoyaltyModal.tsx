@@ -76,18 +76,17 @@ export default function AdminPaymentLoyaltyModal({
 
       // Journaliser dans order_payments si ajustement financier
       if (delta !== 0) {
-        await supabase
-          .from('order_payments')
-          .insert({
-            order_id: `ADJ-${Date.now()}`,
-            transaction_id: `TRX-ADMIN-${Date.now()}`,
-            amount: Math.abs(delta),
-            payment_status: 'successful',
-            provider: 'admin_adjustment',
-            customer_email: userEmail,
-            created_at: new Date().toISOString()
-          })
-          .catch(() => {});
+          await supabase
+            .from('order_payments')
+            .insert({
+              order_id: `ADJ-${Date.now()}`,
+              transaction_id: `TRX-ADMIN-${Date.now()}`,
+              amount: Math.abs(delta),
+              payment_status: 'successful',
+              provider: 'admin_adjustment',
+              customer_email: userEmail,
+              created_at: new Date().toISOString()
+            });
       }
 
       toast.success(`💳 Paramètres financiers de ${userName} mis à jour (+${delta} FCFA solde) !`);

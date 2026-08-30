@@ -38,8 +38,7 @@ export default function AdminKathConfigModal({
       await supabase
         .from('ai_chat_sessions')
         .delete()
-        .eq('user_id', userId)
-        .catch(() => {});
+        .eq('user_id', userId);
 
       setMemoryResetDone(true);
       toast.success(`🧠 Mémoire contextuelle de l'IA KATH réinitialisée pour ${userName}.`);
@@ -60,8 +59,7 @@ export default function AdminKathConfigModal({
           proactive_drops: proactiveDrops,
           proactive_stock_alerts: proactiveStockAlerts,
           updated_at: new Date().toISOString()
-        })
-        .catch(() => {});
+        });
 
       toast.success(`🤖 Paramètres et directives de l'IA KATH enregistrés pour ${userName} !`);
       onRefresh?.();

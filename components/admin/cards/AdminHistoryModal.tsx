@@ -82,8 +82,7 @@ export default function AdminHistoryModal({
       await supabase
         .from('active_user_sessions')
         .delete()
-        .eq('id', sessionId)
-        .catch(() => {});
+        .eq('id', sessionId);
 
       setSessions(prev => prev.filter(s => s.id !== sessionId));
       toast.success(`🚪 Appareil [${device}] déconnecté avec succès.`);

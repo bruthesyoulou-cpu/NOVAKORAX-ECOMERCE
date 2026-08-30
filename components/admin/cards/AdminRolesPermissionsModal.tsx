@@ -89,8 +89,7 @@ export default function AdminRolesPermissionsModal({
             role: role,
             updated_at: new Date().toISOString(),
           })
-          .eq('id', userId)
-          .catch(() => {});
+          .eq('id', userId);
       }
 
       // 2. Émission d'un événement Realtime WebSockets pour propagation instantanée côté client
