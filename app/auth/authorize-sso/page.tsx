@@ -100,15 +100,18 @@ function AuthorizeSSOContent() {
       });
 
       if (rpcErr) {
-        await supabase
-          .from('korax_link_sessions')
-          .update({
-            status: 'authorized',
-            user_id: activeUserId,
-            user_email: activeUserEmail
-          })
-          .eq('session_token', token)
-          .catch(() => {});
+        try {
+          await supabase
+            .from('korax_link_sessions')
+            .update({
+              status: 'authorized',
+              user_id: activeUserId,
+              user_email: activeUserEmail
+            })
+            .eq('session_token', token);
+        } catch (err) {
+          console.warn('Mise à jour session Korax SSO ignorée :', err);
+        }
       }
 
       // 2. Émission de l'évènement Broadcast WebSockets Supabase Realtime
