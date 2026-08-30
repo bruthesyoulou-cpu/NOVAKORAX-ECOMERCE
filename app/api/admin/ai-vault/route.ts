@@ -63,13 +63,15 @@ export async function POST(request: Request) {
     }
 
     // 2. Audit Log
-    await supabase.from('audit_logs').insert({
-      admin: 'SUPER ADMIN VAULT',
-      action: `Clé API ${provider.toUpperCase()} mise à jour`,
-      category: 'Sécurité',
-      status: 'Succès',
-      details: { provider, masked }
-    }).catch(() => {});
+    try {
+      await supabase.from('audit_logs').insert({
+        admin: 'SUPER ADMIN VAULT',
+        action: `Clé API ${provider.toUpperCase()} mise à jour`,
+        category: 'Sécurité',
+        status: 'Succès',
+        details: { provider, masked }
+      });
+    } catch (_) {}
 
     return NextResponse.json({
       success: true,
