@@ -35,7 +35,11 @@ export async function POST() {
       }
     ];
 
-    await supabase.from('ai_master_telemetry').insert(newEvents).catch(() => {});
+    try {
+      await supabase.from('ai_master_telemetry').insert(newEvents);
+    } catch (err) {
+      console.warn('Télémétrie ignorée :', err);
+    }
 
     return NextResponse.json({
       success: true,
