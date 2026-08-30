@@ -168,7 +168,7 @@ export default function VendorOnboardingStepper({
         const paymentRes = await initializePayment({
           orderId: `SUB-${createdShopId}-${Date.now().toString().slice(-4)}`,
           amountFcfa: prices[selectedPlan],
-          paymentMethod: paymentMethod === 'orange' ? 'orange_money' : (paymentMethod as any),
+          paymentMethod: paymentMethod as any,
           customerPhone: phoneNumber,
           customerEmail: 'marchand@novakorax.com',
           customData: {
