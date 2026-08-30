@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { BarChart3, TrendingUp, Users, Heart, ShoppingBag, ShieldCheck, Sparkles, RefreshCcw } from 'lucide-react';
+import SentinelMonitorCard from './SentinelMonitorCard';
 
 type GlobalAdminReportProps = {
   isDarkMode: boolean;
@@ -37,9 +38,13 @@ export default function GlobalAdminReport({ isDarkMode }: GlobalAdminReportProps
   };
 
   return (
-    <div className={`p-6 md:p-8 rounded-3xl border backdrop-blur-2xl shadow-2xl space-y-8 ${
-      isDarkMode ? 'bg-[#0E244E]/90 border-[#00E5FF]/30 text-white' : 'bg-white border-[#00E5FF]/30 text-slate-950'
-    }`}>
+    <div className="space-y-6">
+      {/* 🛡️ SENTINELLE SUPRÊME & MONITEUR DU SYSTÈME */}
+      <SentinelMonitorCard isDarkMode={isDarkMode} />
+
+      <div className={`p-6 md:p-8 rounded-3xl border backdrop-blur-2xl shadow-2xl space-y-8 ${
+        isDarkMode ? 'bg-[#0E244E]/90 border-[#00E5FF]/30 text-white' : 'bg-white border-[#00E5FF]/30 text-slate-950'
+      }`}>
       
       {/* En-tête du Rapport Global Admin */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
@@ -126,7 +131,7 @@ export default function GlobalAdminReport({ isDarkMode }: GlobalAdminReportProps
           <strong>Audit IA Master :</strong> Toutes les transactions et flux solidaires sont chiffrés et vérifiés automatiquement. Aucun écart détecté sur le réseau.
         </p>
       </div>
-
+      </div>
     </div>
   );
 }
