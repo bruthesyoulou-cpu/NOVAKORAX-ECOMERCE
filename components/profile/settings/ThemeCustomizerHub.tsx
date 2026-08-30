@@ -25,11 +25,37 @@ export default function ThemeCustomizerHub() {
 
   const handleApplyColor = (hex: string, name: string) => {
     setAccentColor(hex);
+    if (typeof document !== 'undefined') {
+      const root = document.documentElement;
+      root.style.setProperty('--accent-primary', hex);
+      root.style.setProperty('--accent-glow', `${hex}55`);
+      root.style.setProperty('--accent-border', `${hex}66`);
+      root.style.setProperty('--app-accent', hex);
+    }
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('nkx_accent_color', hex);
+      localStorage.setItem('nkx_user_accent_color', hex);
+      localStorage.setItem('novakorax_accent', hex);
+      window.dispatchEvent(new CustomEvent('nkx_accent_color_changed', { detail: hex }));
+    }
     toast.success(`🎨 Palette d'accent "${name}" appliquée instantanément !`);
   };
 
   const handleApplySeasonal = (label: string, hex: string) => {
     setAccentColor(hex);
+    if (typeof document !== 'undefined') {
+      const root = document.documentElement;
+      root.style.setProperty('--accent-primary', hex);
+      root.style.setProperty('--accent-glow', `${hex}55`);
+      root.style.setProperty('--accent-border', `${hex}66`);
+      root.style.setProperty('--app-accent', hex);
+    }
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('nkx_accent_color', hex);
+      localStorage.setItem('nkx_user_accent_color', hex);
+      localStorage.setItem('novakorax_accent', hex);
+      window.dispatchEvent(new CustomEvent('nkx_accent_color_changed', { detail: hex }));
+    }
     toast.success(`✨ Thème événementiel "${label}" activé par l'IA Master !`);
   };
 

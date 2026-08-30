@@ -24,7 +24,7 @@ interface GlobalAppContextType {
   language: AppLanguage;
   toggleTheme: () => void;
   setTheme: (mode: ThemeMode) => void;
-  setAccentColor: (accent: AccentName) => void;
+  setAccentColor: (accent: AccentName | string) => void;
   setLanguage: (lang: AppLanguage) => void;
   accentHex: string;
 }
@@ -42,7 +42,7 @@ export function GlobalAppProvider({ children }: { children: ReactNode }) {
     setMounted(true);
     if (typeof window !== 'undefined') {
       const savedTheme = (localStorage.getItem('novakorax_theme') as ThemeMode) || 'dark';
-      const savedAccent = (localStorage.getItem('novakorax_accent') as AccentName) || 'cyan';
+      const savedAccent = (localStorage.getItem('nkx_accent_color') || localStorage.getItem('nkx_user_accent_color') || localStorage.getItem('novakorax_accent') || 'cyan') as AccentName;
       const savedLang = (localStorage.getItem('novakorax_user_lang') as AppLanguage) || 'fr';
 
       setThemeState(savedTheme);
@@ -53,7 +53,7 @@ export function GlobalAppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const applyThemeToDOM = (t: ThemeMode, a: AccentName) => {
+  const applyThemeToDOM = (t: ThemeMode, a: string) => {
     if (typeof document === 'undefined') return;
 
     const root = document.documentElement;
@@ -62,11 +62,15 @@ export function GlobalAppProvider({ children }: { children: ReactNode }) {
     root.classList.remove('dark', 'light');
     root.classList.add(t);
 
-    // 2. Injecter la couleur d'accent calibrée
-    const hex = ACCENT_HEX_MAP[a]?.[t] || (t === 'dark' ? '#00F0FF' : '#0284C7');
+    // 2. Injecter la couleur d'accent calibrée (Hex direct ou Mapping)
+    const hex = a.startsWith('#')
+      ? a
+      : (ACCENT_HEX_MAP[a as AccentName]?.[t] || (t === 'dark' ? '#00F0FF' : '#0284C7'));
+
     root.style.setProperty('--accent-primary', hex);
     root.style.setProperty('--accent-glow', `${hex}55`);
-    root.style.setProperty('--accent-border', `${hex}44`);
+    root.style.setProperty('--accent-border', `${hex}66`);
+    root.style.setProperty('--app-accent', hex);
   };
 
   const toggleTheme = () => {
@@ -95,11 +99,13 @@ export function GlobalAppProvider({ children }: { children: ReactNode }) {
     syncUserPreferences({ theme: mode });
   };
 
-  const setAccentColor = (newAccent: AccentName) => {
-    setAccentState(newAccent);
+  const setAccentColor = (newAccent: AccentName | string) => {
+    setAccentState(newAccent as AccentName);
     applyThemeToDOM(theme, newAccent);
 
     if (typeof window !== 'undefined') {
+      localStorage.setItem('nkx_accent_color', newAccent);
+      localStorage.setItem('nkx_user_accent_color', newAccent);
       localStorage.setItem('novakorax_accent', newAccent);
       window.dispatchEvent(new CustomEvent('novakorax_accent_changed', { detail: newAccent }));
     }

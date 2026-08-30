@@ -530,7 +530,17 @@ export default function GlobalSettings({ isDarkMode = true }: GlobalSettingsProp
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <button
               type="button"
-              onClick={() => setAccentColor('cyan')}
+              onClick={() => {
+                setAccentColor('cyan');
+                if (typeof document !== 'undefined') {
+                  const root = document.documentElement;
+                  root.style.setProperty('--accent-primary', '#00F0FF');
+                  root.style.setProperty('--accent-glow', 'rgba(0, 240, 255, 0.4)');
+                  root.style.setProperty('--accent-border', 'rgba(0, 240, 255, 0.3)');
+                  root.style.setProperty('--app-accent', '#00F0FF');
+                  localStorage.setItem('nkx_accent_color', '#00F0FF');
+                }
+              }}
               className={`p-3 rounded-2xl border flex items-center gap-3 transition cursor-pointer ${
                 accentColor === 'cyan'
                   ? 'border-[#00E5FF] bg-[#00E5FF]/15 text-white shadow-[0_0_12px_rgba(0,229,255,0.3)]'
@@ -543,7 +553,17 @@ export default function GlobalSettings({ isDarkMode = true }: GlobalSettingsProp
 
             <button
               type="button"
-              onClick={() => setAccentColor('orange')}
+              onClick={() => {
+                setAccentColor('orange');
+                if (typeof document !== 'undefined') {
+                  const root = document.documentElement;
+                  root.style.setProperty('--accent-primary', '#FF7A00');
+                  root.style.setProperty('--accent-glow', 'rgba(255, 122, 0, 0.4)');
+                  root.style.setProperty('--accent-border', 'rgba(255, 122, 0, 0.3)');
+                  root.style.setProperty('--app-accent', '#FF7A00');
+                  localStorage.setItem('nkx_accent_color', '#FF7A00');
+                }
+              }}
               className={`p-3 rounded-2xl border flex items-center gap-3 transition cursor-pointer ${
                 accentColor === 'orange'
                   ? 'border-[#FF7A00] bg-[#FF7A00]/15 text-white shadow-[0_0_12px_rgba(255,122,0,0.3)]'
@@ -556,7 +576,17 @@ export default function GlobalSettings({ isDarkMode = true }: GlobalSettingsProp
 
             <button
               type="button"
-              onClick={() => setAccentColor('purple')}
+              onClick={() => {
+                setAccentColor('purple');
+                if (typeof document !== 'undefined') {
+                  const root = document.documentElement;
+                  root.style.setProperty('--accent-primary', '#9D00FF');
+                  root.style.setProperty('--accent-glow', 'rgba(157, 0, 255, 0.4)');
+                  root.style.setProperty('--accent-border', 'rgba(157, 0, 255, 0.3)');
+                  root.style.setProperty('--app-accent', '#9D00FF');
+                  localStorage.setItem('nkx_accent_color', '#9D00FF');
+                }
+              }}
               className={`p-3 rounded-2xl border flex items-center gap-3 transition cursor-pointer ${
                 accentColor === 'purple'
                   ? 'border-purple-500 bg-purple-500/15 text-white shadow-[0_0_12px_rgba(168,85,247,0.3)]'
@@ -569,7 +599,17 @@ export default function GlobalSettings({ isDarkMode = true }: GlobalSettingsProp
 
             <button
               type="button"
-              onClick={() => setAccentColor('emerald')}
+              onClick={() => {
+                setAccentColor('emerald');
+                if (typeof document !== 'undefined') {
+                  const root = document.documentElement;
+                  root.style.setProperty('--accent-primary', '#10B981');
+                  root.style.setProperty('--accent-glow', 'rgba(16, 185, 129, 0.4)');
+                  root.style.setProperty('--accent-border', 'rgba(16, 185, 129, 0.3)');
+                  root.style.setProperty('--app-accent', '#10B981');
+                  localStorage.setItem('nkx_accent_color', '#10B981');
+                }
+              }}
               className={`p-3 rounded-2xl border flex items-center gap-3 transition cursor-pointer ${
                 accentColor === 'emerald'
                   ? 'border-emerald-500 bg-emerald-500/15 text-white shadow-[0_0_12px_rgba(16,185,129,0.3)]'

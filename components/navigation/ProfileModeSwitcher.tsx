@@ -52,8 +52,8 @@ export default function ProfileModeSwitcher({
       onClick={handleToggle}
       className={`px-3 py-1.5 rounded-xl border text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-2 shadow-md hover:scale-[1.02] ${
         activeMode === 'vendeur'
-          ? 'bg-gradient-to-r from-[#FF7A00]/20 to-[#00E5FF]/20 border-[#FF7A00] text-[#FF7A00]'
-          : 'bg-white/10 border-white/20 text-cyan-300 hover:bg-white/20'
+          ? 'bg-gradient-to-r from-[#FF7A00]/20 to-[var(--accent-primary)]/20 border-[#FF7A00] text-[#FF7A00] shadow-[0_0_12px_rgba(255,122,0,0.3)]'
+          : 'bg-[var(--accent-primary)]/10 border-[var(--accent-border)] text-[var(--accent-primary)] hover:bg-[var(--accent-primary)]/20 shadow-[0_0_12px_var(--accent-glow)]'
       }`}
       title="Bascule en 1 clic sans déconnexion"
     >

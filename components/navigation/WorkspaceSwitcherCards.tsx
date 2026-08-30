@@ -116,11 +116,7 @@ export default function WorkspaceSwitcherCards({
         >
           Espaces de travail :
         </h3>
-        <span className={`text-[10px] sm:text-xs font-mono font-bold px-3 py-1 rounded-full border shadow-sm ${
-          isDarkMode 
-            ? 'bg-[#00E5FF]/10 text-[#00E5FF] border-[#00E5FF]/30 shadow-[0_0_10px_rgba(0,229,255,0.2)]' 
-            : 'bg-orange-500/10 text-orange-600 border-orange-500/30 shadow-sm'
-        }`}>
+        <span className="text-[10px] sm:text-xs font-mono font-bold px-3 py-1 rounded-full border bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border-[var(--accent-primary)]/30 shadow-[0_0_12px_var(--accent-glow)]">
           Espace actif : <b className="uppercase font-black">{userRole === 'home' ? 'Hub Central' : userRole}</b>
         </span>
       </div>
