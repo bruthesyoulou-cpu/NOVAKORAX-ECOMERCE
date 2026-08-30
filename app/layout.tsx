@@ -10,6 +10,7 @@ import SentinelGlobalListener from "@/components/SentinelGlobalListener";
 import InactivityProvider from "@/components/auth/InactivityProvider";
 import SplashScreenWrapper from "@/components/ui/animations/SplashScreenWrapper";
 import AppErrorBoundary from "@/components/ui/AppErrorBoundary";
+import AnimatedTextileBackground from "@/components/ui/AnimatedTextileBackground";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -60,6 +61,8 @@ export default function RootLayout({
           <AccentColorProvider>
             <GlobalAppSettingsProvider>
               <GlobalAppProvider>
+                {/* ✅ Fond textile animé — fixed -z-10, consomme useGlobalApp */}
+                <AnimatedTextileBackground />
                 <InactivityProvider>
                   <AppErrorBoundary>
                     <SentinelGlobalListener />

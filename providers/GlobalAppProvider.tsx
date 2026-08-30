@@ -18,15 +18,44 @@ export const ACCENT_HEX_MAP: Record<AccentName, { dark: string; light: string }>
   amber: { dark: '#F59E0B', light: '#B45309' }
 };
 
+// ✅ Table de conversion officielle Nom ➔ HEX + RGBA calibrés
+export const ACCENT_MAP: Record<string, { hex: string; glow: string; border: string }> = {
+  cyan:    { hex: '#00F0FF', glow: 'rgba(0,240,255,0.25)',   border: 'rgba(0,240,255,0.4)' },
+  orange:  { hex: '#FF7900', glow: 'rgba(255,121,0,0.25)',   border: 'rgba(255,121,0,0.4)' },
+  violet:  { hex: '#9D00FF', glow: 'rgba(157,0,255,0.25)',   border: 'rgba(157,0,255,0.4)' },
+  purple:  { hex: '#9D00FF', glow: 'rgba(157,0,255,0.25)',   border: 'rgba(157,0,255,0.4)' },
+  emerald: { hex: '#10B981', glow: 'rgba(16,185,129,0.25)',  border: 'rgba(16,185,129,0.4)' },
+  gold:    { hex: '#D4AF37', glow: 'rgba(212,175,55,0.25)',  border: 'rgba(212,175,55,0.4)' },
+  ruby:    { hex: '#EF4444', glow: 'rgba(239,68,68,0.25)',   border: 'rgba(239,68,68,0.4)' },
+  amber:   { hex: '#F59E0B', glow: 'rgba(245,158,11,0.25)',  border: 'rgba(245,158,11,0.4)' },
+  slate:   { hex: '#E2E8F0', glow: 'rgba(226,232,240,0.25)', border: 'rgba(226,232,240,0.4)' }
+};
+
+// Résolution d'un nom ou d'un HEX brut vers l'objet { hex, glow, border }
+export function resolveAccent(key: string, theme: ThemeMode = 'dark'): { hex: string; glow: string; border: string } {
+  if (key.startsWith('#')) {
+    const r = parseInt(key.slice(1, 3), 16);
+    const g = parseInt(key.slice(3, 5), 16);
+    const b = parseInt(key.slice(5, 7), 16);
+    return { hex: key, glow: `rgba(${r},${g},${b},0.25)`, border: `rgba(${r},${g},${b},0.4)` };
+  }
+  if (ACCENT_MAP[key]) return ACCENT_MAP[key];
+  const namedHex = ACCENT_HEX_MAP[key as AccentName]?.[theme];
+  if (namedHex) return resolveAccent(namedHex, theme);
+  return ACCENT_MAP['cyan'];
+}
+
 interface GlobalAppContextType {
   theme: ThemeMode;
   accent: AccentName;
   language: AppLanguage;
+  accentHex: string;
+  animatedTextileEnabled: boolean;
   toggleTheme: () => void;
   setTheme: (mode: ThemeMode) => void;
   setAccentColor: (accent: AccentName | string) => void;
   setLanguage: (lang: AppLanguage) => void;
-  accentHex: string;
+  setAnimatedTextile: (val: boolean) => void;
 }
 
 const GlobalAppContext = createContext<GlobalAppContextType | undefined>(undefined);
@@ -35,99 +64,139 @@ export function GlobalAppProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>('dark');
   const [accent, setAccentState] = useState<AccentName>('cyan');
   const [language, setLanguageState] = useState<AppLanguage>('fr');
+  const [animatedTextileEnabled, setAnimatedTextileState] = useState<boolean>(true);
   const [mounted, setMounted] = useState(false);
 
-  // Charger les préférences enregistrées au démarrage
-  useEffect(() => {
-    setMounted(true);
-    if (typeof window !== 'undefined') {
-      const savedTheme = (localStorage.getItem('novakorax_theme') as ThemeMode) || 'dark';
-      const savedAccent = (localStorage.getItem('nkx_accent_color') || localStorage.getItem('nkx_user_accent_color') || localStorage.getItem('novakorax_accent') || 'cyan') as AccentName;
-      const savedLang = (localStorage.getItem('novakorax_user_lang') as AppLanguage) || 'fr';
-
-      setThemeState(savedTheme);
-      setAccentState(savedAccent);
-      setLanguageState(savedLang);
-
-      applyThemeToDOM(savedTheme, savedAccent);
-    }
-  }, []);
-
-  const applyThemeToDOM = (t: ThemeMode, a: string) => {
+  // ─── Injection DOM immédiate avec ACCENT_MAP officiel ──────────────
+  const applyAccentToDOM = (key: string, t: ThemeMode = 'dark') => {
     if (typeof document === 'undefined') return;
-
     const root = document.documentElement;
+    const resolved = resolveAccent(key, t);
 
-    // 1. Basculer les classes .dark et .light
+    root.style.setProperty('--accent-primary', resolved.hex);
+    root.style.setProperty('--accent-glow',    resolved.glow);
+    root.style.setProperty('--accent-border',  resolved.border);
+    root.style.setProperty('--app-accent',     resolved.hex);
+
     root.classList.remove('dark', 'light');
     root.classList.add(t);
-
-    // 2. Injecter la couleur d'accent calibrée (Hex direct ou Mapping)
-    const hex = a.startsWith('#')
-      ? a
-      : (ACCENT_HEX_MAP[a as AccentName]?.[t] || (t === 'dark' ? '#00F0FF' : '#0284C7'));
-
-    root.style.setProperty('--accent-primary', hex);
-    root.style.setProperty('--accent-glow', `${hex}55`);
-    root.style.setProperty('--accent-border', `${hex}66`);
-    root.style.setProperty('--app-accent', hex);
   };
 
+  // ─── Chargement initial sans flash ─────────────────────────────────
+  useEffect(() => {
+    setMounted(true);
+    if (typeof window === 'undefined') return;
+
+    const savedTheme  = (localStorage.getItem('novakorax_theme')  as ThemeMode)  || 'dark';
+    const savedAccent = localStorage.getItem('nkx_accent_color')
+      || localStorage.getItem('nkx_user_accent_color')
+      || localStorage.getItem('novakorax_accent')
+      || 'cyan';
+    const savedLang   = (localStorage.getItem('novakorax_user_lang') as AppLanguage) || 'fr';
+    const savedTextile = localStorage.getItem('nkx_animated_textile') !== 'false';
+
+    setThemeState(savedTheme);
+    setAccentState(savedAccent as AccentName);
+    setLanguageState(savedLang);
+    setAnimatedTextileState(savedTextile);
+
+    applyAccentToDOM(savedAccent, savedTheme);
+  }, []);
+
+  // ─── Écouteur Supabase Realtime sur public.system_config ───────────
+  useEffect(() => {
+    const channel = supabase
+      .channel('nkx:system_config')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'system_config' },
+        (payload) => {
+          try {
+            const row = payload.new as { config_key: string; config_value: any };
+            if (!row?.config_key) return;
+
+            if (row.config_key === 'theme_accent_color') {
+              const val = typeof row.config_value === 'string'
+                ? row.config_value.replace(/^"|"$/g, '')
+                : String(row.config_value ?? 'cyan');
+              applyAccentToDOM(val, theme);
+              setAccentState(val as AccentName);
+              if (typeof window !== 'undefined') {
+                localStorage.setItem('nkx_accent_color', val);
+                localStorage.setItem('nkx_user_accent_color', val);
+                localStorage.setItem('novakorax_accent', val);
+              }
+            }
+
+            if (row.config_key === 'animated_textile_bg') {
+              const enabled = row.config_value === true || row.config_value === 'true';
+              setAnimatedTextileState(enabled);
+              if (typeof window !== 'undefined') {
+                localStorage.setItem('nkx_animated_textile', String(enabled));
+              }
+            }
+          } catch (_) {}
+        }
+      )
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [theme]);
+
+  // ─── Actions publiques ──────────────────────────────────────────────
   const toggleTheme = () => {
-    const nextTheme: ThemeMode = theme === 'dark' ? 'light' : 'dark';
-    setThemeState(nextTheme);
-    applyThemeToDOM(nextTheme, accent);
-
+    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+    setThemeState(next);
+    applyAccentToDOM(accent, next);
     if (typeof window !== 'undefined') {
-      localStorage.setItem('novakorax_theme', nextTheme);
-      window.dispatchEvent(new CustomEvent('novakorax_theme_changed', { detail: nextTheme }));
+      localStorage.setItem('novakorax_theme', next);
+      window.dispatchEvent(new CustomEvent('novakorax_theme_changed', { detail: next }));
     }
-
-    syncUserPreferences({ theme: nextTheme });
-    toast.info(`🌓 Mode ${nextTheme === 'dark' ? 'Sombre Luxe' : 'Clair Contrasté'} activé`);
+    syncPrefs({ theme: next });
+    toast.info(`🌓 Mode ${next === 'dark' ? 'Sombre Luxe' : 'Clair Contrasté'} activé`);
   };
 
   const setTheme = (mode: ThemeMode) => {
     setThemeState(mode);
-    applyThemeToDOM(mode, accent);
-
+    applyAccentToDOM(accent, mode);
     if (typeof window !== 'undefined') {
       localStorage.setItem('novakorax_theme', mode);
       window.dispatchEvent(new CustomEvent('novakorax_theme_changed', { detail: mode }));
     }
-
-    syncUserPreferences({ theme: mode });
+    syncPrefs({ theme: mode });
   };
 
   const setAccentColor = (newAccent: AccentName | string) => {
     setAccentState(newAccent as AccentName);
-    applyThemeToDOM(theme, newAccent);
-
+    applyAccentToDOM(newAccent, theme);
     if (typeof window !== 'undefined') {
       localStorage.setItem('nkx_accent_color', newAccent);
       localStorage.setItem('nkx_user_accent_color', newAccent);
       localStorage.setItem('novakorax_accent', newAccent);
       window.dispatchEvent(new CustomEvent('novakorax_accent_changed', { detail: newAccent }));
     }
-
-    syncUserPreferences({ accent: newAccent });
-    toast.success(`🎨 Couleur d'accentuation appliquée : ${newAccent.toUpperCase()}`);
+    syncPrefs({ accent: newAccent });
   };
 
   const setLanguage = (lang: AppLanguage) => {
     setLanguageState(lang);
-
     if (typeof window !== 'undefined') {
       localStorage.setItem('novakorax_user_lang', lang);
       window.dispatchEvent(new CustomEvent('novakorax_language_changed', { detail: lang }));
     }
-
-    syncUserPreferences({ language: lang });
+    syncPrefs({ language: lang });
     toast.success(`🌐 Langue d'interface : ${lang.toUpperCase()}`);
   };
 
-  // Synchronisation distante Supabase user_device_preferences
-  const syncUserPreferences = async (updates: Partial<{ theme: string; accent: string; language: string }>) => {
+  const setAnimatedTextile = (val: boolean) => {
+    setAnimatedTextileState(val);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('nkx_animated_textile', String(val));
+      window.dispatchEvent(new CustomEvent('nkx_textile_changed', { detail: val }));
+    }
+  };
+
+  const syncPrefs = async (updates: Partial<{ theme: string; accent: string; language: string }>) => {
     try {
       const user = (await supabase.auth.getUser()).data.user;
       if (user?.id) {
@@ -142,21 +211,14 @@ export function GlobalAppProvider({ children }: { children: ReactNode }) {
     } catch (_) {}
   };
 
-  const currentHex = ACCENT_HEX_MAP[accent]?.[theme] || '#00E5FF';
+  const currentHex = resolveAccent(accent, theme).hex;
 
   return (
-    <GlobalAppContext.Provider
-      value={{
-        theme,
-        accent,
-        language,
-        toggleTheme,
-        setTheme,
-        setAccentColor,
-        setLanguage,
-        accentHex: currentHex
-      }}
-    >
+    <GlobalAppContext.Provider value={{
+      theme, accent, language, accentHex: currentHex,
+      animatedTextileEnabled,
+      toggleTheme, setTheme, setAccentColor, setLanguage, setAnimatedTextile
+    }}>
       {children}
     </GlobalAppContext.Provider>
   );
@@ -164,8 +226,6 @@ export function GlobalAppProvider({ children }: { children: ReactNode }) {
 
 export function useGlobalApp() {
   const context = useContext(GlobalAppContext);
-  if (!context) {
-    throw new Error('useGlobalApp doit être utilisé au sein de GlobalAppProvider');
-  }
+  if (!context) throw new Error('useGlobalApp doit être utilisé au sein de GlobalAppProvider');
   return context;
 }

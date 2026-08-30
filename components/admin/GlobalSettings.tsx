@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/utils/supabaseClient';
 import { toast } from 'sonner';
+import { ACCENT_MAP, resolveAccent, useGlobalApp } from '@/providers/GlobalAppProvider';
 import { 
   Settings, 
   Sparkles, 
@@ -46,9 +47,14 @@ interface GlobalSettingsProps {
   isDarkMode?: boolean;
 }
 
-type AccentColorType = 'cyan' | 'orange' | 'purple' | 'emerald';
+type AccentColorType = 'cyan' | 'orange' | 'violet' | 'emerald';
+
+
 
 export default function GlobalSettings({ isDarkMode = true }: GlobalSettingsProps) {
+  // Contexte global (accentuation + textile)
+  const { setAccentColor: setGlobalAccent, setAnimatedTextile } = useGlobalApp();
+
   // 1. États Sécurité : Mot de Passe Admin
   const [adminPassword, setAdminPassword] = useState<string>('novakorax2026');
   const [showPassword, setShowPassword] = useState<boolean>(false);
@@ -501,7 +507,7 @@ export default function GlobalSettings({ isDarkMode = true }: GlobalSettingsProp
       {/* 3. PERSONNALISATION DU DESIGN & TEXTILE ANIMÉ */}
       <div className="p-6 rounded-3xl border border-white/10 bg-black/40 space-y-5 shadow-xl">
         <h3 className="text-xs md:text-sm font-black uppercase tracking-wider text-[#FF7A00] flex items-center gap-2">
-          <Sparkles size={16} /> Personnalisation du Design & Textile Animé
+          <Sparkles size={16} /> Personnalisation du Design &amp; Textile Animé
         </h3>
 
         {/* Toggle Textile Animé */}
@@ -512,7 +518,11 @@ export default function GlobalSettings({ isDarkMode = true }: GlobalSettingsProp
           </div>
           <button
             type="button"
-            onClick={() => setAnimatedTextileBg(!animatedTextileBg)}
+            onClick={() => {
+              const next = !animatedTextileBg;
+              setAnimatedTextileBg(next);
+              setAnimatedTextile(next);
+            }}
             className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer p-0.5 shrink-0 ${
               animatedTextileBg ? 'bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] shadow-[0_0_12px_rgba(0,229,255,0.4)]' : 'bg-slate-700'
             }`}
@@ -521,108 +531,69 @@ export default function GlobalSettings({ isDarkMode = true }: GlobalSettingsProp
           </button>
         </div>
 
-        {/* Sélecteur de Couleur d'Accentuation */}
+        {/* Sélecteur de Couleur d'Accentuation — ACCENT_MAP officiel */}
         <div className="space-y-3 pt-2">
           <label className="text-xs font-bold text-slate-300 flex items-center gap-2">
-            <Palette size={14} className="text-[#00E5FF]" /> Couleur d'accentuation principale de l'interface :
+            <Palette size={14} className="text-[#00E5FF]" /> Couleur d&apos;accentuation principale de l&apos;interface :
           </label>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setAccentColor('cyan');
-                if (typeof document !== 'undefined') {
-                  const root = document.documentElement;
-                  root.style.setProperty('--accent-primary', '#00F0FF');
-                  root.style.setProperty('--accent-glow', 'rgba(0, 240, 255, 0.4)');
-                  root.style.setProperty('--accent-border', 'rgba(0, 240, 255, 0.3)');
-                  root.style.setProperty('--app-accent', '#00F0FF');
-                  localStorage.setItem('nkx_accent_color', '#00F0FF');
-                }
-              }}
-              className={`p-3 rounded-2xl border flex items-center gap-3 transition cursor-pointer ${
-                accentColor === 'cyan'
-                  ? 'border-[#00E5FF] bg-[#00E5FF]/15 text-white shadow-[0_0_12px_rgba(0,229,255,0.3)]'
-                  : 'border-white/10 bg-black/30 text-slate-400 hover:border-white/20'
-              }`}
-            >
-              <div className="w-4 h-4 rounded-full bg-[#00E5FF] shrink-0 shadow-[0_0_8px_#00E5FF]" />
-              <div className="text-xs font-bold">Cyan Néo</div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setAccentColor('orange');
-                if (typeof document !== 'undefined') {
-                  const root = document.documentElement;
-                  root.style.setProperty('--accent-primary', '#FF7A00');
-                  root.style.setProperty('--accent-glow', 'rgba(255, 122, 0, 0.4)');
-                  root.style.setProperty('--accent-border', 'rgba(255, 122, 0, 0.3)');
-                  root.style.setProperty('--app-accent', '#FF7A00');
-                  localStorage.setItem('nkx_accent_color', '#FF7A00');
-                }
-              }}
-              className={`p-3 rounded-2xl border flex items-center gap-3 transition cursor-pointer ${
-                accentColor === 'orange'
-                  ? 'border-[#FF7A00] bg-[#FF7A00]/15 text-white shadow-[0_0_12px_rgba(255,122,0,0.3)]'
-                  : 'border-white/10 bg-black/30 text-slate-400 hover:border-white/20'
-              }`}
-            >
-              <div className="w-4 h-4 rounded-full bg-[#FF7A00] shrink-0 shadow-[0_0_8px_#FF7A00]" />
-              <div className="text-xs font-bold">Orange Solaire</div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setAccentColor('purple');
-                if (typeof document !== 'undefined') {
-                  const root = document.documentElement;
-                  root.style.setProperty('--accent-primary', '#9D00FF');
-                  root.style.setProperty('--accent-glow', 'rgba(157, 0, 255, 0.4)');
-                  root.style.setProperty('--accent-border', 'rgba(157, 0, 255, 0.3)');
-                  root.style.setProperty('--app-accent', '#9D00FF');
-                  localStorage.setItem('nkx_accent_color', '#9D00FF');
-                }
-              }}
-              className={`p-3 rounded-2xl border flex items-center gap-3 transition cursor-pointer ${
-                accentColor === 'purple'
-                  ? 'border-purple-500 bg-purple-500/15 text-white shadow-[0_0_12px_rgba(168,85,247,0.3)]'
-                  : 'border-white/10 bg-black/30 text-slate-400 hover:border-white/20'
-              }`}
-            >
-              <div className="w-4 h-4 rounded-full bg-purple-400 shrink-0 shadow-[0_0_8px_#c084fc]" />
-              <div className="text-xs font-bold">Violet Éthéré</div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setAccentColor('emerald');
-                if (typeof document !== 'undefined') {
-                  const root = document.documentElement;
-                  root.style.setProperty('--accent-primary', '#10B981');
-                  root.style.setProperty('--accent-glow', 'rgba(16, 185, 129, 0.4)');
-                  root.style.setProperty('--accent-border', 'rgba(16, 185, 129, 0.3)');
-                  root.style.setProperty('--app-accent', '#10B981');
-                  localStorage.setItem('nkx_accent_color', '#10B981');
-                }
-              }}
-              className={`p-3 rounded-2xl border flex items-center gap-3 transition cursor-pointer ${
-                accentColor === 'emerald'
-                  ? 'border-emerald-500 bg-emerald-500/15 text-white shadow-[0_0_12px_rgba(16,185,129,0.3)]'
-                  : 'border-white/10 bg-black/30 text-slate-400 hover:border-white/20'
-              }`}
-            >
-              <div className="w-4 h-4 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_8px_#34d399]" />
-              <div className="text-xs font-bold">Vert Émeraude</div>
-            </button>
+            {([
+              { key: 'cyan',    label: 'Cyan Néo' },
+              { key: 'orange',  label: 'Orange Solaire' },
+              { key: 'violet',  label: 'Violet Éthéré' },
+              { key: 'emerald', label: 'Vert Émeraude' },
+            ] as { key: AccentColorType; label: string }[]).map(({ key, label }) => {
+              const a = ACCENT_MAP[key];
+              const isActive = accentColor === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    // 1. Mise à jour état local
+                    setAccentColor(key);
+                    // 2. Injection DOM immédiate via ACCENT_MAP
+                    if (typeof document !== 'undefined') {
+                      document.documentElement.style.setProperty('--accent-primary', a.hex);
+                      document.documentElement.style.setProperty('--accent-glow',    a.glow);
+                      document.documentElement.style.setProperty('--accent-border',  a.border);
+                      document.documentElement.style.setProperty('--app-accent',     a.hex);
+                    }
+                    // 3. Persistance localStorage
+                    if (typeof window !== 'undefined') {
+                      localStorage.setItem('nkx_accent_color',      a.hex);
+                      localStorage.setItem('nkx_user_accent_color', a.hex);
+                      localStorage.setItem('novakorax_accent',       a.hex);
+                    }
+                    // 4. Propagation au contexte global
+                    setGlobalAccent(key);
+                    toast.success(`🎨 ${label} activé`);
+                  }}
+                  style={isActive ? {
+                    borderColor: a.hex,
+                    boxShadow: `0 0 12px ${a.glow}`
+                  } : undefined}
+                  className={`p-3 rounded-2xl border flex items-center gap-3 transition cursor-pointer ${
+                    isActive
+                      ? 'text-white'
+                      : 'border-white/10 bg-black/30 text-slate-400 hover:border-white/20'
+                  }`}
+                >
+                  <div
+                    className="w-4 h-4 rounded-full shrink-0"
+                    style={{ backgroundColor: a.hex, boxShadow: `0 0 8px ${a.hex}` }}
+                  />
+                  <div className="text-xs font-bold">{label}</div>
+                  {isActive && <CheckCircle2 size={12} className="ml-auto" style={{ color: a.hex }} />}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
     </div>
   );
-}
+}
+
