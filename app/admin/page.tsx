@@ -100,7 +100,23 @@ export default function HomePage() {
   };
   
   const [adminView, setAdminView] = useState<'dashboard' | 'modules'>('dashboard');
-  const [activeAdminTab, setActiveAdminTab] = useState<'stats' | 'vendors' | 'promos' | 'moderation' | 'reviews' | 'official_store' | 'foundation_admin' | 'updates' | 'subscriptions' | 'settings'>('stats');
+  
+  type AdminTab = 
+    | 'stats' 
+    | 'vendors' 
+    | 'kyc'
+    | 'promos' 
+    | 'moderation' 
+    | 'reviews' 
+    | 'official_store' 
+    | 'foundation_admin' 
+    | 'updates' 
+    | 'subscriptions' 
+    | 'settings'
+    | 'delivery'
+    | 'ai_master';
+
+  const [activeAdminTab, setActiveAdminTab] = useState<AdminTab>('stats');
   
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [showPasswordModal, setShowPasswordModal] = useState<boolean>(false);
