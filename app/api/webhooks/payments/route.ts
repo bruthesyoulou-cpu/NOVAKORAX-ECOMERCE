@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     // TRAITEMENT EN CAS DE PAIEMENT CONFIRMÉ
     if (status === 'successful' || status === 'paid' || status === 'completed') {
       // 1. Mettre à jour order_payments
-      await supabase
+      const { error: paymentError } = await supabase
         .from('order_payments')
         .upsert({
           transaction_id: transactionId,
@@ -69,15 +69,21 @@ export async function POST(request: Request) {
           amount,
           provider,
           updated_at: new Date().toISOString()
-        })
-        .catch(() => {});
+        });
+
+      if (paymentError) {
+        console.warn("Notice order_payments update :", paymentError.message);
+      }
 
       // 2. Mettre à jour le statut de la commande dans la table orders
-      await supabase
+      const { error: orderError } = await supabase
         .from('orders')
         .update({ order_status: 'paid', payment_status: 'paid' })
-        .eq('id', orderId)
-        .catch(() => {});
+        .eq('id', orderId);
+
+      if (orderError) {
+        console.warn("Notice orders update :", orderError.message);
+      }
 
       // 3. Émission Realtime WebSockets vers le Vendeur & Flotte de Livreurs
       try {
