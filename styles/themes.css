@@ -14,10 +14,12 @@
   --accent-slate: #1E293B;    /* Ardoise Métal */
   --accent-amber: #B45309;    /* Bronze Ambré */
 
-  /* Valeur d'accent active par défaut (Cyan) */
-  --accent-primary: var(--accent-cyan);
-  --accent-glow: rgba(2, 132, 199, 0.3);
+  /* Valeur d'accent active par défaut (Cyan) — écrasée par le script inline head */
+  --accent-primary: #0284C7;
+  --accent-glow: rgba(2, 132, 199, 0.25);
   --accent-border: rgba(2, 132, 199, 0.4);
+  /* Couleur du texte sur fond --accent-primary */
+  --accent-text: #FFFFFF;
 
   /* Mode Clair Thème Racine */
   --bg-primary: #F8F9FA;
@@ -42,10 +44,12 @@ html.dark {
   --accent-slate: #E2E8F0;
   --accent-amber: #F59E0B;
 
-  /* Valeur d'accent active par défaut (Cyan Néon) */
-  --accent-primary: var(--accent-cyan);
-  --accent-glow: rgba(0, 240, 255, 0.4);
-  --accent-border: rgba(0, 240, 255, 0.3);
+  /* Valeur d'accent active par défaut (Cyan Néon) — écrasé par le script inline head */
+  --accent-primary: #00F0FF;
+  --accent-glow: rgba(0, 240, 255, 0.25);
+  --accent-border: rgba(0, 240, 255, 0.4);
+  /* Couleur du texte sur fond --accent-primary (lecture automatique) */
+  --accent-text: #0A1F44;
 
   /* Mode Sombre Thème Racine */
   --bg-primary: #0A0A0A;

@@ -76,7 +76,34 @@ export default function HomePage() {
   const globalSettings = useGlobalSettings() as any;
   const isDarkMode = globalSettings?.isDarkMode ?? true;
   const toggleTheme = globalSettings?.toggleDarkMode ?? (() => {});
-  const accentColorHex = globalSettings?.accentColor ?? '#00E5FF';
+
+  // ✅ Accentuation réactive : se met à jour au clic sans rechargement de page
+  const [accentColorHex, setAccentColorHex] = useState<string>(
+    typeof window !== 'undefined'
+      ? (localStorage.getItem('nkx_accent_color') || globalSettings?.accentColor || '#00F0FF')
+      : '#00F0FF'
+  );
+
+  useEffect(() => {
+    // Sync initiale depuis localStorage
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('nkx_accent_color');
+      if (saved) setAccentColorHex(saved);
+    }
+    // Écoute des changements de couleur en temps réel (depuis AccentColorPicker & GlobalSettings)
+    const onAccentChange = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      if (detail) setAccentColorHex(detail);
+    };
+    window.addEventListener('nkx-accent-changed',       onAccentChange);
+    window.addEventListener('nkx_accent_color_changed', onAccentChange);
+    window.addEventListener('novakorax_accent_changed', onAccentChange);
+    return () => {
+      window.removeEventListener('nkx-accent-changed',       onAccentChange);
+      window.removeEventListener('nkx_accent_color_changed', onAccentChange);
+      window.removeEventListener('novakorax_accent_changed', onAccentChange);
+    };
+  }, []);
 
   const [activeSection, setActiveSection] = useState<'home' | 'profile' | 'admin' | 'portal' | 'market' | 'foundation' | 'vendor'>('home');
   

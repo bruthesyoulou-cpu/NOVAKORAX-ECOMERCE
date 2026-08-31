@@ -6,6 +6,28 @@ import { Palette, Check } from 'lucide-react';
 import { useAccentColor } from '@/hooks/useAccentColor';
 import { supabase } from '@/utils/supabaseClient';
 
+// ✅ Table de mapping HEX → RGBA calibrés (alignée avec ACCENT_MAP de GlobalAppProvider)
+const GLOW_MAP: Record<string, string> = {
+  '#00F0FF': 'rgba(0,240,255,0.25)',
+  '#FF7900': 'rgba(255,121,0,0.25)',
+  '#9D00FF': 'rgba(157,0,255,0.25)',
+  '#10B981': 'rgba(16,185,129,0.25)',
+  '#D4AF37': 'rgba(212,175,55,0.25)',
+  '#EF4444': 'rgba(239,68,68,0.25)',
+  '#F59E0B': 'rgba(245,158,11,0.25)',
+  '#E2E8F0': 'rgba(226,232,240,0.25)',
+};
+const BORDER_MAP: Record<string, string> = {
+  '#00F0FF': 'rgba(0,240,255,0.4)',
+  '#FF7900': 'rgba(255,121,0,0.4)',
+  '#9D00FF': 'rgba(157,0,255,0.4)',
+  '#10B981': 'rgba(16,185,129,0.4)',
+  '#D4AF37': 'rgba(212,175,55,0.4)',
+  '#EF4444': 'rgba(239,68,68,0.4)',
+  '#F59E0B': 'rgba(245,158,11,0.4)',
+  '#E2E8F0': 'rgba(226,232,240,0.4)',
+};
+
 export const ACCENT_COLORS = [
   { name: 'Or Solaire', hex: '#D4AF37' },
   { name: 'Cyan Néo-Futuriste', hex: '#00F0FF' },
@@ -19,16 +41,22 @@ export const ACCENT_COLORS = [
 export function applyAccentToDOM(hex: string) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
+  const glow   = GLOW_MAP[hex]   || `rgba(0,240,255,0.25)`;
+  const border = BORDER_MAP[hex] || `rgba(0,240,255,0.4)`;
+
   root.style.setProperty('--accent-primary', hex);
-  root.style.setProperty('--accent-glow', `${hex}55`);
-  root.style.setProperty('--accent-border', `${hex}66`);
-  root.style.setProperty('--app-accent', hex);
+  root.style.setProperty('--accent-glow',    glow);
+  root.style.setProperty('--accent-border',  border);
+  root.style.setProperty('--app-accent',     hex);
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('nkx_accent_color', hex);
+    localStorage.setItem('nkx_accent_color',      hex);
     localStorage.setItem('nkx_user_accent_color', hex);
-    localStorage.setItem('novakorax_accent', hex);
+    localStorage.setItem('novakorax_accent',      hex);
+    // Événements : nouvel event nkx-accent-changed (mission) + ancien pour rétrocompat
+    window.dispatchEvent(new CustomEvent('nkx-accent-changed',       { detail: hex }));
     window.dispatchEvent(new CustomEvent('nkx_accent_color_changed', { detail: hex }));
+    window.dispatchEvent(new CustomEvent('novakorax_accent_changed', { detail: hex }));
   }
 }
 
