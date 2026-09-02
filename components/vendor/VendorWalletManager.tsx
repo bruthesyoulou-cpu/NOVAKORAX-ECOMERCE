@@ -1,294 +1,87 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { toast } from 'sonner';
-import { 
-  CreditCard, ArrowUpRight, DollarSign, ShieldCheck, 
-  History, ArrowDownLeft, Send, CheckCircle2, Clock, FileText
-} from 'lucide-react';
+import React, { useState } from 'react';
 import { supabase } from '@/utils/supabaseClient';
+import { toast } from 'sonner';
+import { Wallet, ArrowRight, ShieldCheck } from 'lucide-react';
 
-type VendorWalletManagerProps = {
-  isDarkMode: boolean;
-};
-
-type PayoutRecord = {
-  id: string;
-  amount_fcfa: number;
-  payment_method: 'wave' | 'orange_money';
-  phone_number: string;
-  status: 'pending' | 'completed' | 'rejected';
-  created_at: string;
-};
-
-export default function VendorWalletManager({ isDarkMode }: VendorWalletManagerProps) {
-  const [totalSales, setTotalSales] = useState<number>(680000);
-  const [serviceFeeRate, setServiceFeeRate] = useState<number>(0.05); // 5% Frais de service
-  const [fhtDonationRate, setFhtDonationRate] = useState<number>(0.01); // 1% Don FHT
-  const [payouts, setPayouts] = useState<PayoutRecord[]>([]);
+export default function VendorWalletManager({ shopId }: { shopId: string }) {
+  const [amount, setAmount] = useState('');
+  const [provider, setProvider] = useState<'wave' | 'orange_money'>('wave');
   const [loading, setLoading] = useState(false);
 
-  // Formulaire de retrait
-  const [showPayoutModal, setShowPayoutModal] = useState(false);
-  const [amount, setAmount] = useState('');
-  const [method, setMethod] = useState<'wave' | 'orange_money'>('wave');
-  const [phone, setPhone] = useState('');
+  // Solde disponible fictif pour la démo
+  const availableBalance = 450000;
 
-  const serviceFeeAmount = totalSales * serviceFeeRate;
-  const fhtDonationAmount = totalSales * fhtDonationRate;
-  const netWithdrawableBalance = totalSales - serviceFeeAmount - fhtDonationAmount;
-
-  useEffect(() => {
-    fetchVendorPayouts();
-  }, []);
-
-  const fetchVendorPayouts = async () => {
+  const handleWithdraw = async () => {
+    const val = parseFloat(amount);
+    if (!val || val <= 0 || val > availableBalance) {
+      toast.error("Montant invalide ou solde insuffisant.");
+      return;
+    }
     setLoading(true);
     try {
-      let activeUser = (await supabase.auth.getUser()).data.user;
-      let userId = activeUser?.id || sessionStorage.getItem('novakorax_collab_user_id') || undefined;
+      const { error } = await supabase.from('vendor_payouts').insert({
+        shop_id: shopId,
+        amount: val,
+        provider: provider,
+        status: 'pending'
+      });
 
-      if (userId) {
-        const { data: dbPayouts } = await supabase
-          .from('vendor_payouts')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (dbPayouts && dbPayouts.length > 0) {
-          setPayouts(dbPayouts);
-          setLoading(false);
-          return;
-        }
+      if (!error) {
+        toast.success(`Demande de virement de ${val.toLocaleString('fr-FR')} FCFA envoyée avec succès !`);
+        setAmount('');
+      } else {
+        toast.error("Erreur lors de la demande de virement.");
       }
-
-      // Historique de démonstration
-      const fallbackPayouts: PayoutRecord[] = [
-        {
-          id: 'PAY-2026-101',
-          amount_fcfa: 150000,
-          payment_method: 'wave',
-          phone_number: '+221 77 123 4567',
-          status: 'completed',
-          created_at: new Date(Date.now() - 24 * 3600 * 1000).toISOString()
-        },
-        {
-          id: 'PAY-2026-102',
-          amount_fcfa: 80000,
-          payment_method: 'orange_money',
-          phone_number: '+221 78 987 6543',
-          status: 'pending',
-          created_at: new Date(Date.now() - 2 * 3600 * 1000).toISOString()
-        }
-      ];
-
-      setPayouts(fallbackPayouts);
-    } catch (_) {} finally {
-      setLoading(false);
-    }
-  };
-
-  const handlePayoutSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const withdrawAmount = parseFloat(amount);
-
-    if (!withdrawAmount || withdrawAmount <= 0) {
-      toast.error("Veuillez saisir un montant de retrait valide.");
-      return;
-    }
-
-    if (withdrawAmount > netWithdrawableBalance) {
-      toast.error(`⚠️ Solde insuffisant. Votre solde disponible est de ${netWithdrawableBalance.toLocaleString()} FCFA.`);
-      return;
-    }
-
-    if (!phone.trim()) {
-      toast.error("Veuillez renseigner le numéro Mobile Money récepteur.");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      let activeUser = (await supabase.auth.getUser()).data.user;
-      let userId = activeUser?.id || sessionStorage.getItem('novakorax_collab_user_id') || 'usr-default';
-
-      const payload = {
-        id: `PAY-${Date.now().toString().slice(-4)}`,
-        user_id: userId,
-        amount_fcfa: withdrawAmount,
-        payment_method: method,
-        phone_number: phone,
-        status: 'pending',
-        created_at: new Date().toISOString()
-      };
-
-      try {
-        await supabase.from('vendor_payouts').insert(payload);
-      } catch (_) {}
-
-      setPayouts([payload as PayoutRecord, ...payouts]);
-      setShowPayoutModal(false);
-      setAmount('');
-      setPhone('');
-
-      toast.success(`💸 Demande de virement de ${withdrawAmount.toLocaleString()} FCFA transmise à ${method.toUpperCase()} !`);
-    } catch (err: any) {
-      toast.error(`Erreur : ${err.message}`);
+    } catch (err: unknown) {
+      toast.error("Erreur inattendue.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="space-y-6 animate-fadeIn">
-      {/* 1. Résumé du Portefeuille Vendeur */}
-      <div className={`p-6 md:p-8 rounded-3xl border backdrop-blur-2xl shadow-xl space-y-6 ${
-        isDarkMode ? 'bg-[#0E244E]/90 border-emerald-500/30 text-white' : 'bg-white border-emerald-500/30 text-slate-950'
-      }`}>
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
-          <div className="flex items-center gap-3">
-            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-[#00E5FF]/25 text-emerald-400 border border-emerald-500/40">
-              <CreditCard size={28} />
-            </div>
-            <div>
-              <h3 className="text-xl font-black uppercase tracking-wider">Module 4 : Portefeuille Vendeur & Retraits Mobile Money</h3>
-              <p className="text-xs text-slate-400">Solde net retirable en temps réel et détails des commissions & dons FHT</p>
-            </div>
-          </div>
-
-          <button
-            onClick={() => setShowPayoutModal(true)}
-            className="px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-[#00E5FF] text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg hover:scale-[1.02] transition-all cursor-pointer"
-          >
-            <Send size={16} /> Demander un Versement Immédiat
-          </button>
-        </div>
-
-        {/* Grille des Calculs Financiers */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-            <span className="text-[10px] font-mono text-slate-400 uppercase">Chiffre d&apos;Affaires Brut</span>
-            <p className="text-lg font-mono font-black text-white">{totalSales.toLocaleString()} FCFA</p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-            <span className="text-[10px] font-mono text-slate-400 uppercase">Frais de Service (5%)</span>
-            <p className="text-lg font-mono font-black text-amber-400">-{serviceFeeAmount.toLocaleString()} FCFA</p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-            <span className="text-[10px] font-mono text-slate-400 uppercase">Don Fondation FHT (1%)</span>
-            <p className="text-lg font-mono font-black text-purple-400">-{fhtDonationAmount.toLocaleString()} FCFA</p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-1">
-            <span className="text-[10px] font-mono text-emerald-300 uppercase font-bold">Solde Net Retirable</span>
-            <p className="text-lg font-mono font-black text-emerald-400">{netWithdrawableBalance.toLocaleString()} FCFA</p>
-          </div>
-        </div>
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-fadeIn">
+      {/* SOLDE */}
+      <div className="bg-black/20 border border-emerald-500/30 rounded-3xl p-8 flex flex-col justify-center items-center text-center relative overflow-hidden">
+         <div className="absolute top-0 right-0 p-3 opacity-20"><Wallet size={120} /></div>
+         <h3 className="text-xs text-emerald-400 font-bold uppercase tracking-widest z-10">Solde Net Disponible</h3>
+         <h1 className="text-4xl sm:text-5xl font-black text-white mt-4 z-10">{availableBalance.toLocaleString('fr-FR')} <span className="text-2xl text-slate-400">FCFA</span></h1>
+         <div className="mt-6 px-4 py-2 bg-emerald-500/10 rounded-full flex items-center gap-2 text-xs font-bold text-emerald-400 z-10 border border-emerald-500/20">
+            <ShieldCheck size={14} /> Fonds sécurisés & prêts au retrait
+         </div>
       </div>
 
-      {/* 2. Historique des Retraits */}
-      <div className={`p-6 md:p-8 rounded-3xl border backdrop-blur-2xl shadow-xl space-y-4 ${
-        isDarkMode ? 'bg-[#0E244E]/80 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-950'
-      }`}>
-        <h4 className="text-sm font-black uppercase tracking-wider text-[#00E5FF] flex items-center gap-2">
-          <History size={18} /> Historique des Retraits Wave & Orange Money
-        </h4>
+      {/* DEMANDE DE VIREMENT */}
+      <div className="bg-white/5 border border-white/10 rounded-3xl p-6 space-y-6">
+         <h3 className="text-sm font-black text-white uppercase tracking-wider">Demande de Virement Immédiat</h3>
+         
+         <div className="space-y-2">
+            <label className="text-xs text-slate-400 font-bold">Montant (FCFA)</label>
+            <input type="number" value={amount} onChange={e => setAmount(e.target.value)} max={availableBalance} className="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white font-black text-lg outline-none focus:border-emerald-500" placeholder="Ex: 50000" />
+         </div>
 
-        {payouts.length === 0 ? (
-          <p className="text-xs text-slate-400 italic">Aucune demande de retrait effectuée.</p>
-        ) : (
-          <div className="space-y-3">
-            {payouts.map((p) => (
-              <div 
-                key={p.id}
-                className="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-4 text-xs font-mono"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
-                    ↓
-                  </div>
-                  <div>
-                    <span className="font-bold text-white uppercase">{p.payment_method === 'wave' ? 'Wave Sénégal' : 'Orange Money'}</span>
-                    <p className="text-[10px] text-slate-400">{p.phone_number}</p>
-                  </div>
-                </div>
-
-                <div className="text-right">
-                  <span className="font-black text-emerald-400 text-sm">{Number(p.amount_fcfa).toLocaleString()} FCFA</span>
-                  <p className="text-[10px] text-slate-400">
-                    {p.status === 'completed' ? '✅ Traité' : '⏳ En attente'}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Modale de Demande de Retrait */}
-      {showPayoutModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className={`p-6 md:p-8 rounded-3xl border max-w-md w-full space-y-6 ${
-            isDarkMode ? 'bg-[#0E244E] border-[#00E5FF]/40 text-white' : 'bg-white border-slate-200 text-slate-950'
-          }`}>
-            <div className="flex justify-between items-center border-b border-white/10 pb-4">
-              <h3 className="text-base font-black uppercase text-emerald-400">Demande de Versement Immédiat</h3>
-              <button onClick={() => setShowPayoutModal(false)} className="text-slate-400 hover:text-white font-mono text-sm">✕</button>
+         <div className="space-y-2">
+            <label className="text-xs text-slate-400 font-bold">Méthode de Paiement</label>
+            <div className="grid grid-cols-2 gap-3">
+               <button onClick={() => setProvider('wave')} className={`p-4 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all ${provider === 'wave' ? 'bg-[#00A8FF]/20 border-[#00A8FF]' : 'bg-black/20 border-white/10'}`}>
+                  {/* SVG Wave Placeholder */}
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" fill="#00A8FF"/><path d="M8 12L11 15L16 9" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  <span className="text-xs font-black text-white">Wave Sénégal</span>
+               </button>
+               <button onClick={() => setProvider('orange_money')} className={`p-4 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all ${provider === 'orange_money' ? 'bg-[#FF6600]/20 border-[#FF6600]' : 'bg-black/20 border-white/10'}`}>
+                  {/* SVG OM Placeholder */}
+                  <div className="w-8 h-8 bg-[#FF6600] rounded-md flex items-center justify-center"><span className="text-white font-black text-lg leading-none">O</span></div>
+                  <span className="text-xs font-black text-white">Orange Money</span>
+               </button>
             </div>
+         </div>
 
-            <form onSubmit={handlePayoutSubmit} className="space-y-4">
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-mono text-emerald-300">
-                Solde Net Retirable : <strong>{netWithdrawableBalance.toLocaleString()} FCFA</strong>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300">Montant du versement (FCFA) *</label>
-                <input 
-                  type="number" 
-                  required
-                  placeholder="Ex: 100000" 
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300">Opérateur Mobile Money *</label>
-                <select 
-                  value={method}
-                  onChange={(e: any) => setMethod(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white outline-none"
-                >
-                  <option value="wave">Wave Sénégal (Instant 0%)</option>
-                  <option value="orange_money">Orange Money Sénégal</option>
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300">Numéro de Téléphone *</label>
-                <input 
-                  type="tel" 
-                  required
-                  placeholder="+221 77 000 0000" 
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white"
-                />
-              </div>
-
-              <button 
-                type="submit" 
-                disabled={loading}
-                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-400 to-[#00E5FF] text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:scale-[1.01] transition-all cursor-pointer"
-              >
-                {loading ? "Traitement..." : "Confirmer le Versement Mobile Money →"}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+         <button onClick={handleWithdraw} disabled={loading} className="w-full py-4 rounded-xl bg-white text-black font-black uppercase tracking-wider hover:bg-slate-200 transition-all flex items-center justify-center gap-2 disabled:opacity-50">
+            {loading ? 'Traitement...' : <>Transférer les fonds <ArrowRight size={16} /></>}
+         </button>
+      </div>
     </div>
   );
 }

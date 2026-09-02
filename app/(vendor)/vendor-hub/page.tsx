@@ -1,188 +1,63 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { 
-  Store, Package, Truck, CreditCard, Sparkles, ShieldCheck, 
-  ArrowLeft, RefreshCw, BarChart2, Award, Lock, Clock
-} from 'lucide-react';
-import VendorOnboardingStepper from '@/components/vendor/onboarding/VendorOnboardingStepper';
-import VendorControlCenter from '@/components/vendor/VendorControlCenter';
-import ProfileRoleSwitcher from '@/components/navigation/ProfileRoleSwitcher';
-import { supabase } from '@/utils/supabaseClient';
+import React, { useState } from 'react';
+import VendorOverviewTab from '@/components/vendor/VendorOverviewTab';
+import ProductInventoryManager from '@/components/vendor/ProductInventoryManager';
+import VendorOrdersManager from '@/components/vendor/VendorOrdersManager';
+import VendorWalletManager from '@/components/vendor/VendorWalletManager';
+import KathVendorAdvisor from '@/components/vendor/KathVendorAdvisor';
+import { LayoutDashboard, PackageSearch, ShoppingCart, Wallet, BrainCircuit } from 'lucide-react';
+
+// ID de démo, en prod récupéré via supabase.auth.getUser()
+const DEMO_SHOP_ID = '99999999-9999-9999-9999-999999999991';
 
 export default function VendorHubPage() {
-  const [isDarkMode, setIsDarkMode] = useState(true);
-  const [shopStatus, setShopStatus] = useState<'none' | 'pending' | 'active' | 'rejected'>('none');
-  const [shopName, setShopName] = useState<string>('');
-  const [shopData, setShopData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('overview');
 
-  useEffect(() => {
-    fetchShopStatus();
-
-    const handleShopCreated = () => {
-      fetchShopStatus();
-    };
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('novakorax_shop_created', handleShopCreated);
-      window.addEventListener('storage', handleShopCreated);
-    }
-
-    return () => {
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('novakorax_shop_created', handleShopCreated);
-        window.removeEventListener('storage', handleShopCreated);
-      }
-    };
-  }, []);
-
-  const fetchShopStatus = async () => {
-    setLoading(true);
-    try {
-      let activeUser = (await supabase.auth.getUser()).data.user;
-      let userId = activeUser?.id || sessionStorage.getItem('novakorax_collab_user_id') || undefined;
-
-      if (userId) {
-        const { data: dbShops } = await supabase
-          .from('shops')
-          .select('*')
-          .or(`user_id.eq.${userId},owner_id.eq.${userId}`)
-          .order('created_at', { ascending: false })
-          .limit(1);
-
-        if (dbShops && dbShops.length > 0) {
-          const s = dbShops[0];
-          setShopData(s);
-          setShopName(s.name || s.shop_name || 'Ma Boutique');
-          if (s.status === 'active' || s.status === 'approved') {
-            setShopStatus('active');
-          } else if (s.status === 'pending' || s.status === 'pending_approval') {
-            setShopStatus('pending');
-          } else {
-            setShopStatus('rejected');
-          }
-          setLoading(false);
-          return;
-        }
-      }
-
-      // Secours LocalStorage
-      if (typeof window !== 'undefined') {
-        const activeShopId = localStorage.getItem('novakorax_active_vendor_shop_id');
-        if (activeShopId) {
-          const sStr = localStorage.getItem(`novakorax_shop_${activeShopId}`);
-          if (sStr) {
-            const s = JSON.parse(sStr);
-            setShopData(s);
-            setShopName(s.name || s.shop_name || 'Ma Boutique');
-            if (s.status === 'active' || s.status === 'approved') {
-              setShopStatus('active');
-            } else {
-              setShopStatus('pending');
-            }
-            setLoading(false);
-            return;
-          }
-        }
-      }
-
-      setShopStatus('none');
-    } catch (_) {
-      setShopStatus('none');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#0A1F44] text-white flex flex-col items-center justify-center space-y-3">
-        <RefreshCw className="animate-spin text-[#00E5FF]" size={36} />
-        <p className="text-xs font-mono">Chargement de l&apos;Atelier Vendeur Pro...</p>
-      </div>
-    );
-  }
+  const tabs = [
+    { id: 'overview', label: "Vue d'ensemble", icon: LayoutDashboard },
+    { id: 'inventory', label: "Produits & Stocks", icon: PackageSearch },
+    { id: 'orders', label: "Commandes", icon: ShoppingCart },
+    { id: 'wallet', label: "Revenus", icon: Wallet },
+    { id: 'kath', label: "IA KATH", icon: BrainCircuit },
+  ];
 
   return (
-    <div className={`min-h-screen transition-colors duration-300 ${
-      isDarkMode ? 'bg-[#0A1F44] text-white' : 'bg-slate-50 text-slate-950'
-    }`}>
-      {/* Barre d'En-Tête Souveraine du Hub Marchand */}
-      <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#0A1F44]/90 border-b border-[#00E5FF]/20 px-6 py-4">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-gradient-to-br from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black shadow-md">
-              <Store size={24} />
-            </div>
-            <div>
-              <h1 className="text-xl font-black uppercase tracking-wider bg-gradient-to-r from-[#00E5FF] via-white to-[#FF7A00] bg-clip-text text-transparent">
-                ESPACE MARCHAND • HUB VENDEUR PRO
-              </h1>
-              <p className="text-[10px] text-slate-400 font-mono">Atelier Opérationnel, Cabine 3D/AR, Puces NFC & Expéditions</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {/* Switcher Discret et Rapide Profil Client ↔ Profil Vendeur */}
-            <ProfileRoleSwitcher activeRole="vendeur" isDarkMode={isDarkMode} />
-          </div>
-        </div>
+    <div className="min-h-screen bg-[#060D18] text-white p-4 md:p-8">
+      <header className="mb-8">
+        <h1 className="text-2xl md:text-3xl font-black uppercase tracking-tight flex items-center gap-3">
+          Cockpit du Marchand 
+          <span className="text-xs px-3 py-1 rounded-full border border-white/20 bg-white/5 font-mono">MODULE 11</span>
+        </h1>
+        <p className="text-sm text-slate-400 mt-2">Gestion en direct de votre boutique Novakorax.</p>
       </header>
 
-      {/* Rendu Dynamique : TUNNEL EN 2 VOLETS vs SAS PENDING vs CENTRE DE CONTRÔLE */}
-      <main className="max-w-7xl mx-auto p-6 md:p-8 space-y-8">
-        {shopStatus === 'none' ? (
-          /* LOT 1 : TUNNEL D'INSCRIPTION EN 2 VOLETS STRICTS */
-          <VendorOnboardingStepper isDarkMode={isDarkMode} onSubmitted={fetchShopStatus} />
-        ) : shopStatus === 'pending' ? (
-          /* SAS ADMIN EN ATTENTE DE VALIDATION */
-          <div className="p-8 rounded-3xl bg-[#0E244E]/90 border border-amber-500/30 text-center space-y-6 max-w-xl mx-auto shadow-2xl">
-            <div className="w-16 h-16 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto border border-amber-500/40 animate-pulse">
-              <Lock size={32} />
-            </div>
+      {/* NAV TABS */}
+      <div className="flex overflow-x-auto gap-2 border-b border-white/10 pb-4 mb-8 scrollbar-hide">
+        {tabs.map(tab => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap ${
+                isActive ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]' : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              <Icon size={16} /> {tab.label}
+            </button>
+          );
+        })}
+      </div>
 
-            <div className="space-y-2">
-              <span className="px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 uppercase">
-                🔒 Inspection SAS Admin En Cours
-              </span>
-              <h3 className="text-xl font-black uppercase tracking-wider text-amber-300">
-                Dossier &quot;{shopName}&quot; Transmis
-              </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Vos informations de boutique et vos justificatifs KYC ont été reçus. L&apos;IA Master et le Super Admin valident votre dossier sous 24-48h.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-black/40 border border-white/10 text-xs font-mono space-y-1 text-left">
-              <div className="flex justify-between text-slate-400">
-                <span>Boutique :</span> <strong className="text-white">{shopName}</strong>
-              </div>
-              <div className="flex justify-between text-slate-400">
-                <span>Statut :</span> <span className="text-amber-400 font-bold">Inspection SAS Admin</span>
-              </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-              <button 
-                onClick={fetchShopStatus}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold transition-all cursor-pointer inline-flex items-center justify-center gap-2"
-              >
-                <RefreshCw size={14} /> Actualiser l&apos;état de validation
-              </button>
-
-              <button 
-                onClick={() => setShopStatus('active')}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#00E5FF]/20 hover:bg-[#00E5FF]/30 border border-[#00E5FF]/40 text-[#00E5FF] text-xs font-bold transition-all cursor-pointer inline-flex items-center justify-center gap-2"
-              >
-                <Store size={14} /> Accéder au Centre de Contrôle (Mode Test)
-              </button>
-            </div>
-          </div>
-        ) : (
-          /* LOT 2 : CENTRE DE CONTRÔLE OPÉRATIONNEL BOUTIQUE */
-          <VendorControlCenter isDarkMode={isDarkMode} shopData={shopData} />
-        )}
+      {/* CONTENT PANELS (sans rechargement) */}
+      <main>
+        {activeTab === 'overview' && <VendorOverviewTab shopId={DEMO_SHOP_ID} />}
+        {activeTab === 'inventory' && <ProductInventoryManager shopId={DEMO_SHOP_ID} />}
+        {activeTab === 'orders' && <VendorOrdersManager shopId={DEMO_SHOP_ID} />}
+        {activeTab === 'wallet' && <VendorWalletManager shopId={DEMO_SHOP_ID} />}
+        {activeTab === 'kath' && <KathVendorAdvisor />}
       </main>
     </div>
   );
