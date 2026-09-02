@@ -11,6 +11,7 @@ import InactivityProvider from "@/components/auth/InactivityProvider";
 import SplashScreenWrapper from "@/components/ui/animations/SplashScreenWrapper";
 import AppErrorBoundary from "@/components/ui/AppErrorBoundary";
 import AnimatedTextileBackground from "@/components/ui/AnimatedTextileBackground";
+import HolographicOverlay from "@/components/ui/holographic/HolographicOverlay";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -93,6 +94,7 @@ export default function RootLayout({
               <GlobalAppProvider>
                 {/* ✅ Fond textile animé — fixed -z-10, consomme useGlobalApp */}
                 <AnimatedTextileBackground />
+                <HolographicOverlay />
                 <InactivityProvider>
                   <AppErrorBoundary>
                     <SentinelGlobalListener />
