@@ -164,6 +164,15 @@ export default function VendorApprovalPanel() {
           <p className="text-xs text-slate-400 font-mono flex items-center gap-2">
             <Clock size={12} /> {shops.length} demande(s) en attente d'arbitrage
           </p>
+          <div className="mt-2 flex items-center">
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 uppercase flex items-center gap-1.5 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+              ((o)) Base de données synchronisée
+            </span>
+          </div>
         </div>
       </div>
 
@@ -267,6 +276,7 @@ export default function VendorApprovalPanel() {
       {rejectModal.isOpen && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-fadeIn">
           <div className="w-full max-w-md bg-[#0A1F44] border border-red-500/30 rounded-3xl p-6 shadow-2xl space-y-4">
+
             <h3 className="text-base font-black uppercase tracking-wider text-white flex items-center gap-2">
               <XCircle className="text-red-500" /> Motif du Rejet / Bloquage
             </h3>

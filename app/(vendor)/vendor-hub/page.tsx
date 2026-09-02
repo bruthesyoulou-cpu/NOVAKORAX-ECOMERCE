@@ -30,6 +30,15 @@ export default function VendorHubPage() {
           <span className="text-xs px-3 py-1 rounded-full border border-white/20 bg-white/5 font-mono">MODULE 11</span>
         </h1>
         <p className="text-sm text-slate-400 mt-2">Gestion en direct de votre boutique Novakorax.</p>
+        <div className="mt-4 flex items-center">
+          <span className="px-3 py-1.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 uppercase flex items-center gap-2 shadow-[0_0_12px_rgba(16,185,129,0.2)]">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+            ((o)) Synchronisé avec Supabase en temps réel
+          </span>
+        </div>
       </header>
 
       {/* NAV TABS */}

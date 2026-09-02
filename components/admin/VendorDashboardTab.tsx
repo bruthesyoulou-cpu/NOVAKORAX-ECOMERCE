@@ -4,9 +4,18 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Store, TrendingUp, DollarSign, FileText, Sparkles, CheckCircle2, RotateCcw, Package, AlertTriangle } from 'lucide-react';
 
+import VendorOverviewTab from '@/components/vendor/VendorOverviewTab';
+import ProductInventoryManager from '@/components/vendor/ProductInventoryManager';
+import VendorOrdersManager from '@/components/vendor/VendorOrdersManager';
+import VendorWalletManager from '@/components/vendor/VendorWalletManager';
+import KathVendorAdvisor from '@/components/vendor/KathVendorAdvisor';
+
 type VendorDashboardTabProps = {
   isDarkMode: boolean;
 };
+
+// ID de démo pour la vue admin du hub vendeur
+const DEMO_SHOP_ID = '99999999-9999-9999-9999-999999999991';
 
 export default function VendorDashboardTab({ isDarkMode }: VendorDashboardTabProps) {
   const [activeTab, setActiveTab] = useState<'overview' | 'products' | 'orders' | 'stats'>('overview');
@@ -39,6 +48,15 @@ export default function VendorDashboardTab({ isDarkMode }: VendorDashboardTabPro
               Dashboard Vendeur – Novakorax Hub
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">Gestion des produits, commandes, revenus et performances supervisées par l'IA KATH.</p>
+            <div className="mt-2 flex items-center">
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 uppercase flex items-center gap-1.5 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                ((o)) Base de données synchronisée
+              </span>
+            </div>
           </div>
         </div>
 
@@ -96,62 +114,35 @@ export default function VendorDashboardTab({ isDarkMode }: VendorDashboardTabPro
             })}
           </div>
 
-          {/* Contenu des onglets */}
+          {/* Contenu des onglets - Integration de nos vrais modules */}
           {activeTab === 'overview' && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-4 rounded-2xl border border-white/10 bg-black/30 space-y-1">
-                <span className="text-[10px] text-slate-400 uppercase font-mono">Chiffre d’Affaires (Card Paiement)</span>
-                <h3 className="text-lg font-bold text-emerald-400 font-mono">2,150.00 €</h3>
-                <p className="text-[10px] text-slate-400">+18% par rapport à hier</p>
-              </div>
-              <div className="p-4 rounded-2xl border border-white/10 bg-black/30 space-y-1">
-                <span className="text-[10px] text-slate-400 uppercase font-mono">Commandes Actives</span>
-                <h3 className="text-lg font-bold text-[#00E5FF] font-mono">12 Livraisons</h3>
-                <p className="text-[10px] text-slate-400">Card Livraison synchronisée</p>
-              </div>
-              <div className="p-4 rounded-2xl border border-white/10 bg-black/30 space-y-1">
-                <span className="text-[10px] text-slate-400 uppercase font-mono">Badge & Gamification KATH</span>
-                <h3 className="text-lg font-bold text-[#FF7A00] font-mono">Niveau Or 🌟</h3>
-                <p className="text-[10px] text-slate-400">Performance top 5%</p>
-              </div>
+            <div className="animate-fadeIn">
+              <VendorOverviewTab shopId={DEMO_SHOP_ID} />
             </div>
           )}
 
           {activeTab === 'products' && (
-            <div className="p-4 rounded-2xl border border-white/10 bg-black/30 space-y-3">
-              <div className="flex justify-between items-center">
-                <h5 className="text-xs font-bold text-white">Gestion du Catalogue Vendeur</h5>
-                <button 
-                  onClick={() => toast.success("Article ajouté au catalogue et synchronisé avec la Card Market.")}
-                  className="px-3 py-1.5 rounded-xl bg-[#00E5FF]/20 border border-[#00E5FF]/30 text-[#00E5FF] text-xs font-bold hover:bg-[#00E5FF]/30 cursor-pointer"
-                >
-                  + Ajouter un produit
-                </button>
-              </div>
-              <p className="text-xs text-slate-400">Vos articles sont affichés en temps réel sur le store Novakorax.</p>
+            <div className="animate-fadeIn">
+              <ProductInventoryManager shopId={DEMO_SHOP_ID} />
             </div>
           )}
 
           {activeTab === 'orders' && (
-            <div className="p-4 rounded-2xl border border-white/10 bg-black/30 space-y-2">
-              <h5 className="text-xs font-bold text-white">Commandes et Expéditions</h5>
-              <p className="text-xs text-slate-400">Suivi des adresses et des bordereaux via la Card Livraison.</p>
+            <div className="animate-fadeIn">
+              <VendorOrdersManager shopId={DEMO_SHOP_ID} />
             </div>
           )}
 
           {activeTab === 'stats' && (
-            <div className="p-4 rounded-2xl border border-white/10 bg-black/30 space-y-3">
-              <h5 className="text-xs font-bold text-[#FF7A00] flex items-center gap-1.5">
-                <Sparkles size={14} /> Recommandations Stratégiques IA KATH
-              </h5>
-              <p className="text-xs text-slate-300">
-                "Excellente dynamique sur vos produits phares. L'IA KATH vous conseille de lancer une offre flash ce weekend pour accroître votre visibilité globale."
-              </p>
+            <div className="space-y-6 animate-fadeIn">
+              <VendorWalletManager shopId={DEMO_SHOP_ID} />
+              <div className="mt-8 border-t border-white/10 pt-8">
+                <KathVendorAdvisor />
+              </div>
             </div>
           )}
         </div>
       )}
-
     </div>
   );
 }

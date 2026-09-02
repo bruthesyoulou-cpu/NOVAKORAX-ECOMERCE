@@ -237,6 +237,15 @@ export default function KathInsightsPanel() {
           <div>
             <h2 className="text-lg font-black uppercase tracking-wider text-white">KATH — Module Admin</h2>
             <p className="text-xs text-slate-400 font-mono">Assistante IA Prédictive • Recommandations Proactives</p>
+            <div className="mt-2 flex items-center">
+              <span className="px-3 py-1 rounded-full text-[9px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 uppercase flex items-center gap-1.5 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                ((o)) Base de Données Synchronisée
+              </span>
+            </div>
           </div>
         </div>
         <button

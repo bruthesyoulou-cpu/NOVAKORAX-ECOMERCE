@@ -34,6 +34,15 @@ export default function KathAdminAI({ isDarkMode }: KathAdminAIProps) {
             <Bot size={20} className="text-[#00E5FF]" /> ASSISTANTE IA KATH – MODULE ADMIN
           </h2>
           <p className="text-xs text-slate-400 mt-1">Intelligence artificielle prédictive, recommandations proactives et analyse de performance.</p>
+          <div className="mt-3 flex items-center">
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 uppercase flex items-center gap-1.5 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+              ((o)) Base de données synchronisée
+            </span>
+          </div>
         </div>
 
         <button
