@@ -80,7 +80,7 @@ export default function MasterAIPanel({ isDarkMode }: { isDarkMode: boolean }) {
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
-        table: 'ai_agents'
+        table: 'custom_ai_agents'
       }, () => {
         loadAgents();
       })
@@ -93,7 +93,7 @@ export default function MasterAIPanel({ isDarkMode }: { isDarkMode: boolean }) {
 
   const loadAgents = async () => {
     const { data, error } = await supabase
-      .from('ai_agents')
+      .from('custom_ai_agents')
       .select('*')
       .order('code_name');
     if (!error && data) {
@@ -103,7 +103,7 @@ export default function MasterAIPanel({ isDarkMode }: { isDarkMode: boolean }) {
 
   const loadVaultStatus = async () => {
     const { data, error } = await supabase
-      .from('ai_api_vault')
+      .from('system_api_vault')
       .select('provider, is_valid, encrypted_api_key');
     if (!error && data) {
       setVaultKeys(data as ApiVaultKey[]);
@@ -112,7 +112,7 @@ export default function MasterAIPanel({ isDarkMode }: { isDarkMode: boolean }) {
 
   const loadAuditLogs = async () => {
     const { data, error } = await supabase
-      .from('audit_logs')
+      .from('ai_master_telemetry')
       .select('*')
       .eq('category', 'System AI')
       .order('created_at', { ascending: false })
@@ -124,7 +124,7 @@ export default function MasterAIPanel({ isDarkMode }: { isDarkMode: boolean }) {
 
   const handleToggleActive = async (id: string, currentStatus: boolean) => {
     const { error } = await supabase
-      .from('ai_agents')
+      .from('custom_ai_agents')
       .update({ is_active: !currentStatus, updated_at: new Date().toISOString() })
       .eq('id', id);
 
@@ -149,7 +149,7 @@ export default function MasterAIPanel({ isDarkMode }: { isDarkMode: boolean }) {
     if (!editingAgentId) return;
 
     const { error } = await supabase
-      .from('ai_agents')
+      .from('custom_ai_agents')
       .update({
         display_name: editDisplayName,
         system_prompt: editPrompt,
@@ -178,7 +178,7 @@ export default function MasterAIPanel({ isDarkMode }: { isDarkMode: boolean }) {
 
     // 1. Insertion de l'agent
     const { data: newAgent, error: agentErr } = await supabase
-      .from('ai_agents')
+      .from('custom_ai_agents')
       .insert({
         code_name: newCodeName,
         display_name: newDisplayName,
@@ -230,7 +230,7 @@ export default function MasterAIPanel({ isDarkMode }: { isDarkMode: boolean }) {
     const maskedKey = rawKey.substring(0, 8) + '••••••••';
 
     const { error } = await supabase
-      .from('ai_api_vault')
+      .from('system_api_vault')
       .upsert({
         provider,
         encrypted_api_key: maskedKey,
@@ -265,7 +265,7 @@ export default function MasterAIPanel({ isDarkMode }: { isDarkMode: boolean }) {
       
       {/* En-tête */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-1">
           <div className="p-3.5 rounded-2xl bg-gradient-to-br from-[#00E5FF]/30 to-[#FF7A00]/30 text-[#00E5FF] border border-[#00E5FF]/40 shadow-[0_0_20px_rgba(0,229,255,0.2)]">
             <Cpu size={28} className="animate-pulse" />
           </div>
@@ -274,6 +274,15 @@ export default function MasterAIPanel({ isDarkMode }: { isDarkMode: boolean }) {
               Panel IA Master — Heaven Terrence <Sparkles size={16} className="text-[#FF7A00]" />
             </h2>
             <p className="text-xs text-slate-400">Supervision centrale, orchestration multi-agents et contrôle des sous-IA en direct</p>
+            <div className="mt-2 flex items-center">
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 uppercase flex items-center gap-1.5 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                ((o)) Base de données synchronisée
+              </span>
+            </div>
           </div>
         </div>
 

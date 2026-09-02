@@ -171,11 +171,11 @@ export default function VendorControlCenter({
       {/* VUES DYNAMIQUES DU CENTRE DE CONTRÔLE */}
       <div className="w-full">
         {activeTab === 'catalog' && (
-          <ProductInventoryManager isDarkMode={isDarkMode} />
+          <ProductInventoryManager shopId={shopInfo?.id || 'shop-demo'} />
         )}
 
         {activeTab === 'orders' && (
-          <VendorOrdersManager isDarkMode={isDarkMode} />
+          <VendorOrdersManager shopId={shopInfo?.id || 'shop-demo'} />
         )}
 
         {activeTab === 'branding' && (
@@ -183,7 +183,7 @@ export default function VendorControlCenter({
         )}
 
         {activeTab === 'finances' && (
-          <VendorWalletManager isDarkMode={isDarkMode} />
+          <VendorWalletManager shopId={shopInfo?.id || 'shop-demo'} />
         )}
 
         {activeTab === 'privileges' && (
