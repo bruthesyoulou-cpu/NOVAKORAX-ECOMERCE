@@ -2,28 +2,11 @@
 
 import { toast } from 'sonner';
 import { Sun, Moon } from 'lucide-react';
-import { useGlobalSettings } from '@/components/profile/settings/GlobalAppSettingsContext';
-import { triggerHaptic } from '@/lib/hardware/deviceBridge';
+import { useGlobalApp } from '@/providers/GlobalAppProvider';
 
 export default function ThemeToggle() {
-  const { isDarkMode, toggleDarkMode } = useGlobalSettings() as any;
-
-  const handleToggle = () => {
-    toggleDarkMode();
-    triggerHaptic('light');
-    
-    // Basculer la classe HTML
-    const nextMode = !isDarkMode;
-    if (nextMode) {
-      document.documentElement.classList.add('dark');
-      document.documentElement.classList.remove('light');
-      toast.success("🌙 Mode Sombre Luxe Néo-Futuriste activé !");
-    } else {
-      document.documentElement.classList.add('light');
-      document.documentElement.classList.remove('dark');
-      toast.success("☀️ Mode Clair haute lisibilité activé !");
-    }
-  };
+  const { theme, toggleTheme } = useGlobalApp();
+  const isDarkMode = theme === 'dark';
 
   return (
     <div className="flex items-center justify-between p-4 rounded-2xl bg-black/40 border border-white/10">
@@ -33,7 +16,7 @@ export default function ThemeToggle() {
       </div>
 
       <button
-        onClick={handleToggle}
+        onClick={toggleTheme}
         className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-xs font-bold flex items-center gap-2 cursor-pointer transition-all"
       >
         {isDarkMode ? (

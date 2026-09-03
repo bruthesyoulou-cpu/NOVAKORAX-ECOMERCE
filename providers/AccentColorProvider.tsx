@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from 'sonner';
+import { supabase } from '@/utils/supabaseClient';
 
 type AccentColorContextType = {
   accentColor: string;
@@ -76,16 +77,15 @@ export function AccentColorProvider({ children }: { children: React.ReactNode })
       localStorage.setItem('nkx_user_accent_color', previewAccentColor);
       setAccentColorState(previewAccentColor);
 
-      // 2. Synchronisation Supabase en arrière-plan
-      if (navigator.onLine) {
-        await fetch('/api/device-preferences', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            accent_color: previewAccentColor,
-            system_theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-          })
+      // 2. Synchronisation Supabase directe
+      const { data: userAuth } = await supabase.auth.getUser();
+      if (userAuth?.user) {
+        const { error } = await supabase.from('user_device_preferences').upsert({
+          user_id: userAuth.user.id,
+          accent_color: previewAccentColor,
+          updated_at: new Date().toISOString()
         });
+        if (error) throw error;
       }
 
       // 3. Événement global
@@ -94,9 +94,9 @@ export function AccentColorProvider({ children }: { children: React.ReactNode })
       }));
 
       toast.success("✨ Préférences de style sauvegardées en base de données !");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Échec de synchronisation de l'accentuation :", error);
-      toast.error("⚠️ Sauvegarde locale réussie, mais échec de synchronisation Cloud.");
+      toast.error(`⚠️ Erreur BDD: ${error.message}`);
     } finally {
       setIsSaving(false);
     }

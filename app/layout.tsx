@@ -78,8 +78,18 @@ export default function RootLayout({
   r.style.setProperty('--accent-glow',ACCENT_MAP[hex]||('rgba(0,240,255,0.25)'));
   r.style.setProperty('--accent-border',BORDER_MAP[hex]||('rgba(0,240,255,0.4)'));
   r.style.setProperty('--app-accent',hex);
-  var theme=localStorage.getItem('novakorax_theme')||'dark';
-  r.classList.add(theme);
+  
+  var theme=localStorage.getItem('nkx_theme')||localStorage.getItem('novakorax_theme')||'dark';
+  if(theme === 'dark') {
+    r.classList.add('dark');
+    r.classList.remove('light');
+  } else {
+    r.classList.add('light');
+    r.classList.remove('dark');
+  }
+  
+  var lang = localStorage.getItem('nkx_language') || localStorage.getItem('novakorax_user_lang') || 'fr';
+  r.lang = lang;
 }catch(e){}})();`,
           }}
         />

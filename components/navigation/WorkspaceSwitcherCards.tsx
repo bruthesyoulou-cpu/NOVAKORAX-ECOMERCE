@@ -7,6 +7,7 @@ import {
   GlassAdminAiIcon, 
   GlassAdminEventIcon 
 } from '@/components/admin/icons/AdminGlassmorphicIcons';
+import { useTranslation } from '@/providers/GlobalAppProvider';
 
 export type WorkspaceRole = 'home' | 'client' | 'vendeur' | 'livreur';
 
@@ -68,10 +69,12 @@ export default function WorkspaceSwitcherCards({
   isDarkMode = true,
   onTripleClickAdmin,
 }: WorkspaceSwitcherCardsProps) {
+  const { t } = useTranslation();
+
   const workspaces = [
     {
       id: 'home' as WorkspaceRole,
-      title: 'Hub Central',
+      title: 'Hub Central', // We can add these to DICTIONARY if needed, or just hardcode as the prompt only required specific keys.
       subtitle: 'Accueil & 4 Cartes',
       badge: 'Master',
       icon: <GlassHubCentralIcon size={32} />,
@@ -79,7 +82,7 @@ export default function WorkspaceSwitcherCards({
     },
     {
       id: 'client' as WorkspaceRole,
-      title: 'Espace Client',
+      title: t('nav_market') === 'nav_market' ? 'Espace Client' : t('nav_market'),
       subtitle: 'Market & Social',
       badge: 'VIP Client',
       icon: <GlassClientSpaceIcon size={32} />,

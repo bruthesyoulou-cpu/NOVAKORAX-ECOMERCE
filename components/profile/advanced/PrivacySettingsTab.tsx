@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ShieldAlert, Eye, Share2, Database, CheckCircle2 } from 'lucide-react';
+import AccountDeletionFaqModal from '../AccountDeletionFaqModal';
 
 type PrivacySettingsTabProps = {
   isDarkMode: boolean;
@@ -12,6 +13,7 @@ export default function PrivacySettingsTab({ isDarkMode }: PrivacySettingsTabPro
   const [dataSharing, setDataSharing] = useState(true);
   const [activityTracking, setActivityTracking] = useState(false);
   const [publicProfile, setPublicProfile] = useState(true);
+  const [showDeletionModal, setShowDeletionModal] = useState(false);
 
   const handleToggle = (settingName: string, state: boolean, setter: (val: boolean) => void) => {
     setter(!state);
@@ -105,8 +107,35 @@ export default function PrivacySettingsTab({ isDarkMode }: PrivacySettingsTabPro
 
         </div>
 
+        {/* ZONE DE DANGER (MODULE 72) */}
+        <div className="border-t border-red-500/20 pt-6 mt-6 space-y-4">
+          <h3 className="text-sm font-black uppercase tracking-wider text-red-500 flex items-center gap-2">
+            Zone de Danger
+          </h3>
+          
+          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20">
+            <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
+              <div>
+                <p className="text-xs font-bold text-white mb-1">Suppression du compte</p>
+                <p className="text-[10px] text-slate-400">Action irréversible. Vos données personnelles seront anonymisées conformément au RGPD.</p>
+              </div>
+              <button
+                onClick={() => setShowDeletionModal(true)}
+                className="px-4 py-2 shrink-0 bg-red-600/20 hover:bg-red-600/40 text-red-500 border border-red-500/30 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+              >
+                Supprimer mon compte
+              </button>
+            </div>
+          </div>
+        </div>
+
       </div>
 
+      <AccountDeletionFaqModal 
+        isOpen={showDeletionModal} 
+        onClose={() => setShowDeletionModal(false)} 
+        isDarkMode={isDarkMode} 
+      />
     </div>
   );
 }

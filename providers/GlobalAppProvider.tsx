@@ -149,6 +149,7 @@ export function GlobalAppProvider({ children }: { children: ReactNode }) {
     setThemeState(next);
     applyAccentToDOM(accent, next);
     if (typeof window !== 'undefined') {
+      localStorage.setItem('nkx_theme', next);
       localStorage.setItem('novakorax_theme', next);
       window.dispatchEvent(new CustomEvent('novakorax_theme_changed', { detail: next }));
     }
@@ -160,6 +161,7 @@ export function GlobalAppProvider({ children }: { children: ReactNode }) {
     setThemeState(mode);
     applyAccentToDOM(accent, mode);
     if (typeof window !== 'undefined') {
+      localStorage.setItem('nkx_theme', mode);
       localStorage.setItem('novakorax_theme', mode);
       window.dispatchEvent(new CustomEvent('novakorax_theme_changed', { detail: mode }));
     }
@@ -181,7 +183,9 @@ export function GlobalAppProvider({ children }: { children: ReactNode }) {
   const setLanguage = (lang: AppLanguage) => {
     setLanguageState(lang);
     if (typeof window !== 'undefined') {
+      localStorage.setItem('nkx_language', lang);
       localStorage.setItem('novakorax_user_lang', lang);
+      document.documentElement.lang = lang;
       window.dispatchEvent(new CustomEvent('novakorax_language_changed', { detail: lang }));
     }
     syncPrefs({ language: lang });
@@ -222,6 +226,22 @@ export function GlobalAppProvider({ children }: { children: ReactNode }) {
       {children}
     </GlobalAppContext.Provider>
   );
+}
+
+const DICTIONARY = {
+  nav_market: { fr: "Market", en: "Market", wo: "Marse", ln: "Zando", lar: "Zando", sw: "Soko" },
+  nav_profile: { fr: "Mon Profil", en: "My Profile", wo: "Suma Profil", ln: "Profil na ngai", lar: "Profil ya me", sw: "Wasifu Wangu" },
+  nav_login: { fr: "Connexion", en: "Sign In", wo: "Dugg", ln: "Kokota", lar: "Kota", sw: "Ingia" },
+  nav_logout: { fr: "Déconnexion", en: "Sign Out", wo: "Genn", ln: "Kobima", lar: "Bima", sw: "Toka" },
+  btn_save: { fr: "Enregistrer", en: "Save", wo: "Denck", ln: "Kobomba", lar: "Bomba", sw: "Hifadhi" }
+};
+
+export function useTranslation() {
+  const { language, setLanguage } = useGlobalApp();
+  const t = (key: keyof typeof DICTIONARY) => {
+    return DICTIONARY[key]?.[language as keyof typeof DICTIONARY[typeof key]] || DICTIONARY[key]?.fr || key;
+  };
+  return { t, language, setLanguage };
 }
 
 export function useGlobalApp() {

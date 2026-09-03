@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { toast } from 'sonner';
 import { Globe, Check, ChevronDown } from 'lucide-react';
+import { useGlobalApp } from '@/providers/GlobalAppProvider';
 
 export type LanguageItem = {
   code: string;
@@ -56,31 +57,16 @@ type LanguageSelectorProps = {
 };
 
 export default function LanguageSelector({ isDarkMode = true, onLanguageChange }: LanguageSelectorProps) {
-  const [selectedLang, setSelectedLang] = useState<LanguageItem>(LANGUAGES[0]);
+  const { language, setLanguage, theme } = useGlobalApp();
   const [showDropdown, setShowDropdown] = useState(false);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedCode = localStorage.getItem('novakorax_user_lang');
-      if (savedCode) {
-        const found = LANGUAGES.find((l) => l.code === savedCode);
-        if (found) setSelectedLang(found);
-      }
-    }
-  }, []);
+  const selectedLang = LANGUAGES.find(l => l.code === language) || LANGUAGES[0];
+  const isDark = isDarkMode || theme === 'dark';
 
   const handleSelectLanguage = (lang: LanguageItem) => {
-    setSelectedLang(lang);
+    setLanguage(lang.code as any);
     setShowDropdown(false);
-
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('novakorax_user_lang', lang.code);
-      window.dispatchEvent(new CustomEvent('novakorax_language_changed', { detail: lang.code }));
-      window.dispatchEvent(new Event('storage'));
-    }
-
-    toast.success(`🌐 Langue appliquée : ${lang.nativeName}`);
-
+    
     if (onLanguageChange) {
       onLanguageChange(lang.code);
     }
@@ -92,7 +78,7 @@ export default function LanguageSelector({ isDarkMode = true, onLanguageChange }
         type="button"
         onClick={() => setShowDropdown(!showDropdown)}
         className={`px-3.5 py-2.5 rounded-2xl border flex items-center gap-2.5 text-xs font-mono font-bold transition-all cursor-pointer shadow-md hover:scale-[1.02] ${
-          isDarkMode 
+          isDark
             ? 'bg-black/50 border-white/15 text-white hover:border-[#00E5FF]' 
             : 'bg-white border-slate-300 text-slate-900'
         }`}
@@ -111,7 +97,7 @@ export default function LanguageSelector({ isDarkMode = true, onLanguageChange }
       {/* Menu Déroulant des Langues */}
       {showDropdown && (
         <div className={`absolute right-0 top-full mt-2 w-56 rounded-2xl border shadow-2xl z-50 p-1.5 backdrop-blur-2xl ${
-          isDarkMode ? 'bg-[#0E244E] border-[#00E5FF]/40 text-white' : 'bg-white border-slate-200 text-slate-950'
+          isDark ? 'bg-[#0E244E] border-[#00E5FF]/40 text-white' : 'bg-white border-slate-200 text-slate-950'
         }`}>
           {LANGUAGES.map((lang) => (
             <div

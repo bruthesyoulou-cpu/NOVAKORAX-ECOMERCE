@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { MapPin, Camera, Bell, Bluetooth, Share2, Shield, RefreshCw } from 'lucide-react';
+import { supabase } from '@/utils/supabaseClient';
 
 interface PermissionState {
   name: string;
@@ -10,38 +11,40 @@ interface PermissionState {
   icon: any;
   description: string;
   status: 'granted' | 'denied' | 'prompt' | 'unsupported';
+  dbColumn: string;
   requestFn: () => Promise<boolean>;
 }
 
 export default function DevicePermissionsTab({ isDarkMode }: { isDarkMode: boolean }) {
   const [permissions, setPermissions] = useState<PermissionState[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [userId, setUserId] = useState<string | null>(null);
 
-  // 1. Définition des vérifications et demandes d'autorisation pour chaque matériel/API
-  const checkPermissions = async () => {
+  const checkPermissions = async (uid: string) => {
     setLoading(true);
+    let dbPrefs: any = {};
+    
+    try {
+      const { data, error } = await supabase
+        .from('user_device_preferences')
+        .select('*')
+        .eq('user_id', uid)
+        .single();
+      if (!error && data) {
+        dbPrefs = data;
+      }
+    } catch (e) {
+      console.error(e);
+    }
+
     const updatedPermissions: PermissionState[] = [
-      {
-        name: 'biometrics',
-        label: 'Authentification Biométrique',
-        icon: Shield,
-        description: 'Sécurise vos clés API, vos connexions et vos transactions financières par détection d\'empreinte ou reconnaissance faciale.',
-        status: 'prompt',
-        requestFn: async () => {
-          try {
-            const biometricsModule: any = await import('@/lib/hardware/biometrics');
-            return await biometricsModule.verifyUserBiometrics();
-          } catch (e) {
-            return false;
-          }
-        }
-      },
       {
         name: 'geolocation',
         label: 'Géolocalisation (GPS Légal)',
         icon: MapPin,
         description: 'Obligatoire pour la traçabilité des livraisons, le calcul automatique d\'itinéraires et la certification légale des tournées.',
-        status: 'prompt',
+        status: dbPrefs.location_allowed ? 'granted' : 'prompt',
+        dbColumn: 'location_allowed',
         requestFn: async () => {
           return new Promise<boolean>((resolve) => {
             if (!navigator.geolocation) {
@@ -61,12 +64,13 @@ export default function DevicePermissionsTab({ isDarkMode }: { isDarkMode: boole
         label: 'Caméra & Réalité Augmentée',
         icon: Camera,
         description: 'Utilisée pour l\'essayage virtuel de vêtements en direct (3D AR) et la calibration morphologique par caméra active.',
-        status: 'prompt',
+        status: dbPrefs.camera_allowed ? 'granted' : 'prompt',
+        dbColumn: 'camera_allowed',
         requestFn: async () => {
           try {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
             const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-            stream.getTracks().forEach(track => track.stop()); // Libérer la caméra immédiatement
+            stream.getTracks().forEach(track => track.stop());
             return true;
           } catch (e) {
             return false;
@@ -78,38 +82,12 @@ export default function DevicePermissionsTab({ isDarkMode }: { isDarkMode: boole
         label: 'Notifications Push Solidaires',
         icon: Bell,
         description: 'Permet de recevoir les alertes d\'impact humanitaire en direct, les statuts de livraison et les offres flash exclusives.',
-        status: 'prompt',
+        status: dbPrefs.notifications_allowed ? 'granted' : 'prompt',
+        dbColumn: 'notifications_allowed',
         requestFn: async () => {
           if (!('Notification' in window)) return false;
           const permission = await Notification.requestPermission();
           return permission === 'granted';
-        }
-      },
-      {
-        name: 'bluetooth',
-        label: 'Connexion Bluetooth Périphériques',
-        icon: Bluetooth,
-        description: 'Utilisé pour connecter l\'appareil aux imprimantes de tickets de caisse thermiques Bluetooth et aux scanners de colis.',
-        status: 'prompt',
-        requestFn: async () => {
-          try {
-            if (!('bluetooth' in navigator)) return false;
-            // Pour des raisons de sécurité de l'API web, requestDevice demande une interaction utilisateur explicite
-            // Nous vérifions simplement la présence de l'API ici
-            return true;
-          } catch (e) {
-            return false;
-          }
-        }
-      },
-      {
-        name: 'share',
-        label: 'Partage Système (Web Share)',
-        icon: Share2,
-        description: 'Permet de partager instantanément votre panier collaboratif, vos reçus d\'achat ou vos codes parrains via les applications natives de l\'appareil.',
-        status: 'prompt',
-        requestFn: async () => {
-          return !!navigator.share;
         }
       }
     ];
@@ -160,18 +138,23 @@ export default function DevicePermissionsTab({ isDarkMode }: { isDarkMode: boole
   };
 
   useEffect(() => {
-    checkPermissions();
-  }, []);
+    if (userId) checkPermissions(userId);
+  }, [userId]);
 
   const handleRequestPermission = async (perm: PermissionState) => {
-    toast.info(`Demande d'autorisation pour : ${perm.label}...`);
-    const success = await perm.requestFn();
-    if (success) {
-      toast.success(`✅ Autorisation accordée pour ${perm.label} !`);
-    } else {
+    try {
+      const isGranted = await perm.requestFn();
+      
+      if (isGranted) {
+        toast.success(`La permission ${perm.label} a été accordée avec succès.`);
+        if (userId) checkPermissions(userId); // Rafraîchir l'état
+      } else {
+        toast.error(`La permission ${perm.label} a été refusée ou annulée.`);
+      }
+    } catch (e: any) {
       toast.error(`❌ Autorisation refusée ou non supportée pour ${perm.label}.`);
     }
-    checkPermissions();
+    if (userId) checkPermissions(userId);
   };
 
   return (
@@ -186,7 +169,7 @@ export default function DevicePermissionsTab({ isDarkMode }: { isDarkMode: boole
           </p>
         </div>
         <button
-          onClick={checkPermissions}
+          onClick={() => { if (userId) checkPermissions(userId) }}
           disabled={loading}
           className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-[#00E5FF] transition-colors cursor-pointer"
           title="Actualiser les permissions"

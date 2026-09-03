@@ -30,6 +30,7 @@ import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
 import ComprehensiveInlineGuideSection from '@/components/help/ComprehensiveInlineGuideSection';
 import SentinelErrorBoundary from '@/components/common/SentinelErrorBoundary';
 import WorkspaceSwitcherCards from '@/components/navigation/WorkspaceSwitcherCards';
+import { useTranslation } from '@/providers/GlobalAppProvider';
 
 export default function MainDashboardHub() {
   const router = useRouter();
@@ -40,6 +41,7 @@ export default function MainDashboardHub() {
   const [userEmail, setUserEmail] = useState('');
   const [animatingIcon, setAnimatingIcon] = useState<string | null>(null);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState<boolean>(false);
+  const { t } = useTranslation();
 
   // Sous-onglets actifs pour l'espace client
   const [activeClientTab, setActiveClientTab] = useState<'market' | 'social' | 'foundation' | 'reviews'>('market');

@@ -70,12 +70,15 @@ import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminEmergencyKillSwitch from '@/components/admin/AdminEmergencyKillSwitch';
 
 
+import { useTranslation } from '@/providers/GlobalAppProvider';
+
 export default function HomePage() {
   const { handleSignOut } = useAuthSignOut();
   const { isEmergencyLocked } = usePlatformEmergencyLock();
   const globalSettings = useGlobalSettings() as any;
   const isDarkMode = globalSettings?.isDarkMode ?? true;
   const toggleTheme = globalSettings?.toggleDarkMode ?? (() => {});
+  const { t } = useTranslation();
 
   // ✅ Accentuation réactive : se met à jour au clic sans rechargement de page
   const [accentColorHex, setAccentColorHex] = useState<string>(
@@ -457,9 +460,9 @@ export default function HomePage() {
                     <button
                       onClick={() => handleSignOut()}
                       className="px-3 py-2.5 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 font-bold text-xs uppercase flex items-center gap-1.5 transition-all cursor-pointer"
-                      title="Déconnexion"
+                      title={t('nav_logout')}
                     >
-                      <LogOut size={14} /> Déconnexion
+                      <LogOut size={14} /> {t('nav_logout')}
                     </button>
                   </div>
                 </header>

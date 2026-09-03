@@ -38,6 +38,17 @@ export default function AccountDeletionFaqModal({ isOpen, onClose, isDarkMode = 
     
     setLoading(true);
     try {
+      const { data: userAuth } = await supabase.auth.getUser();
+      if (userAuth?.user) {
+        // Enregistrement de l'enquête de suppression (Zéro Mock)
+        const { error: surveyError } = await supabase.from('account_deletion_surveys').insert({
+          user_id: userAuth.user.id,
+          reason,
+          feedback
+        });
+        if (surveyError) throw surveyError;
+      }
+
       // Appel de la fonction RPC souveraine
       const { data, error } = await supabase.rpc('client_self_delete_account', {
         p_departure_reason: reason,
