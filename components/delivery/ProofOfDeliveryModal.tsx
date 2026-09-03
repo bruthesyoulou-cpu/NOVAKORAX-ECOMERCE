@@ -8,12 +8,14 @@ import { toast } from 'sonner';
 
 type ProofOfDeliveryModalProps = {
   isOpen: boolean;
-  orderId: string;
+  orderId?: string;
+  order?: any; // Compatibilité avec DeliveryAppHub
   onClose: () => void;
   onSuccess: (hash?: any) => void;
 };
 
-export default function ProofOfDeliveryModal({ isOpen, orderId, onClose, onSuccess }: ProofOfDeliveryModalProps) {
+export default function ProofOfDeliveryModal({ isOpen, orderId, order, onClose, onSuccess }: ProofOfDeliveryModalProps) {
+  const actualOrderId = orderId || (order?.id as string) || 'UNKNOWN';
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [clientPinCode, setClientPinCode] = useState('');
@@ -101,7 +103,7 @@ export default function ProofOfDeliveryModal({ isOpen, orderId, onClose, onSucce
 
       // Transaction atomique : PoD + Déblocage des fonds
       const { data, error } = await supabase.rpc('confirm_delivery_and_release_funds', {
-        p_order_id: orderId,
+        p_order_id: actualOrderId,
         p_user_id: user.id,
         p_signature_svg: signatureSvgData,
         p_client_token: clientPinCode
@@ -133,7 +135,7 @@ export default function ProofOfDeliveryModal({ isOpen, orderId, onClose, onSucce
         <h3 className="text-xl font-black text-white uppercase tracking-wider mb-2 flex items-center gap-2">
           <ShieldCheck className="text-emerald-400" size={24} /> Validation PoD
         </h3>
-        <p className="text-xs text-slate-400 mb-6">Saisissez le PIN client et recueillez sa signature pour libérer les fonds de la commande <strong>#{orderId.split('-').pop()}</strong>.</p>
+        <p className="text-xs text-slate-400 mb-6">Saisissez le PIN client et recueillez sa signature pour libérer les fonds de la commande <strong>#{actualOrderId.split('-').pop()}</strong>.</p>
 
         <div className="space-y-4">
           <div>

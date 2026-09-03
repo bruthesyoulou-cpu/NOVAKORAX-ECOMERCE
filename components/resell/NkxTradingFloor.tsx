@@ -282,7 +282,7 @@ export default function NkxTradingFloor({ assetId = "asset-001" }: { assetId?: s
               <div key={ask.id} className="flex justify-between items-center p-3 rounded-xl bg-white/5 border border-white/5 hover:border-rose-500/30 transition-colors">
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-sm font-black text-white">{ask.size}</span>
-                  {ask.nfc_certified && <Lock size={12} className="text-[#00E5FF]" title="Certifié NFC" />}
+                  {ask.nfc_certified && <span title="Certifié NFC"><Lock size={12} className="text-[#00E5FF]" /></span>}
                 </div>
                 <span className="font-mono font-bold text-rose-400">{ask.price_fcfa.toLocaleString()} F</span>
               </div>
