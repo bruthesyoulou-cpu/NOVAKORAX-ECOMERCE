@@ -109,6 +109,19 @@ export default function EscrowManager({ isDarkMode = true, onRefreshStats }: Esc
 
   useEffect(() => {
     fetchEscrows();
+
+    const channel = supabase
+      .channel('admin:escrow-cdc')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'financial_escrows' }, () => {
+        toast.info("🔐 Smart Contract : Ligne de séquestre mise à jour (Temps Réel).");
+        fetchEscrows();
+        if (onRefreshStats) onRefreshStats();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   // Forcer la libération des fonds au vendeur

@@ -26,6 +26,21 @@ export default function FhtCampaignsAdmin() {
 
   useEffect(() => {
     fetchCampaigns();
+
+    const channel = supabase
+      .channel('admin:fht-campaigns-cdc')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'fht_campaigns' }, () => {
+        toast.info("❤️ Fondation FHT : Nouvelle action détectée. Jauge mise à jour en temps réel.");
+        fetchCampaigns();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'fht_donations' }, () => {
+        fetchCampaigns();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const fetchCampaigns = async () => {
