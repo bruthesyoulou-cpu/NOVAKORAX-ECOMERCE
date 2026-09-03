@@ -202,22 +202,21 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
         return;
       }
 
-      // 4. Récupérer la boutique associée à l'utilisateur
+      // 4. Récupérer la boutique et les données de l'atelier via la RPC Supabase
       try {
-        const { data: shops, error: shopError } = await supabase
-          .from('shops')
-          .select('*')
-          .eq('owner_id', userId);
-
-        if (!shopError && shops && shops.length > 0) {
-          const shop = shops[0];
-          setCurrentShop(shop);
-          // Aligner le niveau d'abonnement avec la valeur en base
-          const plan = (shop.subscription_plan === 'pro' ? 'business' : shop.subscription_plan) as StoreTier;
-          setVendorTier(plan || 'basic');
-          await loadShopData(shop.id);
+        const { data: hubData, error: hubError } = await supabase.rpc('get_vendor_hub_data', { p_user_id: userId });
+        
+        if (!hubError && hubData) {
+          if (hubData.shop) {
+            setCurrentShop(hubData.shop);
+            const plan = (hubData.shop.subscription_plan === 'pro' ? 'business' : hubData.shop.subscription_plan) as StoreTier;
+            setVendorTier(plan || 'basic');
+          }
+          if (hubData.products) setProducts(hubData.products);
+          if (hubData.deliveries) setDeliveries(hubData.deliveries);
+          if (hubData.followers_count !== undefined) setFollowerCount(hubData.followers_count);
         } else {
-          // Fallback sur le stockage local si RLS restreint la lecture directe
+          // Fallback sur le stockage local si la RPC échoue ou retourne vide
           if (typeof window !== 'undefined') {
             const savedShop = localStorage.getItem(`novakorax_shop_${userId}`);
             if (savedShop) {
@@ -225,59 +224,23 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
                 const parsedShop = JSON.parse(savedShop);
                 setCurrentShop(parsedShop);
                 setVendorTier((parsedShop.subscription_plan || 'basic') as StoreTier);
-              } catch (_) {
+              } catch (e) {
                 setCurrentShop(null);
               }
-            } else {
-              setCurrentShop(null);
             }
-          } else {
-            setCurrentShop(null);
           }
         }
-      } catch (err) {
-        console.warn("Info lecture boutique Supabase (mode secours actif) :", err);
-        setCurrentShop(null);
-      }
+      } catch (err) {}
 
       // Charger tous les livreurs de la plateforme
       await loadCouriers();
-    } catch (err) {
-      const error = err as Error;
-      console.warn("Initialisation du Hub Vendeur :", error.message);
-    } finally {
+    } catch (err) {} finally {
       setLoading(false);
     }
   }, []);
 
   const loadShopData = React.useCallback(async (shopId: string) => {
-    try {
-      // Charger les produits de la boutique
-      const { data: prodData } = await supabase
-        .from('products')
-        .select('*')
-        .eq('shop_id', shopId)
-        .order('created_at', { ascending: false });
-      if (prodData) setProducts(prodData);
-
-      // Charger les livraisons de la boutique
-      const { data: delData } = await supabase
-        .from('deliveries')
-        .select('*')
-        .eq('shop_id', shopId)
-        .order('created_at', { ascending: false });
-      if (delData) setDeliveries(delData);
-
-      // Charger le nombre d'abonnés
-      const { count } = await supabase
-        .from('shop_subscribers')
-        .select('*', { count: 'exact', head: true })
-        .eq('shop_id', shopId);
-      setFollowerCount(count || 0);
-    } catch (err) {
-      const error = err as Error;
-      console.error("Erreur de rafraîchissement des données :", error.message);
-    }
+    // Cette fonction n'est plus utile en mode RPC atomique
   }, []);
 
   const loadCouriers = React.useCallback(async () => {

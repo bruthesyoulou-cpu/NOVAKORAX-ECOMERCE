@@ -357,12 +357,12 @@ export default function MainDashboardHub() {
                     <div className="flex items-center space-x-3.5 mb-3.5">
                       <GlassMarketIcon size={56} className="flex-shrink-0" />
                       <div>
-                        <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white">Market</h3>
-                        <p className={`text-[10px] sm:text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Boutique en ligne</p>
+                        <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white">Espace Client</h3>
+                        <p className={`text-[10px] sm:text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Market & Social</p>
                       </div>
                     </div>
                     <p className={`text-xs sm:text-sm leading-relaxed ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
-                      Explorez les collections exclusives de vêtements et accessoires.
+                      Explorez le Market Streetwear, la cabine d'essayage AR, et vos réseaux sociaux intégrés.
                     </p>
                   </div>
 

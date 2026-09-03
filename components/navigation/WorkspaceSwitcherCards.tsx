@@ -82,7 +82,7 @@ export default function WorkspaceSwitcherCards({
     },
     {
       id: 'client' as WorkspaceRole,
-      title: t('nav_market') === 'nav_market' ? 'Espace Client' : t('nav_market'),
+      title: 'Espace Client',
       subtitle: 'Market & Social',
       badge: 'VIP Client',
       icon: <GlassClientSpaceIcon size={32} />,

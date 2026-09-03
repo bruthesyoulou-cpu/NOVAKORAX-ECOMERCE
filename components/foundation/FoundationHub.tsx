@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { Heart, Flame, Award, ShieldCheck, Sparkles, Store, Database, Trophy, Bell } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Heart, Flame, Award, ShieldCheck, Sparkles, Store, Database, Trophy, Bell, Box, Vote } from 'lucide-react';
+import { supabase } from '@/utils/supabaseClient';
 
 // Imports des sous-modules de la Fondation HT
 import CharityFeed from './CharityFeed';
@@ -10,25 +11,47 @@ import MemberStatus from './MemberStatus';
 import BlockchainTransparencyHub from './BlockchainTransparencyHub';
 import GamifiedCampaignsHub from './GamifiedCampaignsHub';
 import ImpactNotificationsHub from './ImpactNotificationsHub';
+import Solidarity3DLaunchpad from './Solidarity3DLaunchpad';
+import KarmaGovernanceVoting from './KarmaGovernanceVoting';
 
 type FoundationHubProps = {
   isDarkMode: boolean;
 };
 
 export default function FoundationHub({ isDarkMode }: FoundationHubProps) {
-  const [activeTab, setActiveTab] = useState<'feed' | 'donate' | 'status' | 'blockchain' | 'gamification' | 'notifications'>('feed');
+  const [activeTab, setActiveTab] = useState<'feed' | 'donate' | 'status' | 'blockchain' | 'gamification' | 'notifications' | 'launchpad' | 'governance'>('feed');
+  const [foundationData, setFoundationData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadFoundationData = async () => {
+      try {
+        const { data, error } = await supabase.rpc('get_foundation_portal_data');
+        if (!error && data && isMounted) {
+          setFoundationData(data);
+        }
+      } catch (err) {
+        // Fallback muet pour éviter les erreurs de build
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+    loadFoundationData();
+    return () => { isMounted = false; };
+  }, []);
 
   const tabs = [
     { id: 'feed', label: 'Fil Caritatif', icon: Flame, desc: 'Actualités & IA FHT' },
-    { id: 'donate', label: 'Espace de Dons', icon: Heart, desc: 'Paiements & Micro-dons' },
-    { id: 'status', label: 'Statut & Ambassadeur', icon: Award, desc: 'Badges & Avantages' },
+    { id: 'donate', label: 'Espace de Dons (2%)', icon: Heart, desc: 'Paiements & Micro-dons' },
     { id: 'blockchain', label: 'Traçabilité Blockchain', icon: Database, desc: 'Registre public & Hash TX' },
+    { id: 'launchpad', label: 'Launchpad 3D', icon: Box, desc: 'WebXR & Projets 3D' },
+    { id: 'governance', label: 'Vote Gouvernance', icon: Vote, desc: 'Décisions par Karma' },
     { id: 'gamification', label: 'Campagnes & Gamification', icon: Trophy, desc: 'Classement & Récompenses' },
-    { id: 'notifications', label: "Notifications d'Impact", icon: Bell, desc: 'Alertes live & Activité' },
   ];
 
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-8 animate-fadeIn pb-16 text-white">
+    <div className="w-full max-w-5xl mx-auto space-y-8 animate-fadeIn pb-16 text-white">
       
       {/* En-tête Principal du Hub Fondation HT */}
       <div className={`p-6 md:p-8 rounded-3xl border backdrop-blur-2xl shadow-2xl flex flex-wrap items-center justify-between gap-4 ${
@@ -46,14 +69,14 @@ export default function FoundationHub({ isDarkMode }: FoundationHubProps) {
               </span>
             </div>
             <p className="text-xs text-slate-400">
-              Actions humanitaires, campagnes solidaires et gouvernance intelligente par l'IA Master.
+              Actions humanitaires (Saly/Mbour), Launchpad 3D, et Démocratie par Korax Karma.
             </p>
           </div>
         </div>
       </div>
 
       {/* Barre de Navigation des Onglets de la Fondation */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -72,8 +95,8 @@ export default function FoundationHub({ isDarkMode }: FoundationHubProps) {
                 {isActive && <span className="w-2 h-2 rounded-full bg-[#FF7A00] animate-pulse" />}
               </div>
               <div className="space-y-0.5">
-                <h5 className="text-xs font-black text-white leading-snug">{tab.label}</h5>
-                <p className="text-[10px] text-slate-400 truncate">{tab.desc}</p>
+                <h5 className="text-[11px] font-black text-white leading-snug">{tab.label}</h5>
+                <p className="text-[9px] text-slate-400 truncate">{tab.desc}</p>
               </div>
             </button>
           );
@@ -82,12 +105,18 @@ export default function FoundationHub({ isDarkMode }: FoundationHubProps) {
 
       {/* Affichage Dynamique du Sous-Module Actif */}
       <div className="pt-2">
-        {activeTab === 'feed' && <CharityFeed isDarkMode={isDarkMode} />}
-        {activeTab === 'donate' && <DonationSpace isDarkMode={isDarkMode} />}
-        {activeTab === 'status' && <MemberStatus isDarkMode={isDarkMode} />}
-        {activeTab === 'blockchain' && <BlockchainTransparencyHub isDarkMode={isDarkMode} />}
-        {activeTab === 'gamification' && <GamifiedCampaignsHub isDarkMode={isDarkMode} />}
-        {activeTab === 'notifications' && <ImpactNotificationsHub isDarkMode={isDarkMode} />}
+        {loading ? (
+           <div className="p-8 text-center text-slate-400 animate-pulse text-sm">Chargement cryptographique des données de la fondation...</div>
+        ) : (
+          <>
+            {activeTab === 'feed' && <CharityFeed isDarkMode={isDarkMode} data={foundationData?.feed} />}
+            {activeTab === 'donate' && <DonationSpace isDarkMode={isDarkMode} data={foundationData?.donations} />}
+            {activeTab === 'blockchain' && <BlockchainTransparencyHub isDarkMode={isDarkMode} data={foundationData?.blockchain} />}
+            {activeTab === 'launchpad' && <Solidarity3DLaunchpad isDarkMode={isDarkMode} data={foundationData?.launchpad} />}
+            {activeTab === 'governance' && <KarmaGovernanceVoting isDarkMode={isDarkMode} proposals={foundationData?.proposals} />}
+            {activeTab === 'gamification' && <GamifiedCampaignsHub isDarkMode={isDarkMode} />}
+          </>
+        )}
       </div>
 
     </div>

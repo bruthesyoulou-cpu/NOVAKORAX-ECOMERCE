@@ -341,12 +341,6 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
     };
   }, []);
 
-  if (!isMounted) {
-    return null;
-  }
-
-  const unreadCount = notifications.filter(n => !n.read).length;
-
   const markAllNotificationsAsRead = () => {
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
     toast.success("Toutes les notifications ont été marquées comme lues.");
@@ -391,7 +385,13 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [fetchOrders]);
+
+  if (!isMounted) {
+    return null;
+  }
+
+  const unreadCount = notifications.filter(n => !n.read).length;
 
   const handleAcceptMission = async (mission: ActiveOrder) => {
     try {

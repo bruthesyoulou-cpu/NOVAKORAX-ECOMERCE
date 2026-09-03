@@ -10,6 +10,7 @@ import { usePlatformModuleControl } from '@/hooks/usePlatformModuleControl';
 import AppErrorBoundary, { ARFallbackView } from '@/components/ui/AppErrorBoundary';
 import SkeletonLoader from '@/components/ui/SkeletonLoader';
 import { triggerHaptic } from '@/utils/haptic';
+import { supabase } from '@/utils/supabaseClient';
 
 import ImageZoomLens from '../amazon/ImageZoomLens';
 import DeliveryCountdownBadge from '../amazon/DeliveryCountdownBadge';
@@ -116,93 +117,24 @@ export default function MarketCatalog({ isDarkMode, onAddToCart }: MarketCatalog
     });
   };
 
-  // Catalogue enrichi avec séparation stricte Officiel / Pro
-  const products: Product[] = [
-    {
-      id: 'prod-1',
-      name: 'Hoodie Oversize Cyberpunk Cyan',
-      price: 95000,
-      store: 'Boutique Officielle NOVAKORAX',
-      vendorName: 'Novakorax Official Flagship',
-      category: 'streetwear',
-      image: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=600&q=80',
-      stock: 14,
-      description: 'Conçu pour l’avant-garde urbaine, ce hoodie intègre un tissu technique respirant et des finitions lumineuses haute durabilité.',
-      features: ['100% Coton Organique', 'Coupe Oversize futuriste', 'Résistant à l’eau'],
-      rating: 4.9,
-      reviewsCount: 38,
-      sales: '124 ventes',
-      minKoraxScore: 620
-    },
-    {
-      id: 'prod-2',
-      name: 'Veste Bomber Urban Pro',
-      price: 65000,
-      store: 'Boutique NOVAKORAX PRO',
-      vendorName: 'CyberStreet Wear Pro',
-      category: 'streetwear',
-      image: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=600&q=80',
-      stock: 8,
-      description: 'Veste technique validée par la gouvernance IA Master. Isolation thermique avancée pour toutes vos sessions nocturnes.',
-      features: ['Poches multiples sécurisées', 'Doublure thermique', 'Design certifié Pro'],
-      rating: 4.7,
-      reviewsCount: 21,
-      sales: '85 ventes'
-    },
-    {
-      id: 'prod-3',
-      name: 'Casquette Snapback Novakorax X',
-      price: 25000,
-      store: 'Boutique Officielle NOVAKORAX',
-      vendorName: 'Heaven Terrence Foundation',
-      category: 'accessoire',
-      image: 'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?auto=format&fit=crop&w=600&q=80',
-      stock: 30,
-      description: 'L’accessoire indispensable pour parfaire votre style streetwear avec le sceau officiel de la marque.',
-      features: ['Ajustable', 'Broderie 3D haute densité', 'Anti-UV'],
-      rating: 4.8,
-      reviewsCount: 52,
-      sales: '210 ventes'
-    },
-    {
-      id: 'proto-1',
-      name: "Veste Holographique 'Nebula X'",
-      price: 52000,
-      store: 'Boutique Officielle NOVAKORAX',
-      vendorName: 'Novakorax Official Flagship',
-      category: 'streetwear',
-      image: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=600&q=80',
-      stock: 0,
-      description: 'Prototype en phase de vote Karma. Tissu holographique auto-réchauffant.',
-      features: ['Holographique', 'Auto-réchauffant'],
-      rating: 5.0,
-      reviewsCount: 0,
-      sales: '0 précommandes',
-      isPrototype: true,
-      karmaVotes: 420,
-      preorderTarget: 50,
-      preordersCount: 38
-    },
-    {
-      id: 'proto-2',
-      name: 'Sneakers Streetwear Bio-Matrix',
-      price: 65000,
-      store: 'Boutique NOVAKORAX PRO',
-      vendorName: 'CyberStreet Wear Pro',
-      category: 'streetwear',
-      image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=600&q=80',
-      stock: 0,
-      description: 'Prototype financé à 84%. Sneakers à semelle imprimée en 3D.',
-      features: ['Impression 3D', 'Bio-dégradable'],
-      rating: 4.8,
-      reviewsCount: 0,
-      sales: '0 précommandes',
-      isPrototype: true,
-      karmaVotes: 890,
-      preorderTarget: 100,
-      preordersCount: 84
-    }
-  ];
+  const [products, setProducts] = useState<Product[]>([]);
+
+  useEffect(() => {
+    const fetchCatalog = async () => {
+      try {
+        setLoading(true);
+        const { data, error } = await supabase.rpc('get_market_catalog');
+        if (!error && data) {
+          setProducts(data as Product[]);
+        }
+      } catch (err) {
+        // Fallback vide sans crash
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchCatalog();
+  }, []);
 
   useEffect(() => {
     const loadFavs = () => {

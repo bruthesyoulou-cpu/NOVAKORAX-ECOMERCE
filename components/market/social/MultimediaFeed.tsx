@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
+import { supabase } from '@/utils/supabaseClient';
 import { Video, Image as ImageIcon, Heart, Share2, Sparkles, Bot, Plus, Trash2, ShoppingBag, Radio, Glasses, MessageSquare, Flame, Send, ShieldCheck, Zap } from 'lucide-react';
 import ShareSmartCartModal from '../shared/ShareSmartCartModal';
 import ReelsViewer, { ReelProduct } from './ReelsViewer';
@@ -58,44 +59,40 @@ export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
   const [isSmartCartOpen, setIsSmartCartOpen] = useState<boolean>(false);
 
   // Posts du fil d'actu classique
-  const [posts, setPosts] = useState<MediaPost[]>([
-    {
-      id: 'post-1',
-      author: 'Novakorax Official',
-      role: 'Admin Officiel',
-      title: '🔴 LIVE LAUNCHING : Découverte exclusive du Drop 2026 en direct !',
-      type: 'live',
-      mediaUrl: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=800&q=80',
-      likes: 512,
-      comments: [
-        { id: 'c-1', author: 'Dominique K.', content: 'Incroyable cette collection !', date: 'Il y a 10 min', status: 'Validé par IA' }
-      ],
-      status: 'Vérifié & Recommandé par IA',
-      date: 'En direct • 1.2k spectateurs',
-      hasProductToBuy: true,
-      productName: 'Hoodie Cyberpunk Cyan',
-      productPrice: 95000,
-      storeOrigin: 'Boutique Officielle NOVAKORAX'
-    },
-    {
-      id: 'post-2',
-      author: 'Dakar Streetwear Lab',
-      role: 'Vendeur Pro Partenaire',
-      title: 'Reel 360° : Essayez virtuellement notre veste Bomber Urban Pro avec la technologie AR !',
-      type: 'video',
-      mediaUrl: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=800&q=80',
-      likes: 245,
-      comments: [
-        { id: 'c-2', author: 'Fatou S.', content: 'Qualité au top !', date: 'Il y a 1 heure', status: 'Validé par IA' }
-      ],
-      status: 'Vérifié & Recommandé par IA',
-      date: 'Il y a 3 heures',
-      hasProductToBuy: true,
-      productName: 'Veste Bomber Urban Pro',
-      productPrice: 65000,
-      storeOrigin: 'Boutique NOVAKORAX PRO'
-    }
-  ]);
+  const [posts, setPosts] = useState<MediaPost[]>([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchSocialPosts = async () => {
+      try {
+        const { data, error } = await supabase.from('social_posts').select('*').order('created_at', { ascending: false });
+        if (!error && data && isMounted) {
+          // Transform db format if necessary or assume it matches MediaPost interface
+          const formatted = data.map((item: any) => ({
+            id: item.id,
+            author: item.author || 'Novakorax Official',
+            role: item.role || 'Admin Officiel',
+            title: item.title,
+            type: item.type || 'video',
+            mediaUrl: item.media_url,
+            likes: item.likes || 0,
+            comments: item.comments || [],
+            status: item.status || 'Vérifié & Recommandé par IA',
+            date: item.live_status || 'En direct • 1.2k spectateurs',
+            hasProductToBuy: item.has_product_to_buy || false,
+            productName: item.product_name,
+            productPrice: item.product_price,
+            storeOrigin: item.store_origin || 'Boutique Officielle NOVAKORAX'
+          }));
+          setPosts(formatted);
+        }
+      } catch (err) {
+        // Fallback
+      }
+    };
+    fetchSocialPosts();
+    return () => { isMounted = false; };
+  }, []);
 
   useEffect(() => {
     const loadCart = () => {
@@ -115,14 +112,6 @@ export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
             quantity: 1,
             storeOrigin: 'Boutique Officielle NOVAKORAX',
             category: 'streetwear'
-          },
-          {
-            id: 'item-2',
-            name: 'Casquette Snapback Solar Pro',
-            price: 18500,
-            quantity: 2,
-            storeOrigin: 'Boutique NOVAKORAX PRO',
-            category: 'accessoires'
           }
         ];
         setCartItems(defaultCart as any);

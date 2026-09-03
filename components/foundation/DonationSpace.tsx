@@ -6,9 +6,10 @@ import { Heart, CreditCard, Sparkles, ShieldCheck, Gift, Check, ArrowRight, Doll
 
 type DonationSpaceProps = {
   isDarkMode: boolean;
+  data?: any;
 };
 
-export default function DonationSpace({ isDarkMode }: DonationSpaceProps) {
+export default function DonationSpace({ isDarkMode, data }: DonationSpaceProps) {
   const [donationType, setDonationType] = useState<'punctual' | 'subscription' | 'micro'>('punctual');
   const [amount, setAmount] = useState<number>(5000);
   const [customAmount, setCustomAmount] = useState<string>('');

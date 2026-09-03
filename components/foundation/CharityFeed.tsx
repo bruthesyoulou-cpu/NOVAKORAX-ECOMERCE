@@ -20,9 +20,10 @@ type Post = {
 
 type CharityFeedProps = {
   isDarkMode: boolean;
+  data?: any;
 };
 
-export default function CharityFeed({ isDarkMode }: CharityFeedProps) {
+export default function CharityFeed({ isDarkMode, data }: CharityFeedProps) {
   const [posts, setPosts] = useState<Post[]>([
     {
       id: 'post-1',
