@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Navigation, Store, User, Map, RefreshCw } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Navigation, Store, User, Map as MapIcon, RefreshCw } from 'lucide-react';
 import { triggerHapticClick } from '@/utils/haptic';
 
 type DeliveryMissionsMapProps = {
@@ -10,62 +10,116 @@ type DeliveryMissionsMapProps = {
   courierLocation?: { latitude: number; longitude: number } | null;
 };
 
+// Coordonnées de base (Brazzaville)
+const HUB_LAT = -4.2634;
+const HUB_LNG = 15.2429;
+const CLIENT_1_LAT = -4.2384;
+const CLIENT_1_LNG = 15.2789;
+const CLIENT_2_LAT = -4.2584;
+const CLIENT_2_LNG = 15.2509;
+
 export default function DeliveryMissionsMap({
   selectedOrderAddress,
   selectedOrderId,
   courierLocation
 }: DeliveryMissionsMapProps) {
-  const [zoom, setZoom] = useState(1);
   const [loading, setLoading] = useState(false);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapInstanceRef = useRef<any>(null);
+  const courierMarkerRef = useRef<any>(null);
 
-  // Position fictive du vendeur et du client basée sur la commande sélectionnée
-  const sellerPos = { x: 90, y: 150, label: "Boutique Officielle (Novakorax Hub)" };
   const clientPos = selectedOrderId === 'CMD-9082' 
-    ? { x: 280, y: 70, label: "Client : Jean-Marc M. (Plateau)" } 
-    : { x: 230, y: 210, label: "Client : Dominique K. (Liberté 6)" };
-
-  // Position animée du livreur
-  const [courierPos, setCourierPos] = useState({ x: 90, y: 150 });
+    ? { lat: CLIENT_1_LAT, lng: CLIENT_1_LNG } 
+    : { lat: CLIENT_2_LAT, lng: CLIENT_2_LNG };
 
   useEffect(() => {
-    // Si on change de commande, remettre le coursier au départ et animer le trajet
-    setCourierPos({ x: sellerPos.x, y: sellerPos.y });
-    
-    let frame = 0;
-    const interval = setInterval(() => {
-      frame += 1;
-      const progress = Math.min(frame / 60, 1); // 60 frames = 6 secondes
-      
-      setCourierPos({
-        x: sellerPos.x + (clientPos.x - sellerPos.x) * progress,
-        y: sellerPos.y + (clientPos.y - sellerPos.y) * progress
-      });
-
-      if (progress >= 1) {
-        clearInterval(interval);
+    if (!document.getElementById('leaflet-css')) {
+      const link = document.createElement('link');
+      link.id = 'leaflet-css';
+      link.rel = 'stylesheet';
+      link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(link);
+    }
+    if (!document.getElementById('leaflet-js')) {
+      const script = document.createElement('script');
+      script.id = 'leaflet-js';
+      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      script.onload = initMap;
+      document.head.appendChild(script);
+    } else if ((window as any).L && !mapInstanceRef.current) {
+      initMap();
+    }
+    return () => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
       }
-    }, 100);
+    };
+  }, []);
 
-    return () => clearInterval(interval);
+  const initMap = () => {
+    if (!mapContainerRef.current || mapInstanceRef.current) return;
+    const L = (window as any).L;
+    const map = L.map(mapContainerRef.current, { zoomControl: false }).setView([HUB_LAT, HUB_LNG], 13);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap',
+      className: 'map-tiles-dark-filter'
+    }).addTo(map);
+
+    const hubIcon = L.divIcon({ className: 'custom-icon', html: `<div style="background: #FF7A00; border: 2px solid white; color: white; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 10px;">H</div>` });
+    L.marker([HUB_LAT, HUB_LNG], { icon: hubIcon }).addTo(map).bindPopup("Hub Vendeur");
+
+    const clientIcon = L.divIcon({ className: 'custom-icon', html: `<div style="background: #00E5FF; border: 2px solid white; color: white; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 10px;">C</div>` });
+    L.marker([clientPos.lat, clientPos.lng], { icon: clientIcon }).addTo(map).bindPopup("Client : " + (selectedOrderAddress || 'En attente'));
+
+    const polyline = L.polyline([[HUB_LAT, HUB_LNG], [clientPos.lat, clientPos.lng]], { color: '#00E5FF', weight: 4, dashArray: '8, 8' }).addTo(map);
+    map.fitBounds(polyline.getBounds(), { padding: [50, 50] });
+
+    const courierIcon = L.divIcon({ className: 'courier-marker', html: `<div style="background: #10B981; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 15px rgba(16,185,129,0.8);"></div>`, iconSize: [16,16], iconAnchor: [8,8] });
+    courierMarkerRef.current = L.marker([HUB_LAT, HUB_LNG], { icon: courierIcon }).addTo(map);
+    
+    mapInstanceRef.current = map;
+  };
+
+  useEffect(() => {
+    if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+        initMap();
+    }
   }, [selectedOrderId]);
+
+  useEffect(() => {
+    if (courierMarkerRef.current && (window as any).L && courierLocation) {
+      courierMarkerRef.current.setLatLng([courierLocation.latitude, courierLocation.longitude]);
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.panTo([courierLocation.latitude, courierLocation.longitude], { animate: true });
+      }
+    }
+  }, [courierLocation]);
 
   const handleRecenter = () => {
     triggerHapticClick();
     setLoading(true);
-    setTimeout(() => {
-      setZoom(1);
-      setLoading(false);
-    }, 500);
+    if (mapInstanceRef.current) {
+        mapInstanceRef.current.panTo([HUB_LAT, HUB_LNG]);
+    }
+    setTimeout(() => setLoading(false), 500);
   };
 
   return (
     <div className="w-full rounded-3xl bg-black/40 border border-white/10 overflow-hidden flex flex-col relative min-h-[360px] backdrop-blur-xl">
-      {/* Barre d'action de la carte */}
-      <div className="p-3 border-b border-white/10 bg-black/30 flex items-center justify-between z-10">
+      <style dangerouslySetInnerHTML={{ __html: `
+        .map-tiles-dark-filter { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); }
+        .leaflet-container { background: #0a1f44; font-family: inherit; z-index: 10; }
+      `}} />
+      
+      <div className="p-3 border-b border-white/10 bg-black/30 flex items-center justify-between z-20 relative shadow-md">
         <div className="flex items-center gap-2">
-          <Map size={16} className="text-cyan-400" />
+          <MapIcon size={16} className="text-cyan-400" />
           <span className="text-xs font-mono font-bold text-slate-300">
-            Carte Interactive de Tournée {selectedOrderId ? `• ${selectedOrderId}` : ''}
+            Carte Interactive OpenStreetMap {selectedOrderId ? `• ${selectedOrderId}` : ''}
           </span>
         </div>
         
@@ -73,105 +127,20 @@ export default function DeliveryMissionsMap({
           onClick={handleRecenter}
           disabled={loading}
           className="p-1.5 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 transition-all text-slate-300 cursor-pointer flex items-center gap-1.5"
-          title="Recentre la carte"
+          title="Recentrer la carte"
         >
           <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
           <span className="text-[10px] font-mono">Recentrer</span>
         </button>
       </div>
 
-      {/* Rendu de la carte vectorielle haute définition (Simulateur GPS) */}
-      <div className="flex-1 w-full relative flex items-center justify-center p-4 bg-slate-950/60 overflow-hidden select-none">
+      <div className="flex-1 w-full relative bg-slate-950/60 overflow-hidden">
+        <div ref={mapContainerRef} className="absolute inset-0 w-full h-full" />
         
-        {/* Grille cartographique style Cyberpunk */}
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:24px_24px]" />
-
-        {/* Éléments SVG de tracé du trajet */}
-        <svg 
-          width="100%" 
-          height="100%" 
-          viewBox="0 0 360 280" 
-          className="absolute inset-0 transition-transform duration-300"
-          style={{ transform: `scale(${zoom})` }}
-        >
-          {/* Lignes de routes principales */}
-          <path d="M40,150 L200,150 L280,70" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="4" />
-          <path d="M90,100 L90,200 L230,210" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="4" />
-
-          {/* Tracé actif Vendeur -> Client */}
-          <line 
-            x1={sellerPos.x} 
-            y1={sellerPos.y} 
-            x2={clientPos.x} 
-            y2={clientPos.y} 
-            stroke="var(--accent-primary, #00E5FF)" 
-            strokeWidth="2.5" 
-            strokeDasharray="6,4"
-            className="animate-[dash_10s_linear_infinite]"
-          />
-
-          {/* Marqueur 1 : Vendeur (Shop Hub) */}
-          <g transform={`translate(${sellerPos.x}, ${sellerPos.y})`} className="cursor-pointer">
-            <circle r="14" fill="rgba(255, 122, 0, 0.15)" stroke="rgba(255, 122, 0, 0.3)" strokeWidth="1" />
-            <circle r="6" fill="#FF7A00" />
-          </g>
-
-          {/* Marqueur 2 : Client (Destination) */}
-          <g transform={`translate(${clientPos.x}, ${clientPos.y})`} className="cursor-pointer">
-            <circle r="16" fill="rgba(0, 229, 255, 0.15)" stroke="rgba(0, 229, 255, 0.4)" strokeWidth="1" className="animate-ping" />
-            <circle r="8" fill="#00E5FF" />
-          </g>
-
-          {/* Position active du livreur */}
-          <g transform={`translate(${courierPos.x}, ${courierPos.y})`}>
-            <circle r="10" fill="rgba(16, 185, 129, 0.3)" className="animate-pulse" />
-            <polygon points="0,-7 6,5 -6,5" fill="#10B981" />
-          </g>
-        </svg>
-
-        {/* Labels flottants */}
-        <div 
-          className="absolute text-[9px] font-bold font-mono px-2 py-0.5 rounded bg-black/80 border border-[#FF7A00]/30 text-[#FF7A00] flex items-center gap-1 transition-all"
-          style={{ 
-            left: `${(sellerPos.x / 360) * 100}%`, 
-            top: `${(sellerPos.y / 280) * 100 + 5}%`,
-            transform: 'translate(-50%, -100%)'
-          }}
-        >
-          <Store size={10} /> Hub Vendeur
-        </div>
-
-        <div 
-          className="absolute text-[9px] font-bold font-mono px-2 py-0.5 rounded bg-black/80 border border-cyan-500/30 text-cyan-400 flex items-center gap-1 transition-all"
-          style={{ 
-            left: `${(clientPos.x / 360) * 100}%`, 
-            top: `${(clientPos.y / 280) * 100 + 5}%`,
-            transform: 'translate(-50%, -100%)'
-          }}
-        >
-          <User size={10} /> Destinataire
-        </div>
-
-        {/* Boussole / Zoom Controls */}
-        <div className="absolute bottom-3 right-3 flex flex-col gap-1 z-10">
-          <button 
-            onClick={() => { triggerHapticClick(); setZoom(z => Math.min(z + 0.25, 2)); }}
-            className="w-8 h-8 rounded-lg bg-[#0A1F44]/90 border border-white/10 hover:border-cyan-400 text-white font-black text-sm flex items-center justify-center cursor-pointer shadow-lg"
-          >
-            +
-          </button>
-          <button 
-            onClick={() => { triggerHapticClick(); setZoom(z => Math.max(z - 0.25, 0.75)); }}
-            className="w-8 h-8 rounded-lg bg-[#0A1F44]/90 border border-white/10 hover:border-cyan-400 text-white font-black text-sm flex items-center justify-center cursor-pointer shadow-lg"
-          >
-            -
-          </button>
-        </div>
-
-        {/* Statut de livraison overlay */}
-        <div className="absolute top-3 left-3 bg-[#0A1F44]/90 border border-cyan-500/30 px-3 py-1.5 rounded-xl flex items-center gap-2 text-[10px] font-mono text-cyan-300 backdrop-blur shadow-md">
-          <Navigation size={12} className="animate-bounce" />
-          <span>Calcul d'itinéraire optimisé IA KATH en cours...</span>
+        <div className="absolute bottom-3 left-3 z-50 text-[10px] font-bold font-mono px-2 py-1 rounded bg-black/80 border border-white/10 text-slate-300 flex flex-col gap-1 pointer-events-none">
+          <div className="flex items-center gap-1.5 text-amber-500"><Store size={10} /> Hub Vendeur</div>
+          <div className="flex items-center gap-1.5 text-cyan-400"><User size={10} /> Client ({selectedOrderId || 'N/A'})</div>
+          <div className="flex items-center gap-1.5 text-emerald-400"><Navigation size={10} /> Livreur En Route</div>
         </div>
       </div>
     </div>

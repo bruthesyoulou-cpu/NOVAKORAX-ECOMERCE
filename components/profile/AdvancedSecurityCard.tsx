@@ -119,7 +119,6 @@ export default function AdvancedSecurityCard({ isDarkMode = true }: AdvancedSecu
 
     localStorage.setItem('nkx_user_pin', pinInput);
     toast.success(`🔐 Code PIN à ${pinInput.length} chiffres enregistré avec succès !`);
-    alert(`Code PIN enregistré avec succès !`);
     setShowPinModal(false);
     setPinInput('');
   };
@@ -143,89 +142,81 @@ export default function AdvancedSecurityCard({ isDarkMode = true }: AdvancedSecu
             className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-[#00E5FF] text-white font-black text-xs uppercase tracking-wider shadow-lg hover:scale-[1.01] transition-all cursor-pointer flex items-center justify-center gap-2"
           >
             <ShieldCheck size={16} />
-            <span>{passkeyLoading ? 'Enregistrement...' : 'Configurer Passkey Biométrique (Touch ID / Face ID)'}</span>
+            <span>{passkeyLoading ? 'Enregistrement...' : 'Configurer Passkey'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowPinModal(true)}
-            className="py-3 px-6 rounded-xl border border-[#FF7A00]/40 bg-[#FF7A00]/10 text-[#FF7A00] hover:bg-[#FF7A00]/20 font-black text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2"
+            className="flex-1 py-3 px-4 rounded-xl bg-slate-800/80 text-white font-black text-xs uppercase tracking-wider border border-white/10 shadow-lg hover:scale-[1.01] transition-all cursor-pointer flex items-center justify-center gap-2"
           >
-            <Lock size={16} />
-            <span>Définir mon Code PIN</span>
+            <KeyRound size={16} />
+            <span>Créer un Code PIN Hors-Ligne</span>
           </button>
         </div>
       </div>
 
-      {/* SECTION 2: MODIFICATION DU MOT DE PASSE */}
-      <div className="flex items-center gap-3 border-b border-white/10 pb-4">
-        <div className="p-3 rounded-2xl bg-gradient-to-br from-[#00E5FF]/20 to-[#FF7A00]/20 text-[#00E5FF] border border-[#00E5FF]/30">
-          <KeyRound size={24} />
-        </div>
-        <div>
-          <h3 className="text-lg font-black uppercase tracking-wider">Modification du Mot de Passe</h3>
-          <p className="text-xs text-slate-400">Mettre à jour le mot de passe de votre compte en session active</p>
-        </div>
-      </div>
-
-      <form onSubmit={handlePasswordUpdate} className="space-y-4 max-w-lg">
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-300 uppercase">Nouveau mot de passe (min 8 caractères) *</label>
-          <div className="relative">
-            <Lock size={16} className="absolute left-3.5 top-3.5 text-slate-400" />
-            <input
-              type={showPassword ? "text" : "password"}
-              required
-              minLength={8}
-              placeholder="••••••••"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full pl-10 pr-10 py-3 rounded-xl bg-black/50 border border-white/15 text-xs text-white focus:border-[#00E5FF] outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3.5 top-3.5 text-slate-400 hover:text-white"
-            >
-              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
+      {/* SECTION 2: PASSWORD CHANGE */}
+      <div className="border-b border-white/10 pb-6 space-y-4">
+        <h3 className="text-sm font-black uppercase tracking-wider text-[#00E5FF] flex items-center gap-2">
+          <Lock size={20} /> Modifier le Mot de Passe
+        </h3>
+        
+        <form onSubmit={handlePasswordUpdate} className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-xs uppercase tracking-wider font-bold opacity-70 ml-2">Nouveau Mot de passe</label>
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#00E5FF] transition-colors"
+                placeholder="Nouveau mot de passe"
+              />
+              <button 
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-3 opacity-50 hover:opacity-100"
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-300 uppercase">Confirmer le nouveau mot de passe *</label>
-          <div className="relative">
-            <Lock size={16} className="absolute left-3.5 top-3.5 text-slate-400" />
+          <div className="space-y-2">
+            <label className="text-xs uppercase tracking-wider font-bold opacity-70 ml-2">Confirmer le Mot de passe</label>
             <input
-              type={showPassword ? "text" : "password"}
-              required
-              minLength={8}
-              placeholder="••••••••"
+              type={showPassword ? 'text' : 'password'}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full pl-10 pr-10 py-3 rounded-xl bg-black/50 border border-white/15 text-xs text-white focus:border-[#00E5FF] outline-none"
+              className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#00E5FF] transition-colors"
+              placeholder="Confirmez le nouveau mot de passe"
             />
           </div>
-        </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg hover:scale-[1.01] transition-all cursor-pointer flex items-center justify-center gap-2"
-        >
-          {loading ? "Mise à jour..." : "Mettre à jour le mot de passe →"}
-        </button>
-      </form>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-3 px-4 rounded-xl bg-[#00E5FF] text-slate-900 font-black text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(0,229,255,0.3)] hover:shadow-[0_0_25px_rgba(0,229,255,0.5)] transition-all cursor-pointer flex items-center justify-center gap-2"
+          >
+            {loading ? 'Mise à jour...' : 'Confirmer le changement de mot de passe'}
+          </button>
+        </form>
+      </div>
 
-      {/* MODALE PAVÉ NUMÉRIQUE DÉFINITION CODE PIN */}
+      {/* SECTION 3: TÉLÉMÉTRIE ET MATÉRIEL (MODULE 24 - DEVICE BRIDGE) */}
+      <HardwareBridgeDiagnostics isDarkMode={isDarkMode} />
+
+      {/* MODAL PIN */}
       {showPinModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fadeIn">
-          <div className="w-full max-w-sm p-6 rounded-3xl bg-[#0A1F44] border border-[#FF7A00]/50 shadow-2xl space-y-5 text-white">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h4 className="text-xs font-black uppercase tracking-wider text-[#FF7A00]">Définir mon Code PIN Sécurisé</h4>
-              <button onClick={() => setShowPinModal(false)} className="text-slate-400 hover:text-white">✕</button>
-            </div>
-
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className={`w-full max-w-sm rounded-3xl p-6 border shadow-2xl ${
+            isDarkMode ? 'bg-[#0E244E] border-[#00E5FF]/30 text-white' : 'bg-white border-[#00E5FF]/30 text-slate-950'
+          }`}>
+            <h4 className="text-lg font-black uppercase tracking-wider text-[#00E5FF] mb-4 text-center">Créer un Code PIN</h4>
+            <p className="text-sm opacity-70 mb-6 text-center">
+              Ce code PIN servira pour l'accès d'urgence et le paiement hors ligne.
+            </p>
             <form onSubmit={handleSavePin} className="space-y-4">
               <div className="space-y-1">
                 <label className="text-xs text-slate-300">Code PIN (4 à 6 chiffres) :</label>

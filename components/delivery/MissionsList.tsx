@@ -19,6 +19,7 @@ type MissionsListProps = {
   missions: Mission[];
   selectedMissionId?: string | null;
   onSelectMission?: (mission: Mission) => void;
+  onAcceptMission?: (mission: Mission) => void;
   onCall?: (mission: Mission) => void;
   onChat?: (mission: Mission) => void;
   onDownloadPDF?: (mission: Mission) => void;
@@ -33,6 +34,7 @@ export default function MissionsList({
   missions,
   selectedMissionId,
   onSelectMission,
+  onAcceptMission,
   onCall,
   onChat,
   onDownloadPDF,
@@ -120,6 +122,17 @@ export default function MissionsList({
                 {/* Boutons d'actions - Affichés et actifs pour l'élément sélectionné */}
                 {isSelected && (
                   <div className="flex items-center gap-2 flex-wrap border-t border-white/10 pt-3 w-full">
+                    
+                    {/* Action Principale : Accepter (si en attente) */}
+                    {mission.status === 'pending' && onAcceptMission && (
+                      <button
+                        onClick={(e) => handleAction(onAcceptMission, mission, e)}
+                        className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 text-white font-black text-xs uppercase tracking-wider hover:opacity-90 transition-all shadow-[0_0_15px_rgba(16,185,129,0.3)] mb-2 sm:mb-0"
+                      >
+                        Accepter la Course
+                      </button>
+                    )}
+
                     {/* Action 1 : Appeler le client */}
                     <button
                       onClick={(e) => handleAction(onCall, mission, e)}

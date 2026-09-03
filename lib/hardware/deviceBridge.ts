@@ -50,79 +50,66 @@ function getAudioContext(): AudioContext | null {
 // ============================================================================
 
 /**
- * 🔊 1.1 Audio d'interface Web Audio API Pur (Zéro dépendance de fichier)
+ * 🔊 1.1 Synthétiseur Web Audio API Pur (Zéro dépendance de fichier) - 0 Latence
  */
-export function playAppSound(type: SoundType, volume: number = 0.3): void {
+export const playSystemTone = async (type: 'nfc_beep' | 'biometric_success' | 'alert' | 'haptic_click', volume = 0.4) => {
   try {
     const ctx = getAudioContext();
     if (!ctx) return;
+    if (ctx.state === 'suspended') await ctx.resume();
 
-    const gainNode = ctx.createGain();
-    gainNode.gain.setValueAtTime(Math.max(0.01, Math.min(volume, 1.0)), ctx.currentTime);
-    gainNode.connect(ctx.destination);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    
+    // Anticiper le RangeError sur iOS/WebKit
+    gain.gain.setValueAtTime(Math.max(0.0001, volume), ctx.currentTime);
+    
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    const now = ctx.currentTime;
 
     switch (type) {
-      case 'scan_success':
-      case 'nfc_beep': {
-        const osc1 = ctx.createOscillator();
-        osc1.type = 'sine';
-        osc1.frequency.setValueAtTime(1200, ctx.currentTime);
-        osc1.frequency.exponentialRampToValueAtTime(1800, ctx.currentTime + 0.12);
-        osc1.connect(gainNode);
-        osc1.start();
-        osc1.stop(ctx.currentTime + 0.15);
-
-        setTimeout(() => {
-          if (!ctx) return;
-          const osc2 = ctx.createOscillator();
-          osc2.type = 'triangle';
-          osc2.frequency.setValueAtTime(2400, ctx.currentTime);
-          osc2.connect(gainNode);
-          osc2.start();
-          osc2.stop(ctx.currentTime + 0.1);
-        }, 120);
-        break;
-      }
-
-      case 'payment_success':
-      case 'biometric_success': {
-        const freqs = [523.25, 659.25, 783.99, 1046.50];
-        freqs.forEach((f, idx) => {
-          const osc = ctx.createOscillator();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(f, ctx.currentTime + idx * 0.08);
-          osc.connect(gainNode);
-          osc.start(ctx.currentTime + idx * 0.08);
-          osc.stop(ctx.currentTime + idx * 0.08 + 0.25);
-        });
-        break;
-      }
-
-      case 'alert': {
-        const osc = ctx.createOscillator();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(440, ctx.currentTime);
-        osc.frequency.linearRampToValueAtTime(220, ctx.currentTime + 0.25);
-        osc.connect(gainNode);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.25);
-        break;
-      }
-
-      case 'click':
-      default: {
-        const osc = ctx.createOscillator();
+      case 'nfc_beep':
+        // Fréquence précise : NFC = 880Hz
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(800, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.04);
-        osc.connect(gainNode);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.04);
+        osc.frequency.setValueAtTime(880, now);
+        osc.start(now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+        osc.stop(now + 0.16);
         break;
-      }
+
+      case 'biometric_success':
+        // Fréquence précise : Biométrie = 1046Hz
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1046, now);
+        osc.start(now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+        osc.stop(now + 0.21);
+        break;
+
+      case 'alert':
+        // Fréquence précise : Alerte = 440Hz
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(440, now);
+        osc.start(now);
+        gain.gain.linearRampToValueAtTime(0.0001, now + 0.3);
+        osc.stop(now + 0.31);
+        break;
+
+      case 'haptic_click':
+        // Fréquence précise : Clic = 220Hz
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(220, now);
+        osc.start(now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+        osc.stop(now + 0.06);
+        break;
     }
-  } catch (_) {}
-}
+  } catch (err) {
+    console.warn('[AudioSynthesizer] Erreur:', err);
+  }
+};
 
 /**
  * 📳 1.2 Retours Haptiques (Micro-vibrations 20ms)

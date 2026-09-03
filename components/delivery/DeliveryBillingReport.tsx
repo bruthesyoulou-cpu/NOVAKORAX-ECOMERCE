@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/utils/supabaseClient';
 import { Receipt, CreditCard, Smartphone, Coins, Download, CheckCircle2 } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 
 type DeliveryBillingReportProps = {
   isDarkMode: boolean;
@@ -76,6 +77,21 @@ export default function DeliveryBillingReport({ isDarkMode }: DeliveryBillingRep
     };
   }, []);
 
+  const handleExportPDF = () => {
+    const doc = new jsPDF();
+    doc.setFontSize(16);
+    doc.text("Facturation & Reglements Logistiques", 14, 20);
+    
+    let yPos = 35;
+    doc.setFontSize(10);
+    billingData.forEach((item, index) => {
+      doc.text(`ID: ${item.id} | Commande: ${item.order} | Livreur: ${item.courier} | Montant: ${item.amount} | Statut: ${item.status}`, 14, yPos);
+      yPos += 10;
+    });
+
+    doc.save("Rapport_Facturation_Novakorax.pdf");
+  };
+
   return (
     <div className={`p-6 rounded-3xl border backdrop-blur-xl shadow-xl space-y-6 ${
       isDarkMode ? 'bg-[#0E244E]/90 border-cyan-500/30 text-white' : 'bg-white border-slate-200 text-slate-950'
@@ -93,7 +109,7 @@ export default function DeliveryBillingReport({ isDarkMode }: DeliveryBillingRep
         </div>
 
         <button 
-          onClick={() => alert("Téléchargement du rapport comptable...")}
+          onClick={handleExportPDF}
           className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-black uppercase flex items-center gap-2 transition-all cursor-pointer"
         >
           <Download size={14} /> Exporter PDF

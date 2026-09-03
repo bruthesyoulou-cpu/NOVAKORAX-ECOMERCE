@@ -2,9 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/utils/supabaseClient';
-import CourierKycValidationCard from './delivery/CourierKycValidationCard';
-import DeliverySyncWidget from './delivery/DeliverySyncWidget';
-import ConnectionProofMatrixDelivery from './delivery/ConnectionProofMatrixDelivery';
+import CourierKycValidationCard from '../delivery/CourierKycValidationCard';
+import DeliverySyncWidget from '../delivery/DeliverySyncWidget';
+import ConnectionProofMatrixDelivery from '../delivery/ConnectionProofMatrixDelivery';
+import CreateParcelModal from '../../delivery/CreateParcelModal';
 
 // Imports des composants "lourds" existants pour conserver l'écosystème riche
 import { 
@@ -15,7 +16,8 @@ import {
   DeliveryAIPreferences 
 } from '@/components/delivery';
 
-import { Truck } from 'lucide-react';
+import { Truck, PlusCircle } from 'lucide-react';
+import { triggerHapticClick } from '@/utils/haptic';
 
 interface AdminDeliveriesTabProps {
   isDarkMode: boolean;
@@ -35,6 +37,7 @@ type ActiveCourier = {
 export default function AdminDeliveriesTab({ isDarkMode }: AdminDeliveriesTabProps) {
   const [activeCouriers, setActiveCouriers] = useState<ActiveCourier[]>([]);
   const [loadingCouriers, setLoadingCouriers] = useState(true);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   useEffect(() => {
     fetchActiveCouriers();
@@ -58,6 +61,17 @@ export default function AdminDeliveriesTab({ isDarkMode }: AdminDeliveriesTabPro
   return (
     <div className={`space-y-6 animate-fadeIn ${isDarkMode ? 'text-slate-100' : 'text-slate-900'}`}>
       
+      {/* BOUTON D'ACTION PRINCIPAL : CRÉER UN COLIS */}
+      <div className="flex justify-end">
+        <button
+          onClick={() => { triggerHapticClick(); setIsCreateModalOpen(true); }}
+          className="px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-cyan-500/25 transition-transform hover:scale-105"
+        >
+          <PlusCircle size={20} />
+          Nouveau Dispatch (Colis)
+        </button>
+      </div>
+
       {/* SECTION 1: Validation Identités (Card 22) */}
       <CourierKycValidationCard />
 
@@ -120,6 +134,13 @@ export default function AdminDeliveriesTab({ isDarkMode }: AdminDeliveriesTabPro
 
       {/* MATRICE DE PREUVE BDD */}
       <ConnectionProofMatrixDelivery isDarkMode={isDarkMode} />
+
+      {/* Modale de création de colis (Zéro Mock) */}
+      <CreateParcelModal 
+        isOpen={isCreateModalOpen} 
+        onClose={() => setIsCreateModalOpen(false)} 
+        isDarkMode={isDarkMode} 
+      />
 
     </div>
   );

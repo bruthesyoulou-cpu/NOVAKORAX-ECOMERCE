@@ -351,10 +351,72 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
     toast.success("Toutes les notifications ont été marquées comme lues.");
   };
 
-  const ordersList: ActiveOrder[] = [
-    { id: 'CMD-9081', client: 'Dominique Kathleen', clientPhone: '+242 06 500 1122', address: '14 Avenue des Palmiers, Brazzaville', items: '2x Hoodies Novakorax Edition Limitée', amount: '2 500 FCFA' },
-    { id: 'CMD-9082', client: 'Jean-Marc M.', clientPhone: '+242 05 800 3344', address: 'Rue de la Paix, Immeuble Zenith', items: '1x Casquette Brodée Corvus', amount: '1 500 FCFA' }
-  ];
+  const [ordersList, setOrdersList] = useState<ActiveOrder[]>([]);
+  
+  const fetchOrders = React.useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('deliveries')
+        .select('*')
+        .in('status', ['pending', 'assigned', 'in_transit']);
+      
+      if (data && !error) {
+        const formattedOrders = data.map(d => ({
+          id: d.order_number,
+          client: d.receiver_name,
+          clientPhone: d.receiver_phone,
+          address: d.receiver_address,
+          items: `Colis ${d.parcel_type}`,
+          amount: `${d.cash_to_collect} FCFA`,
+          status: d.status
+        }));
+        setOrdersList(formattedOrders);
+      }
+    } catch (err) {}
+  }, []);
+
+  useEffect(() => {
+    fetchOrders();
+
+    // 2. Realtime subscription via Broadcast (or Postgres changes)
+    // We already broadcast 'new_parcel_alert' on 'novakorax-delivery-gps'
+    const channel = supabase.channel('novakorax-delivery-gps-orders');
+    channel.on('broadcast', { event: 'new_parcel_alert' }, (payload) => {
+      // Re-fetch to get the fresh data when a new parcel is broadcasted
+      fetchOrders();
+      toast.success('Nouveau colis disponible sur le réseau !');
+    }).subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const handleAcceptMission = async (mission: ActiveOrder) => {
+    try {
+      toast.loading("Assignation de la course...");
+      const { error } = await supabase
+        .from('deliveries')
+        .update({ status: 'assigned', courier_id: authEmail || 'COUR-01' })
+        .eq('order_number', mission.id);
+
+      toast.dismiss();
+      if (error) {
+        console.error(error);
+        toast.error("Échec de l'assignation.");
+      } else {
+        toast.success(`La course ${mission.id} vous est maintenant assignée !`);
+        // Notify others
+        supabase.channel('novakorax-delivery-gps-orders').send({
+          type: 'broadcast',
+          event: 'new_parcel_alert',
+          payload: { order_number: mission.id }
+        });
+      }
+    } catch (err) {
+      toast.dismiss();
+    }
+  };
 
   const handleRegisterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -651,6 +713,7 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
                   missions={ordersList}
                   selectedMissionId={selectedMission?.id}
                   onSelectMission={(mission) => setSelectedMission(mission)}
+                  onAcceptMission={handleAcceptMission}
                   onCall={(mission) => setActiveCallOrder(mission)}
                   onChat={(mission) => setActiveChatOrder(mission)}
                   onDownloadPDF={(mission) => handleExportInvoicePDF(mission)}
@@ -691,7 +754,7 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
                   </div>
                 ))}
                 
-                {selectedMission && (
+                {selectedMission && selectedMission.status !== 'pending' && (
                   <div className="p-4 rounded-2xl bg-white/5 border border-[#00E5FF]/20 flex items-center justify-between gap-3">
                     <div>
                       <p className="text-xs font-bold text-white">Prêt à valider : {selectedMission.id}</p>
@@ -723,10 +786,12 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
               <ProofOfDeliveryModal 
                 isOpen={true} 
                 onClose={() => setActiveSection('missions')} 
-                order={selectedOrder}
+                order={selectedMission ? { id: selectedMission.id, client: selectedMission.client, amount: selectedMission.amount } : undefined}
                 onSuccess={(hash) => {
-                  setBlockchainHash(hash);
+                  toast.success(`Hash généré : ${hash}`);
                   setActiveSection('missions');
+                  setSelectedMission(null);
+                  fetchOrders();
                 }}
               />
             )}

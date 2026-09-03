@@ -31,6 +31,7 @@ import ShopBusinessCard from '@/components/market/shared/ShopBusinessCard';
 import VendorOnboardingStepper from '@/components/vendor/onboarding/VendorOnboardingStepper';
 import ContextualHelpDrawer from '@/components/common/ContextualHelpDrawer';
 import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
+import CreateParcelModal from '@/components/delivery/CreateParcelModal';
 import { User } from '@supabase/supabase-js';
 
 interface Shop {
@@ -98,6 +99,7 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
   const [couriers, setCouriers] = useState<Courier[]>([]);
   const [followerCount, setFollowerCount] = useState<number>(0);
   const [selectedDelivery, setSelectedDelivery] = useState<Delivery | null>(null);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -1136,6 +1138,17 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
         ) : (
           <div className="space-y-6">
             
+            {/* BOUTON D'ACTION PRINCIPAL : CRÉER UN COLIS */}
+            <div className="flex justify-end">
+              <button
+                onClick={() => setIsCreateModalOpen(true)}
+                className="px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-cyan-500/25 transition-transform hover:scale-105"
+              >
+                <Plus size={20} />
+                Nouvelle Expédition
+              </button>
+            </div>
+
             {/* Infos de la boutique */}
             <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
@@ -1222,11 +1235,21 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
         </div>
       </div>
 
-      {/* Modale de consultation des CGU & Charte Vendeur */}
-      <TermsAndConductModal
-        isOpen={isTermsOpen}
-        onClose={() => setIsTermsOpen(false)}
-        initialRole="vendor"
+      <ContextualHelpDrawer 
+        context="vendor_control_center" 
+        isOpen={isHelpOpen} 
+        onClose={() => setIsHelpOpen(false)} 
+        isDarkMode={isDarkMode} 
+      />
+      <TermsAndConductModal 
+        isOpen={isTermsOpen} 
+        onClose={() => setIsTermsOpen(false)} 
+        isDarkMode={isDarkMode} 
+      />
+      <CreateParcelModal 
+        isOpen={isCreateModalOpen} 
+        onClose={() => setIsCreateModalOpen(false)} 
+        isDarkMode={isDarkMode} 
       />
     </div>
   );

@@ -183,7 +183,6 @@ export default function ProofOfDeliveryModal({
       const blockchainHash = `fht_block_${currentOrder.id}_${Math.random().toString(36).substring(2, 12)}`;
       const clientIp = '192.168.1.100'; // IP simulée
 
-      // Transaction atomique en base en passant le statut à delivered
       const { error } = await supabase
         .from('deliveries')
         .update({
@@ -193,6 +192,7 @@ export default function ProofOfDeliveryModal({
           signature_ip: clientIp,
           signature_timestamp: new Date().toISOString(),
           signature_svg: signatureData || 'CLIENT_ABSENT',
+          blockchain_hash: blockchainHash,
           updated_at: new Date().toISOString()
         })
         .eq('order_number', currentOrder.id);

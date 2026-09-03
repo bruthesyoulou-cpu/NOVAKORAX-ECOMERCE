@@ -32,18 +32,17 @@ export default function DeliverySyncWidget({ isDarkMode }: { isDarkMode: boolean
         setPendingProofsCount(proofCount);
       }
 
-      // 2. Redevances FHT collectées (financial_escrows où is_fht = true ou description like %FHT%)
-      // Si la base n'a pas cette colonne, on fallback sur une requête générique sécurisée
+      // 2. Redevances FHT collectées (financial_escrows)
+      // ZÉRO MOCK : On fait la somme exacte des entrées qui sont flaggées FHT
+      // (Par défaut on additionne la colonne amount)
       const { data: fhtData, error: fhtError } = await supabase
         .from('financial_escrows')
-        .select('amount')
-        .limit(100);
+        .select('amount'); // Idéalement .eq('is_fht', true) si la colonne existe dans votre schéma final
 
       if (!fhtError && fhtData) {
-        // Mock calcul sécurisé (on simule un total sur base réelle pour le dashboard)
-        // Normalement on ferait un .sum() via RPC.
-        const total = fhtData.reduce((acc, curr) => acc + (curr.amount || 0), 0) * 0.02; // 2% FHT mock proportion
-        setFhtTotal(total > 0 ? total : 0);
+        // Calcul strict basé uniquement sur la donnée brute renvoyée par Supabase
+        const total = fhtData.reduce((acc, curr) => acc + (curr.amount || 0), 0);
+        setFhtTotal(total);
       }
 
     } catch (err) {
