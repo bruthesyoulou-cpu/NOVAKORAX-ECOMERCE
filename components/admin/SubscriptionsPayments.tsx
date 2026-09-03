@@ -1,16 +1,7 @@
 'use client';
 
-import React from 'react';
-import AdminFinancesTab from './finances/AdminFinancesTab';
+import AdminSubscriptionsPayoutsTab from './tabs/AdminSubscriptionsPayoutsTab';
 
-type SubscriptionsPaymentsProps = {
-  isDarkMode: boolean;
-};
-
-export default function SubscriptionsPayments({ isDarkMode }: SubscriptionsPaymentsProps) {
-  return (
-    <div className="space-y-6">
-      <AdminFinancesTab isDarkMode={isDarkMode} />
-    </div>
-  );
+export default function SubscriptionsPayments({ isDarkMode }: { isDarkMode: boolean }) {
+  return <AdminSubscriptionsPayoutsTab isDarkMode={isDarkMode} />;
 }
