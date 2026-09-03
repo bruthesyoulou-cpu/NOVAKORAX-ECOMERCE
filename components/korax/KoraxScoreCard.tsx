@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { ShieldCheck, Sparkles, Trophy, Heart, ShoppingBag, Video, Bot, Award, ArrowUpRight } from 'lucide-react';
+import { supabase } from '@/utils/supabaseClient';
 
 import KoraxKarmaBadge from '@/components/market/shared/KoraxKarmaBadge';
 import { GlassTrophyIcon } from '@/components/ui/icons/ProfileGlassmorphicIcons';
@@ -16,6 +17,31 @@ export default function KoraxScoreCard({ isDarkMode }: KoraxScoreCardProps) {
   const [userKarma, setUserKarma] = useState<number>(285);
   const [userLevel, setUserLevel] = useState<string>('Ambassadeur Solidaire Or 🌟');
   const [isBoosting, setIsBoosting] = useState<boolean>(false);
+
+  // NO NOUVEAU DESIGN, JUSTE LA CONNEXION AUX VRAIES DONNÉES EN ARRIÈRE-PLAN
+  useEffect(() => {
+    const fetchRealData = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        let activeUserId = user?.id || (typeof window !== 'undefined' ? localStorage.getItem('novakorax_collab_user_id') : null);
+        
+        if (activeUserId) {
+          const { data: shops } = await supabase.from('shops').select('id').or(`user_id.eq.${activeUserId},owner_id.eq.${activeUserId}`).limit(1);
+          if (shops && shops.length > 0) {
+            const { data: scoreData } = await supabase.from('vendor_korax_scores').select('*').eq('shop_id', shops[0].id).single();
+            if (scoreData) {
+              setUserScore(scoreData.global_score || 785);
+              setUserKarma(scoreData.fht_karma_points || 285);
+              if (scoreData.global_score >= 900) setUserLevel('Guardian de la Cité 🛡️');
+              else if (scoreData.global_score >= 700) setUserLevel('Élite Platinum 💎');
+              else setUserLevel('Ambassadeur Solidaire Or 🌟');
+            }
+          }
+        }
+      } catch (e) {}
+    };
+    fetchRealData();
+  }, []);
 
   const handleSimulateActivityBoost = () => {
     setIsBoosting(true);
