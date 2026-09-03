@@ -10,6 +10,7 @@ import CartIcon from '@/components/ui/icons/CartIcon';
 import DecryptedText from '@/components/ui/animations/DecryptedText';
 import TiltCard from '@/components/ui/animations/TiltCard';
 import Spotlight from '@/components/ui/animations/Spotlight';
+import ARVirtualFitting from './ARVirtualFitting';
 
 type StoreFrontViewProps = {
   isDarkMode: boolean;
@@ -29,15 +30,16 @@ type OfficialProduct = {
   imageUrl?: string;
   isCollector?: boolean;
   blockchainHash?: string;
+  model_3d_url?: string;
 };
 
 export default function StoreFrontView({ isDarkMode, storeName = "Novakorax Ecosystem Official Flagship", onBack, onAddToCart }: StoreFrontViewProps) {
   const [isTermsOpen, setIsTermsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'catalog' | 'media' | 'followers' | 'transparency' | 'subscription'>('catalog');
   
-  // États e-commerce & abonnements
   const [favorites, setFavorites] = useState<string[]>([]);
   const [isFollowing, setIsFollowing] = useState<boolean>(false);
+  const [arProduct, setArProduct] = useState<OfficialProduct | null>(null);
   const [followerCount, setFollowerCount] = useState<number>(1245);
   const [isVipSubscribed, setIsVipSubscribed] = useState<boolean>(false);
   const [subscriptionTier, setSubscriptionTier] = useState<'free' | 'vip_monthly' | 'vip_lifetime'>('free');
@@ -465,6 +467,12 @@ export default function StoreFrontView({ isDarkMode, storeName = "Novakorax Ecos
                           </div>
 
                           <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => setArProduct(p)}
+                              className="px-4 py-2.5 rounded-xl bg-purple-500/20 border border-purple-500/40 text-purple-300 font-bold text-[10px] uppercase cursor-pointer hover:bg-purple-500/30 flex items-center gap-1.5 shadow-[0_0_15px_rgba(168,85,247,0.3)] transition-all"
+                            >
+                              🕶️ ESSAYAGE 3D / AR
+                            </button>
                             {p.isCollector && (
                               <button 
                                 onClick={() => toast.success(`🎲 Inscription au Tirage Anti-Bots (Raffle) validée ! Votre ticket VRF sécurisé a été généré.`)}
@@ -727,6 +735,18 @@ export default function StoreFrontView({ isDarkMode, storeName = "Novakorax Ecos
             </button>
           </div>
         </div>
+      )}
+
+      {arProduct && (
+        <ARVirtualFitting 
+          product={arProduct}
+          isOpen={true}
+          onClose={() => setArProduct(null)}
+          onAddToCart={(prod, size) => {
+            onAddToCart && onAddToCart({ name: `${prod.name} (Taille ${size})`, price: prod.price, storeOrigin: storeName });
+          }}
+          isDarkMode={isDarkMode}
+        />
       )}
 
       {isChatOpen && (
