@@ -1,141 +1,147 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { ToggleLeft, ToggleRight, Sparkles, Video, Users, HelpCircle, ShieldAlert } from 'lucide-react';
+import { ToggleLeft, ToggleRight, Loader2, Sparkles, Box, ShieldCheck, Map, Users } from 'lucide-react';
+import { supabase } from '@/utils/supabaseClient';
 
 type FeatureFlag = {
-  name: string;
-  key: string;
+  id: string;
+  flag_key: string;
+  flag_name: string;
   is_enabled: boolean;
   description: string;
 };
 
-type FeatureFlagsGridProps = {
-  isDarkMode: boolean;
-};
-
-const DEFAULT_FLAGS: FeatureFlag[] = [
-  {
-    name: 'Cabine AR 3D',
-    key: 'ar_fitting_room',
-    is_enabled: true,
-    description: 'Permet aux clients d\'essayer virtuellement des vêtements en 3D via réalité augmentée.',
-  },
-  {
-    name: 'In-Stream Shopping Reels',
-    key: 'shopping_reels',
-    is_enabled: true,
-    description: 'Flux de reels/courtes vidéos avec achat direct de produits en cours de lecture.',
-  },
-  {
-    name: 'Panier Collaboratif Temps Réel',
-    key: 'collaborative_cart',
-    is_enabled: true,
-    description: 'Synchronisation instantanée du panier partagé entre amis.',
-  },
-  {
-    name: 'Tirages Anti-Bots (Raffles)',
-    key: 'anti_bot_raffles',
-    is_enabled: true,
-    description: 'Obligation de passer par un tirage au sort VRF pour l\'achat de pièces ultra-limitées.',
-  }
-];
-
-export default function FeatureFlagsGrid({ isDarkMode }: FeatureFlagsGridProps) {
+export default function FeatureFlagsGrid({ isDarkMode }: { isDarkMode: boolean }) {
   const [flags, setFlags] = useState<FeatureFlag[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [toggling, setToggling] = useState<string | null>(null);
 
   useEffect(() => {
-    const savedFlags = localStorage.getItem('novakorax_feature_flags');
-    if (savedFlags) {
+    const getSession = async () => {
       try {
-        setFlags(JSON.parse(savedFlags));
-      } catch (e) {
-        setFlags(DEFAULT_FLAGS);
-      }
-    } else {
-      setFlags(DEFAULT_FLAGS);
-      localStorage.setItem('novakorax_feature_flags', JSON.stringify(DEFAULT_FLAGS));
-    }
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) setCurrentUser(session.user);
+      } catch (err) {}
+    };
+    getSession();
   }, []);
 
-  const handleToggle = (key: string) => {
-    const updated = flags.map((flag) => {
-      if (flag.key === key) {
-        const nextState = !flag.is_enabled;
-        toast.success(`Feature Flag [${flag.name}] ${nextState ? 'activé' : 'désactivé'} !`);
-        return { ...flag, is_enabled: nextState };
+  const fetchFlags = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('app_feature_flags')
+        .select('*')
+        .order('flag_name', { ascending: true });
+
+      if (!error && data) {
+        setFlags(data);
+      } else {
+        setFlags([]);
       }
-      return flag;
-    });
+    } catch (err) {
+      setFlags([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    setFlags(updated);
-    localStorage.setItem('novakorax_feature_flags', JSON.stringify(updated));
+  useEffect(() => {
+    fetchFlags();
 
-    // Déclencher un événement global pour propagation temps réel sur d'autres composants
-    window.dispatchEvent(new CustomEvent('novakorax_feature_flags_updated', { detail: { key, flags: updated } }));
-    window.dispatchEvent(new Event('storage'));
+    const channel = supabase
+      .channel('admin:feature-flags')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'app_feature_flags' }, () => {
+        fetchFlags();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const handleToggle = async (flagKey: string, currentStatus: boolean) => {
+    if (!currentUser) {
+      toast.error("Non autorisé.");
+      return;
+    }
+
+    setToggling(flagKey);
+    try {
+      const { error } = await supabase.rpc('toggle_feature_flag_live', {
+        p_flag_key: flagKey,
+        p_enabled: !currentStatus,
+        p_admin_id: currentUser.id
+      });
+
+      if (!error) {
+        toast.success(`🎛️ IA Master : Le module a été ${!currentStatus ? 'activé' : 'désactivé'} en direct !`);
+        fetchFlags();
+      } else {
+        toast.error("Échec de la bascule du module.");
+      }
+    } catch (err) {
+      toast.error("Erreur réseau RPC.");
+    } finally {
+      setToggling(null);
+    }
   };
 
   const getIcon = (key: string) => {
-    switch (key) {
-      case 'ar_fitting_room':
-        return <Sparkles size={20} className="text-cyan-400" />;
-      case 'shopping_reels':
-        return <Video size={20} className="text-purple-400" />;
-      case 'collaborative_cart':
-        return <Users size={20} className="text-amber-400" />;
-      case 'anti_bot_raffles':
-        return <ShieldAlert size={20} className="text-rose-400" />;
-      default:
-        return <HelpCircle size={20} className="text-slate-400" />;
-    }
+    if (key.includes('market')) return <Box size={20} />;
+    if (key.includes('ar') || key.includes('3d')) return <Sparkles size={20} />;
+    if (key.includes('delivery') || key.includes('gps')) return <Map size={20} />;
+    if (key.includes('fht') || key.includes('foundation')) return <ShieldCheck size={20} />;
+    if (key.includes('cart') || key.includes('collaborative')) return <Users size={20} />;
+    return <ToggleRight size={20} />;
   };
 
-  return (
-    <div className={`p-6 rounded-3xl border space-y-6 ${
-      isDarkMode ? 'bg-[#0A1F44]/75 border-[#00E5FF]/30 text-white' : 'bg-white border-[#FF7A00]/30 text-slate-900'
-    }`}>
-      <div className="border-b border-white/10 pb-4 flex justify-between items-center">
-        <div>
-          <h3 className="text-base font-black uppercase tracking-wider text-[#00E5FF]">
-            Feature Flags & Pilotage à Chaud
-          </h3>
-          <p className="text-xs text-slate-400 mt-1">Configurez l'activation instantanée des fonctionnalités globales.</p>
-        </div>
-      </div>
+  if (loading && flags.length === 0) {
+    return <div className="text-center p-8 text-slate-400 font-mono animate-pulse">Chargement des Feature Flags...</div>;
+  }
 
+  return (
+    <div className="space-y-4">
+      <h4 className="font-bold flex items-center gap-2 text-indigo-400"><ToggleRight size={18} /> CONSOLE DES FEATURE FLAGS</h4>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {flags.map((flag) => (
-          <div
-            key={flag.key}
-            className="p-5 rounded-2xl bg-black/40 border border-white/10 flex items-start justify-between gap-4 transition-all hover:border-[#00E5FF]/40"
-          >
+        {flags.length > 0 ? flags.map(flag => (
+          <div key={flag.id} className={`p-4 rounded-xl border flex items-center justify-between transition-all ${
+            flag.is_enabled ? 'bg-indigo-500/10 border-indigo-500/30' : 'bg-black/40 border-white/10 opacity-70'
+          }`}>
             <div className="flex items-start gap-3">
-              <div className="p-2.5 rounded-xl bg-white/5 shrink-0 mt-0.5">
-                {getIcon(flag.key)}
+              <div className={flag.is_enabled ? 'text-indigo-400' : 'text-slate-500'}>
+                {getIcon(flag.flag_key)}
               </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-white">{flag.name}</h4>
-                <p className="text-xs text-slate-400 leading-relaxed max-w-[280px]">{flag.description}</p>
-                <span className="inline-block text-[9px] font-mono text-cyan-400/80 bg-cyan-950/40 px-2 py-0.5 rounded border border-cyan-900/30">
-                  key: {flag.key}
-                </span>
+              <div>
+                <h5 className="font-bold text-sm text-white">{flag.flag_name}</h5>
+                <p className="text-[10px] text-slate-400 mt-1 line-clamp-1">{flag.description}</p>
+                <code className="text-[9px] text-indigo-300/50 mt-1 block">{flag.flag_key}</code>
               </div>
             </div>
-
-            <button
-              onClick={() => handleToggle(flag.key)}
-              className="p-1 rounded-xl text-slate-400 hover:text-white cursor-pointer transition-colors"
+            
+            <button 
+              onClick={() => handleToggle(flag.flag_key, flag.is_enabled)}
+              disabled={toggling === flag.flag_key}
+              className={`p-2 rounded-xl transition-all ${
+                toggling === flag.flag_key ? 'opacity-50 cursor-not-allowed' : 'hover:bg-white/10'
+              }`}
             >
-              {flag.is_enabled ? (
-                <ToggleRight size={38} className="text-cyan-400" />
+              {toggling === flag.flag_key ? (
+                 <Loader2 size={24} className="animate-spin text-slate-400" />
+              ) : flag.is_enabled ? (
+                 <ToggleRight size={28} className="text-emerald-400" />
               ) : (
-                <ToggleLeft size={38} className="text-slate-500" />
+                 <ToggleLeft size={28} className="text-slate-500" />
               )}
             </button>
           </div>
-        ))}
+        )) : (
+          <div className="col-span-2 text-center p-4 text-slate-400 bg-black/20 rounded-xl border border-white/5">Aucun feature flag configuré en base.</div>
+        )}
       </div>
     </div>
   );
