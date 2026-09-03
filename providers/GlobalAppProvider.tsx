@@ -92,7 +92,25 @@ export function GlobalAppProvider({ children }: { children: ReactNode }) {
       || localStorage.getItem('nkx_user_accent_color')
       || localStorage.getItem('novakorax_accent')
       || 'cyan';
-    const savedLang   = (localStorage.getItem('novakorax_user_lang') as AppLanguage) || 'fr';
+    
+    // Détection auto-langue et récupération
+    let savedLang = (localStorage.getItem('nkx_language') || localStorage.getItem('novakorax_user_lang')) as AppLanguage;
+    if (!savedLang) {
+      const browserLang = navigator.language.slice(0, 2).toLowerCase();
+      // On valide si c'est une langue supportée, sinon 'fr' par défaut
+      if (['fr', 'en', 'es', 'wo', 'ln', 'ar', 'sw', 'lar'].includes(browserLang)) {
+        savedLang = browserLang as AppLanguage;
+      } else {
+        savedLang = 'fr';
+      }
+      localStorage.setItem('nkx_language', savedLang);
+      localStorage.setItem('novakorax_user_lang', savedLang);
+    }
+    
+    // Mémorisation Triple Couche : Set Cookie nkx_lang
+    document.cookie = `nkx_lang=${savedLang}; path=/; max-age=31536000; SameSite=Lax`;
+    document.documentElement.lang = savedLang;
+
     const savedTextile = localStorage.getItem('nkx_animated_textile') !== 'false';
 
     setThemeState(savedTheme);
@@ -185,6 +203,7 @@ export function GlobalAppProvider({ children }: { children: ReactNode }) {
     if (typeof window !== 'undefined') {
       localStorage.setItem('nkx_language', lang);
       localStorage.setItem('novakorax_user_lang', lang);
+      document.cookie = `nkx_lang=${lang}; path=/; max-age=31536000; SameSite=Lax`;
       document.documentElement.lang = lang;
       window.dispatchEvent(new CustomEvent('novakorax_language_changed', { detail: lang }));
     }

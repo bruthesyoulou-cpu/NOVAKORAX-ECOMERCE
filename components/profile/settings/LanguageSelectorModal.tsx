@@ -3,13 +3,14 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Globe, Download, Check, ShieldAlert } from 'lucide-react';
+import { useGlobalApp } from '@/providers/GlobalAppProvider';
 
 type LanguageSelectorModalProps = {
   isDarkMode: boolean;
 };
 
 export default function LanguageSelectorModal({ isDarkMode }: LanguageSelectorModalProps) {
-  const [currentLang, setCurrentLang] = useState('fr');
+  const { language, setLanguage } = useGlobalApp();
   const [downloadedLangs, setDownloadedLangs] = useState<string[]>(['wo', 'ln']);
 
   const baseLanguages = [
@@ -30,8 +31,7 @@ export default function LanguageSelectorModal({ isDarkMode }: LanguageSelectorMo
   ];
 
   const handleSelectLanguage = (code: string, label: string) => {
-    setCurrentLang(code);
-    toast.success(`🌍 Langue globale mise à jour : ${label} (Appliquée sur toute l'app sauf Panel Admin).`);
+    setLanguage(code as any);
   };
 
   const handleDownloadLanguage = (code: string, label: string) => {
@@ -40,7 +40,7 @@ export default function LanguageSelectorModal({ isDarkMode }: LanguageSelectorMo
     } else {
       setDownloadedLangs([...downloadedLangs, code]);
       toast.success(`📥 Pack de langue "${label}" téléchargé et activé par IA Master !`);
-      setCurrentLang(code);
+      setLanguage(code as any);
     }
   };
 
@@ -71,60 +71,59 @@ export default function LanguageSelectorModal({ isDarkMode }: LanguageSelectorMo
             <button
               key={lang.code}
               onClick={() => handleSelectLanguage(lang.code, lang.label)}
-              className={`p-3.5 rounded-2xl border flex items-center justify-between transition-all cursor-pointer ${
-                currentLang === lang.code
-                  ? 'bg-gradient-to-r from-cyan-500/20 to-blue-500/20 border-cyan-500 text-cyan-300 font-bold shadow-[0_0_15px_rgba(0,229,255,0.2)]'
-                  : 'bg-black/20 border-white/10 hover:border-white/30 text-slate-300'
+              className={`p-3 rounded-2xl border text-left flex items-center justify-between transition-all cursor-pointer ${
+                language === lang.code
+                  ? 'bg-cyan-500/10 border-cyan-500/50 text-cyan-400 shadow-[0_0_15px_rgba(0,229,255,0.15)]'
+                  : 'bg-black/20 border-white/5 hover:bg-white/5'
               }`}
             >
               <div className="flex items-center gap-3">
                 <span className="text-xl">{lang.flag}</span>
-                <div className="text-left">
-                  <div className="text-xs font-bold">{lang.label}</div>
-                  <div className="text-[10px] text-slate-400 font-mono">{lang.native}</div>
+                <div>
+                  <span className="text-sm font-bold block">{lang.label}</span>
+                  <span className="text-xs opacity-50 font-mono">{lang.native}</span>
                 </div>
               </div>
-              {currentLang === lang.code && <Check size={16} className="text-cyan-400" />}
+              {language === lang.code && <Check size={16} />}
             </button>
           ))}
         </div>
-      </div>
 
-      {/* Langues téléchargeables */}
-      <div className="space-y-3 pt-2">
-        <h5 className="text-xs font-bold uppercase tracking-wider text-slate-400">Langues Téléchargeables (Modules IA Master)</h5>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {downloadableLanguages.map((lang) => {
-            const isDownloaded = downloadedLangs.includes(lang.code);
-            const isActive = currentLang === lang.code;
+        {/* Extensions IA — Langues en Cloud */}
+        <div className="pt-4 border-t border-white/10">
+          <h5 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 flex items-center gap-2">
+            <Download size={14} /> Téléchargement IA Cloud (Instant)
+          </h5>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {downloadableLanguages.map((lang) => {
+              const isDownloaded = downloadedLangs.includes(lang.code);
+              const isActive = language === lang.code;
 
-            return (
-              <button
-                key={lang.code}
-                onClick={() => handleDownloadLanguage(lang.code, lang.label)}
-                className={`p-3 rounded-xl border flex items-center justify-between transition-all cursor-pointer ${
-                  isActive
-                    ? 'bg-gradient-to-r from-orange-500/20 to-amber-500/20 border-orange-500 text-orange-300 font-bold'
-                    : isDownloaded
-                    ? 'bg-black/20 border-emerald-500/30 text-slate-300 hover:border-emerald-500'
-                    : 'bg-black/10 border-white/5 text-slate-400 hover:bg-black/30'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-lg">{lang.flag}</span>
-                  <div className="text-left">
-                    <div className="text-xs font-bold">{lang.label}</div>
-                    <div className="text-[9px] text-slate-400">{isDownloaded ? 'Installé' : 'Télécharger'}</div>
+              return (
+                <button
+                  key={lang.code}
+                  onClick={() => handleDownloadLanguage(lang.code, lang.label)}
+                  className={`p-2.5 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
+                    isActive
+                      ? 'bg-cyan-500/10 border-cyan-500/50 text-cyan-400'
+                      : isDownloaded
+                      ? 'bg-black/20 border-white/10 hover:bg-white/5'
+                      : 'bg-black/40 border-dashed border-white/10 text-slate-500 hover:text-white hover:border-white/30'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-lg">{lang.flag}</span>
+                    <span className="text-xs font-bold">{lang.label}</span>
                   </div>
-                </div>
-                {isActive ? (
-                  <Check size={14} className="text-orange-400" />
-                ) : !isDownloaded ? (
-                  <Download size={14} className="text-slate-400" />
-                ) : null}
-              </button>
-            );
-          })}
+                  {isActive ? (
+                    <Check size={14} />
+                  ) : !isDownloaded ? (
+                    <Download size={14} className="opacity-50" />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

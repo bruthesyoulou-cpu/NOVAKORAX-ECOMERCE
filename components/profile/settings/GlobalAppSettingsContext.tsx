@@ -40,24 +40,13 @@ export function GlobalAppSettingsProvider({ children }: { children: React.ReactN
   useEffect(() => {
     if (typeof document !== 'undefined') {
       const root = document.documentElement;
-      root.style.setProperty('--accent-primary', accentColor);
-      root.style.setProperty('--accent-glow', `${accentColor}55`);
-      root.style.setProperty('--accent-border', `${accentColor}66`);
-      root.style.setProperty('--app-accent', accentColor);
-      
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('nkx_accent_color', accentColor);
-        localStorage.setItem('nkx_user_accent_color', accentColor);
-        localStorage.setItem('novakorax_accent', accentColor);
-      }
-
       if (highContrast) {
         root.classList.add('high-contrast');
       } else {
         root.classList.remove('high-contrast');
       }
     }
-  }, [accentColor, highContrast]);
+  }, [highContrast]);
 
   return (
     <GlobalAppSettingsContext.Provider

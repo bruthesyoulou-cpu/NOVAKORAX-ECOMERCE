@@ -30,12 +30,13 @@ import TermsAndConductModal from '@/components/legal/TermsAndConductModal';
 import ComprehensiveInlineGuideSection from '@/components/help/ComprehensiveInlineGuideSection';
 import SentinelErrorBoundary from '@/components/common/SentinelErrorBoundary';
 import WorkspaceSwitcherCards from '@/components/navigation/WorkspaceSwitcherCards';
-import { useTranslation } from '@/providers/GlobalAppProvider';
+import { useTranslation, useGlobalApp } from '@/providers/GlobalAppProvider';
 
 export default function MainDashboardHub() {
   const router = useRouter();
   const { handleSignOut } = useAuthSignOut();
-  const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
+  const { theme, toggleTheme } = useGlobalApp();
+  const isDarkMode = theme === 'dark';
   const [isTermsOpen, setIsTermsOpen] = useState<boolean>(false);
   const [userRole, setUserRole] = useState<'client' | 'vendeur' | 'livreur' | 'home'>('home');
   const [userEmail, setUserEmail] = useState('');
@@ -106,7 +107,12 @@ export default function MainDashboardHub() {
     const prefs = loadDevicePreferences();
     setSoundEnabled(prefs.audioSoundEnabled);
     setHapticsEnabled(prefs.hapticVibrationEnabled);
-    setIsDarkMode(prefs.systemTheme === 'dark');
+    
+    // We synchronize the global theme if device prefs differ initially
+    if (prefs.systemTheme && prefs.systemTheme !== theme) {
+      // It's handled by GlobalAppProvider, so we don't strictly need to set it here
+      // to avoid double triggers, but we respect the global theme now.
+    }
 
     let session = localStorage.getItem('novakorax_user_session');
     if (!session && typeof window !== 'undefined') {
@@ -123,17 +129,12 @@ export default function MainDashboardHub() {
         console.error("Erreur de session", e);
       }
     }
-  }, []);
+  }, [theme]); // add theme to dependencies so it's fresh
 
   const handleToggleTheme = () => {
-    const nextTheme = !isDarkMode;
-    setIsDarkMode(nextTheme);
+    toggleTheme();
     triggerHaptic('light');
     if (soundEnabled) playSystemTone('haptic_click', 0.2);
-    saveDevicePreferences({
-      ...loadDevicePreferences(),
-      systemTheme: nextTheme ? 'dark' : 'light',
-    });
   };
 
   const handleToggleSound = () => {

@@ -70,20 +70,19 @@ import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminEmergencyKillSwitch from '@/components/admin/AdminEmergencyKillSwitch';
 
 
-import { useTranslation } from '@/providers/GlobalAppProvider';
+import { useTranslation, useGlobalApp } from '@/providers/GlobalAppProvider';
 
 export default function HomePage() {
   const { handleSignOut } = useAuthSignOut();
   const { isEmergencyLocked } = usePlatformEmergencyLock();
-  const globalSettings = useGlobalSettings() as any;
-  const isDarkMode = globalSettings?.isDarkMode ?? true;
-  const toggleTheme = globalSettings?.toggleDarkMode ?? (() => {});
+  const { theme, toggleTheme } = useGlobalApp();
+  const isDarkMode = theme === 'dark';
   const { t } = useTranslation();
 
   // ✅ Accentuation réactive : se met à jour au clic sans rechargement de page
   const [accentColorHex, setAccentColorHex] = useState<string>(
     typeof window !== 'undefined'
-      ? (localStorage.getItem('nkx_accent_color') || globalSettings?.accentColor || '#00F0FF')
+      ? (localStorage.getItem('nkx_accent_color') || '#00F0FF')
       : '#00F0FF'
   );
 
