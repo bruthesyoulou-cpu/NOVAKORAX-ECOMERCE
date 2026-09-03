@@ -19,6 +19,7 @@ type FormData = {
   email: string;
   password: string;
   confirmPassword: string;
+  legalConsent: boolean;
 };
 
 export default function RegisterClientModal({ isOpen, onClose, onSuccess }: RegisterClientModalProps) {
@@ -75,6 +76,16 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
           authData.session.refresh_token,
           data.email
         );
+        
+        // Tracabilité CDP / RGPD
+        try {
+          await supabase.from('user_legal_consents').insert({
+            user_id: authData.user?.id,
+            accepted_terms_version: 'v1.0',
+            accepted_privacy_version: 'v1.0',
+            user_agent: navigator.userAgent
+          });
+        } catch (err) {}
       }
 
       toast.success("✨ Inscription client express réussie !");
@@ -218,6 +229,21 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
                 {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
+          </div>
+
+          {/* CHECKBOX CONSENTEMENT JURIDIQUE */}
+          <div className="mt-4 p-4 rounded-xl bg-black/40 border border-white/5 flex items-start gap-3">
+            <div className="pt-0.5">
+              <input
+                type="checkbox"
+                id="legal-consent"
+                {...register('legalConsent', { required: true })}
+                className="w-4 h-4 rounded border-white/20 bg-black/50 accent-[#00E5FF] cursor-pointer"
+              />
+            </div>
+            <label htmlFor="legal-consent" className="text-[10px] text-slate-300 leading-relaxed cursor-pointer select-none">
+              En m'inscrivant, j'accepte sans réserve les <a href="/terms" target="_blank" className="text-[#00E5FF] hover:underline">Conditions Générales de Vente (CGV)</a> et la <a href="/privacy" target="_blank" className="text-[#00E5FF] hover:underline">Politique de Confidentialité</a>. J'accepte que mes données soient traitées conformément aux normes de la CDP.
+            </label>
           </div>
 
           <button
