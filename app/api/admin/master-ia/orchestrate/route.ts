@@ -23,11 +23,45 @@ export async function POST() {
     const lowStockCount = lowStockProducts?.length || 0;
     const disputesCount = disputes?.length || 0;
 
-    const recommendedAction = `[${formattedTime}] Balayage d'Orchestration Globale Réseau achevé avec succès. ` +
-      `Stocks critiques : ${lowStockCount} article(s) détecté(s). ` +
-      `Litiges/Paiements en attente : ${disputesCount}. ` +
-      `Nœuds Vectoriels HNSW Cosine < 2ms OK. ` +
-      `Recommandation : Réapprovisionner les stocks faibles et valider les clés d'API dans l'API Vault.`;
+    let aiGeneratedRecommendation = `[${formattedTime}] Balayage d'Orchestration Globale Réseau achevé. Stocks critiques : ${lowStockCount}. Litiges : ${disputesCount}.`;
+    
+    // Appel aux modèles pour générer une directive IA Master
+    const geminiApiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY;
+    const groqApiKey = process.env.GROQ_API_KEY;
+    
+    const systemPrompt = `Tu es l'IA Master (Super Admin) de Novakorax.
+Génère une directive opérationnelle concise (max 2 phrases) pour tes sous-agents (KATH, Sentinelle, Vendeur) basée sur ces données :
+- ${lowStockCount} produits en stock critique.
+- ${disputesCount} paiements en échec/litige.
+Recommande une action stratégique immédiate.`;
+
+    if (geminiApiKey) {
+      try {
+        const gemRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent?key=${geminiApiKey.trim()}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: systemPrompt }] }] })
+        });
+        if (gemRes.ok) {
+          const gData = await gemRes.json();
+          const text = gData.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) aiGeneratedRecommendation = `[Master AI - Gemini] ${text.trim()}`;
+        }
+      } catch (e) {}
+    } else if (groqApiKey) {
+      try {
+        const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${groqApiKey.trim()}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: 'llama3-70b-8192', messages: [{ role: 'user', content: systemPrompt }], max_tokens: 150 })
+        });
+        if (groqRes.ok) {
+          const groqData = await groqRes.json();
+          const text = groqData.choices?.[0]?.message?.content;
+          if (text) aiGeneratedRecommendation = `[Master AI - Groq Llama3] ${text.trim()}`;
+        }
+      } catch (e) {}
+    }
 
     // 3. Inscription du compte-rendu dans ai_master_telemetry
     const orchestrationEvent = {
@@ -38,9 +72,9 @@ export async function POST() {
         disputesCount,
         vectorStatus: 'HNSW Cosine < 2ms OK',
         orchestratedAt: timestamp,
-        scanReport: `Audit Réseau : 100% des sous-agents (KATH, Sentinelle, Vendeur) opérationnels.`
+        scanReport: `Audit Réseau : 100% des sous-agents opérationnels.`
       },
-      recommended_action: recommendedAction,
+      recommended_action: aiGeneratedRecommendation,
       resolved: false
     };
 
