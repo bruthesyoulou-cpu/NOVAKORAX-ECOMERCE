@@ -12,6 +12,7 @@ import SplashScreenWrapper from "@/components/ui/animations/SplashScreenWrapper"
 import AppErrorBoundary from "@/components/ui/AppErrorBoundary";
 import AnimatedTextileBackground from "@/components/ui/AnimatedTextileBackground";
 import HolographicOverlay from "@/components/ui/holographic/HolographicOverlay";
+import PwaInstallPromptBanner from "@/components/pwa/PwaInstallPromptBanner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -26,6 +27,12 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Novakorax — Market Streetwear & Fondation FHT",
   description: "La plateforme streetwear de luxe collaborative : Market, Drops, Panier Collaboratif, Fondation FHT et Super Hub Admin.",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Novakorax"
+  }
 };
 
 /**
@@ -109,6 +116,7 @@ export default function RootLayout({
                   <AppErrorBoundary>
                     <SentinelGlobalListener />
                     <SplashScreenWrapper />
+                    <PwaInstallPromptBanner />
                     {children}
                   </AppErrorBoundary>
                 </InactivityProvider>
