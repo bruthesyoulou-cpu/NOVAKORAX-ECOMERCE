@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:flow": "npx tsx scripts/test_golden_flow_e2e.ts"
   },
   "dependencies": {
     "lucide-react": "^1.26.0",
