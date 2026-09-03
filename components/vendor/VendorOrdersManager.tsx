@@ -1,106 +1,153 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { supabase } from '@/utils/supabaseClient';
-import { toast } from 'sonner';
-import { ShoppingBag, CheckCircle, QrCode, X } from 'lucide-react';
+import { Package, Truck, CheckCircle2, QrCode } from 'lucide-react';
+import { playSystemTone } from '@/lib/hardware/audioSynthesizer';
+import { triggerHapticClick } from '@/utils/haptic';
 
-export interface VendorOrder {
+type Order = {
   id: string;
   customer_name: string;
-  total_amount: number;
-  status: string;
-  created_at: string;
-}
+  customer_phone: string;
+  net_amount: number;
+  status: 'preparing' | 'in_transit' | 'delivered';
+};
 
-export default function VendorOrdersManager({ shopId }: { shopId: string }) {
-  const [orders, setOrders] = useState<VendorOrder[]>([]);
-  const [qrModal, setQrModal] = useState<{ isOpen: boolean, orderId: string | null }>({ isOpen: false, orderId: null });
+export default function VendorOrdersManager({ shopId, onNewOrderAlert }: { shopId: string, onNewOrderAlert: () => void }) {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchOrders = async () => {
+    try {
+      const { data, error } = await supabase.rpc('get_vendor_kanban_orders', { p_shop_id: shopId });
+      if (!error && data) {
+        setOrders(data);
+      }
+    } catch (err) {}
+    setLoading(false);
+  };
 
   useEffect(() => {
-    const fetchOrders = async () => {
-      try {
-        const { data, error } = await supabase.from('orders').select('*').eq('shop_id', shopId).eq('status', 'pending');
-        if (data && !error) setOrders(data as VendorOrder[]);
-      } catch (err) { console.warn(err); }
-    };
     fetchOrders();
 
+    // Écoute WebSockets : Détection d'une nouvelle commande ou paiement validé
     const channel = supabase.channel(`orders:vendor-${shopId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders', filter: `shop_id=eq.${shopId}` }, (payload) => {
-        const newOrder = payload.new as VendorOrder;
-        setOrders(prev => [newOrder, ...prev]);
-        toast.success(`Nouvelle commande de ${newOrder.customer_name} !`);
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'orders',
+        filter: `shop_id=eq.${shopId}`
+      }, (payload: any) => {
+        if (payload.new && payload.new.order_status === 'paid') {
+          // ALERTE TEMPS RÉEL
+          playSystemTone('cash_register');
+          onNewOrderAlert();
+          // Re-fetch orders for the Kanban
+          fetchOrders();
+        } else {
+          fetchOrders();
+        }
       })
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [shopId]);
 
-  const handleMarkReady = async (orderId: string) => {
+  const advanceStatus = async (orderId: string, currentStatus: string) => {
+    triggerHapticClick();
+    let nextStatus = 'ready_for_pickup';
+    if (currentStatus === 'in_transit') nextStatus = 'delivered'; // Exemple de flux
+
     try {
-      const { error } = await supabase.from('orders').update({ status: 'ready_for_pickup' }).eq('id', orderId);
+      const { error } = await supabase.rpc('advance_vendor_order_status', {
+        p_order_id: orderId,
+        p_shop_id: shopId,
+        p_next_status: nextStatus
+      });
       if (!error) {
-        setOrders(prev => prev.filter(o => o.id !== orderId));
-        setQrModal({ isOpen: true, orderId });
-        toast.success("Commande prête ! Le livreur est notifié.");
+        fetchOrders(); // Sync
       }
-    } catch (err: unknown) {
-      toast.error("Erreur réseau.");
-    }
+    } catch (err) {}
   };
 
+  const preparingOrders = orders.filter(o => o.status === 'preparing' || (o as any).order_status === 'paid' || (o as any).status === 'paid');
+  const transitOrders = orders.filter(o => o.status === 'in_transit' || (o as any).order_status === 'ready_for_pickup');
+  const deliveredOrders = orders.filter(o => o.status === 'delivered' || (o as any).order_status === 'delivered');
+
+  if (loading) {
+    return <div className="h-64 flex items-center justify-center border border-white/10 rounded-2xl bg-white/5 animate-pulse" />;
+  }
+
   return (
-    <div className="space-y-6 animate-fadeIn">
-      <div className="flex items-center gap-3 border-b border-white/10 pb-4">
-        <div className="p-2.5 rounded-xl border bg-orange-500/15 border-orange-500/30">
-          <ShoppingBag size={24} className="text-orange-400" />
-        </div>
-        <div>
-          <h2 className="text-lg font-black uppercase tracking-wider text-white">Flux des Commandes en Direct</h2>
-          <p className="text-xs text-slate-400 font-mono flex items-center gap-2">
-             Écoute WebSocket active sur orders:vendor-{shopId.substring(0,6)}...
-          </p>
-        </div>
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+      
+      {/* Colonne 1 : À PRÉPARER */}
+      <div className="bg-black/40 border border-emerald-500/30 rounded-3xl p-4 flex flex-col gap-4">
+        <h3 className="text-emerald-400 font-black text-sm uppercase tracking-widest flex items-center gap-2">
+          <Package size={16} /> À préparer <span className="ml-auto bg-emerald-500/20 px-2 py-0.5 rounded-md text-[10px]">{preparingOrders.length}</span>
+        </h3>
+        
+        {preparingOrders.map(order => (
+          <div key={order.id} className="p-4 bg-white/5 border border-white/10 rounded-2xl hover:border-emerald-500/50 transition-colors animate-fadeIn">
+            <div className="flex justify-between items-start mb-2">
+              <span className="text-[10px] font-mono text-slate-400">#{order.id.split('-').pop()}</span>
+              <span className="text-xs font-mono font-black text-emerald-400">{order.net_amount?.toLocaleString() || '---'} F</span>
+            </div>
+            <p className="text-sm font-bold text-white">{order.customer_name || 'Client'}</p>
+            <p className="text-xs text-slate-400 mb-4">{order.customer_phone || '---'}</p>
+            
+            <button 
+              onClick={() => advanceStatus(order.id, 'preparing')}
+              className="w-full py-2.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-xs font-black uppercase rounded-xl hover:bg-emerald-500/30 transition-all flex items-center justify-center gap-2"
+            >
+              <QrCode size={14} /> Prêt pour Ramassage
+            </button>
+          </div>
+        ))}
       </div>
 
-      {orders.length === 0 ? (
-        <div className="p-12 text-center border border-white/10 bg-black/20 rounded-3xl text-slate-400">
-           Aucune commande en attente.
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-           {orders.map(order => (
-             <div key={order.id} className="p-5 rounded-2xl bg-black/30 border border-white/10 flex flex-col gap-4 hover:border-orange-500/50 transition">
-                <div className="flex justify-between items-start">
-                   <div>
-                      <h4 className="text-sm font-bold text-white">{order.customer_name}</h4>
-                      <p className="text-[10px] text-slate-500 uppercase tracking-widest mt-1">ID: {order.id.split('-')[0]}</p>
-                   </div>
-                   <span className="text-sm font-black text-emerald-400">{order.total_amount.toLocaleString('fr-FR')} FCFA</span>
-                </div>
-                <button onClick={() => handleMarkReady(order.id)} className="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition">
-                   <CheckCircle size={16} /> Marquer prêt pour enlèvement
-                </button>
-             </div>
-           ))}
-        </div>
-      )}
-
-      {/* QR CODE MODAL */}
-      {qrModal.isOpen && (
-         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fadeIn">
-            <div className="w-full max-w-sm bg-white rounded-3xl p-8 flex flex-col items-center relative">
-               <button onClick={() => setQrModal({ isOpen: false, orderId: null })} className="absolute top-4 right-4 text-slate-400 hover:text-black"><X size={20}/></button>
-               <h3 className="text-lg font-black text-black uppercase tracking-wider mb-2">Code d'Expédition</h3>
-               <p className="text-xs text-slate-500 text-center mb-6">À scanner par le livreur Novakorax lors du retrait.</p>
-               <div className="p-4 bg-slate-100 rounded-2xl flex items-center justify-center border-4 border-black border-dashed">
-                  <QrCode size={120} className="text-black" />
-               </div>
-               <p className="text-[10px] font-mono text-slate-400 mt-6">{qrModal.orderId}</p>
+      {/* Colonne 2 : EN TRANSIT */}
+      <div className="bg-black/40 border border-amber-500/30 rounded-3xl p-4 flex flex-col gap-4">
+        <h3 className="text-amber-400 font-black text-sm uppercase tracking-widest flex items-center gap-2">
+          <Truck size={16} /> En Transit <span className="ml-auto bg-amber-500/20 px-2 py-0.5 rounded-md text-[10px]">{transitOrders.length}</span>
+        </h3>
+        
+        {transitOrders.map(order => (
+          <div key={order.id} className="p-4 bg-white/5 border border-white/10 rounded-2xl opacity-80">
+             <div className="flex justify-between items-start mb-2">
+              <span className="text-[10px] font-mono text-slate-400">#{order.id.split('-').pop()}</span>
             </div>
-         </div>
-      )}
+            <p className="text-sm font-bold text-white mb-2">{order.customer_name || 'Client'}</p>
+            <div className="px-3 py-2 bg-amber-500/10 rounded-xl border border-amber-500/20 text-[10px] text-amber-300 flex items-center gap-2">
+              <Truck size={12} /> Pris en charge par Novakorax Delivery
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Colonne 3 : LIVRÉES */}
+      <div className="bg-black/40 border border-slate-700/50 rounded-3xl p-4 flex flex-col gap-4">
+        <h3 className="text-slate-400 font-black text-sm uppercase tracking-widest flex items-center gap-2">
+          <CheckCircle2 size={16} /> Livrées <span className="ml-auto bg-slate-800 px-2 py-0.5 rounded-md text-[10px] text-slate-300">{deliveredOrders.length}</span>
+        </h3>
+        
+        {deliveredOrders.map(order => (
+          <div key={order.id} className="p-4 bg-white/5 border border-white/10 rounded-2xl opacity-60">
+            <div className="flex justify-between items-start mb-2">
+              <span className="text-[10px] font-mono text-slate-500">#{order.id.split('-').pop()}</span>
+              <span className="text-xs font-mono font-bold text-slate-400">{order.net_amount?.toLocaleString() || '---'} F</span>
+            </div>
+            <p className="text-sm font-medium text-slate-300 mb-2">{order.customer_name || 'Client'}</p>
+            <div className="px-3 py-1.5 bg-emerald-500/10 rounded-lg text-[10px] text-emerald-400 flex items-center gap-1.5 w-max">
+              <CheckCircle2 size={12} /> Fonds libérés
+            </div>
+          </div>
+        ))}
+      </div>
+      
     </div>
   );
 }
