@@ -8,6 +8,25 @@ import { toast } from 'sonner';
 import Script from 'next/script';
 
 declare global {
+  namespace React {
+    namespace JSX {
+      interface IntrinsicElements {
+        'model-viewer': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+          src?: string;
+          'ios-src'?: string;
+          ar?: boolean;
+          'ar-modes'?: string;
+          'camera-controls'?: boolean;
+          'auto-rotate'?: boolean;
+          'shadow-intensity'?: string;
+          exposure?: string;
+          class?: string;
+          onLoad?: () => void;
+        };
+      }
+    }
+  }
+  // Fallback for some TS configs
   namespace JSX {
     interface IntrinsicElements {
       'model-viewer': any;
@@ -114,7 +133,7 @@ export default function ARVirtualFitting({ product, isOpen, onClose, onAddToCart
           auto-rotate
           shadow-intensity="1.5"
           exposure="1.2"
-          class="w-full h-full"
+          className="w-full h-full"
           onLoad={() => setLoading(false)}
         >
           {/* Bouton AR Natif (Apparaît uniquement sur mobile compatible) */}

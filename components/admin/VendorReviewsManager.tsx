@@ -92,7 +92,7 @@ export default function VendorReviewsManager({ isDarkMode }: { isDarkMode: boole
 
     // 📡 CDC WebSockets Realtime
     const channel = supabase
-      .channel('admin:product_reviews')
+      .channel(`admin:product_reviews-${Math.random()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'product_reviews' }, () => {
         toast.info("⭐ Télémétrie : Nouvel avis client détecté !");
         fetchData();

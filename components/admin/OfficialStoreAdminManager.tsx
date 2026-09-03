@@ -86,7 +86,7 @@ export default function OfficialStoreAdminManager({ isDarkMode }: { isDarkMode: 
 
     // 📡 CDC WebSockets Realtime
     const channel = supabase
-      .channel('admin:official-store')
+      .channel(`admin:official-store-${Math.random()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'official_store_drops' }, () => {
         toast.info("👑 Télémétrie : Mise à jour des drops officiels détectée !");
         fetchData();

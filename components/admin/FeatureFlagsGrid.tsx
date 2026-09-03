@@ -53,7 +53,7 @@ export default function FeatureFlagsGrid({ isDarkMode }: { isDarkMode: boolean }
     fetchFlags();
 
     const channel = supabase
-      .channel('admin:feature-flags')
+      .channel(`admin:feature-flags-${Math.random()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'app_feature_flags' }, () => {
         fetchFlags();
       })

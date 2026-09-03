@@ -83,7 +83,7 @@ export default function ReleasesManager({ isDarkMode }: { isDarkMode: boolean })
 
     // 📡 CDC WebSockets Realtime
     const channel = supabase
-      .channel('admin:system-updates')
+      .channel(`admin:system-updates-${Math.random()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'system_deployments' }, () => {
         fetchData();
       })

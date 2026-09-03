@@ -108,7 +108,7 @@ export default function AdminSubscriptionsPayoutsTab({ isDarkMode }: { isDarkMod
 
     // 📡 CDC WebSockets Realtime
     const channel = supabase
-      .channel('admin:payouts')
+      .channel(`admin:payouts-${Math.random()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'vendor_payouts' }, () => {
         toast.info("💸 Nouvelle demande de retrait vendeur/livreur détectée !");
         fetchData();

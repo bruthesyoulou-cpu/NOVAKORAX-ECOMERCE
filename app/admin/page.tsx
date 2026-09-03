@@ -9,19 +9,25 @@ import ProfileHub from '@/components/ProfileHub';
 import AdminPortal from '@/components/admin/AdminPortal';
 import AdminHub from '@/components/admin/AdminHub';
 
-// Imports des composants admin pour la barre latérale
-import VendorsManagement from '@/components/admin/VendorsManagement';
-import AppUpdates from '@/components/admin/AppUpdates';
-import SubscriptionsPayments from '@/components/admin/SubscriptionsPayments';
-import SystemSettings from '@/components/admin/SystemSettings';
-import SystemThemeManager from '@/components/admin/SystemThemeManager';
-import VendorReviewsManager from '@/components/admin/VendorReviewsManager';
-import OfficialStoreAdminManager from '@/components/admin/OfficialStoreAdminManager';
-import FoundationAdminManager from '@/components/admin/FoundationAdminManager';
-import CourierKycValidation from '@/components/admin/CourierKycValidation';
+import dynamic from 'next/dynamic';
 
-// Import du gestionnaire de promos admin sécurisé (uniquement pour l'Admin)
-import AdminPromoManager from '@/components/market/promo/AdminPromoManager';
+const AdminLoadingSkeleton = () => (
+  <div className="p-12 animate-pulse bg-white/5 rounded-3xl text-center flex flex-col items-center justify-center space-y-4 border border-white/10 backdrop-blur-md">
+    <div className="w-12 h-12 rounded-full border-t-4 border-r-4 border-[#00E5FF] animate-spin"></div>
+    <span className="text-[#00E5FF] font-mono text-sm tracking-widest">CHARGEMENT DU MODULE...</span>
+  </div>
+);
+
+const VendorsManagement = dynamic(() => import('@/components/admin/VendorsManagement'), { ssr: false, loading: () => <AdminLoadingSkeleton /> });
+const AppUpdates = dynamic(() => import('@/components/admin/AppUpdates'), { ssr: false, loading: () => <AdminLoadingSkeleton /> });
+const SubscriptionsPayments = dynamic(() => import('@/components/admin/SubscriptionsPayments'), { ssr: false, loading: () => <AdminLoadingSkeleton /> });
+const SystemSettings = dynamic(() => import('@/components/admin/SystemSettings'), { ssr: false, loading: () => <AdminLoadingSkeleton /> });
+const SystemThemeManager = dynamic(() => import('@/components/admin/SystemThemeManager'), { ssr: false, loading: () => <AdminLoadingSkeleton /> });
+const VendorReviewsManager = dynamic(() => import('@/components/admin/VendorReviewsManager'), { ssr: false, loading: () => <AdminLoadingSkeleton /> });
+const OfficialStoreAdminManager = dynamic(() => import('@/components/admin/OfficialStoreAdminManager'), { ssr: false, loading: () => <AdminLoadingSkeleton /> });
+const FoundationAdminManager = dynamic(() => import('@/components/admin/FoundationAdminManager'), { ssr: false, loading: () => <AdminLoadingSkeleton /> });
+const CourierKycValidation = dynamic(() => import('@/components/admin/CourierKycValidation'), { ssr: false, loading: () => <AdminLoadingSkeleton /> });
+const AdminPromoManager = dynamic(() => import('@/components/market/promo/AdminPromoManager'), { ssr: false, loading: () => <AdminLoadingSkeleton /> });
 
 // Import de la Card Hub Vendeur (Portail Vendeur + Gestion de Boutique & Privilèges)
 import HubVendeurCard from '@/components/HubVendeurCard';
@@ -46,11 +52,12 @@ import DonationHub from '@/components/market/donation/DonationHub';
 
 // NOUVEAUX MODULES NOVAKORAX
 import LiveDonationBridge from '@/components/market/media/LiveDonationBridge';
-import GlobalAdminReport from '@/components/admin/GlobalAdminReport';
 import KoraxScoreCard from '@/components/korax/KoraxScoreCard';
 import InStreamShoppingReels from '@/components/market/media/InStreamShoppingReels';
-import AIMediaModerator from '@/components/market/media/AIMediaModerator';
 import ARVirtualFitting from '@/components/market/media/ARVirtualFitting';
+
+const GlobalAdminReport = dynamic(() => import('@/components/admin/GlobalAdminReport'), { ssr: false, loading: () => <AdminLoadingSkeleton /> });
+const AIMediaModerator = dynamic(() => import('@/components/admin/AIMediaModerator'), { ssr: false, loading: () => <AdminLoadingSkeleton /> });
 
 // Import du Dashboard Unifié par Rôle
 import MainDashboardHub from '@/components/MainDashboardHub';

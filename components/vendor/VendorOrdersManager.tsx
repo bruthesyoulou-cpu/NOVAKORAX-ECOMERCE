@@ -14,7 +14,7 @@ type Order = {
   status: 'preparing' | 'in_transit' | 'delivered';
 };
 
-export default function VendorOrdersManager({ shopId, onNewOrderAlert }: { shopId: string, onNewOrderAlert: () => void }) {
+export default function VendorOrdersManager({ shopId, onNewOrderAlert }: { shopId: string, onNewOrderAlert?: () => void }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -42,7 +42,7 @@ export default function VendorOrdersManager({ shopId, onNewOrderAlert }: { shopI
         if (payload.new && payload.new.order_status === 'paid') {
           // ALERTE TEMPS RÉEL
           playSystemTone('cash_register');
-          onNewOrderAlert();
+          if (onNewOrderAlert) onNewOrderAlert();
           // Re-fetch orders for the Kanban
           fetchOrders();
         } else {

@@ -89,7 +89,7 @@ export default function AdminFoundationTab({ isDarkMode }: AdminFoundationTabPro
 
     // 📡 CDC WebSockets Realtime
     const channel = supabase
-      .channel('admin:fht_updates')
+      .channel(`admin:fht_updates-${Math.random()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'fht_campaigns' }, () => {
         toast.info("❤️ Don FHT reçu ! Télémétrie mise à jour.");
         fetchData();
