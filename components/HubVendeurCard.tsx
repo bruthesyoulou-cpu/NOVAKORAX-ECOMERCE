@@ -1235,16 +1235,9 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
         </div>
       </div>
 
-      <ContextualHelpDrawer 
-        context="vendor_control_center" 
-        isOpen={isHelpOpen} 
-        onClose={() => setIsHelpOpen(false)} 
-        isDarkMode={isDarkMode} 
-      />
       <TermsAndConductModal 
         isOpen={isTermsOpen} 
         onClose={() => setIsTermsOpen(false)} 
-        isDarkMode={isDarkMode} 
       />
       <CreateParcelModal 
         isOpen={isCreateModalOpen} 

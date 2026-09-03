@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { toast } from 'sonner';
 import { Lock, ShieldCheck, KeyRound, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { supabase } from '@/utils/supabaseClient';
+import AccountDeletionFaqModal from './AccountDeletionFaqModal';
 
 type AdvancedSecurityCardProps = {
   isDarkMode?: boolean;
@@ -13,6 +14,7 @@ export default function AdvancedSecurityCard({ isDarkMode = true }: AdvancedSecu
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showDeletionModal, setShowDeletionModal] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handlePasswordUpdate = async (e: React.FormEvent) => {
@@ -204,6 +206,34 @@ export default function AdvancedSecurityCard({ isDarkMode = true }: AdvancedSecu
         </form>
       </div>
 
+      {/* ZONE DE DANGER (MODULE 72) */}
+      <div className="border-b border-red-500/20 pb-6 space-y-4">
+        <h3 className="text-sm font-black uppercase tracking-wider text-red-500 flex items-center gap-2">
+          Zone de Danger
+        </h3>
+        
+        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20">
+          <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
+            <div>
+              <p className="text-xs font-bold text-white mb-1">Suppression du compte</p>
+              <p className="text-[10px] text-slate-400">Action irréversible. Vos données personnelles seront anonymisées conformément au RGPD.</p>
+            </div>
+            <button
+              onClick={() => setShowDeletionModal(true)}
+              className="px-4 py-2 shrink-0 bg-red-600/20 hover:bg-red-600/40 text-red-500 border border-red-500/30 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+            >
+              Supprimer mon compte
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <AccountDeletionFaqModal 
+        isOpen={showDeletionModal} 
+        onClose={() => setShowDeletionModal(false)} 
+        isDarkMode={isDarkMode} 
+      />
+
       {/* SECTION 3: TÉLÉMÉTRIE ET MATÉRIEL (MODULE 24 - DEVICE BRIDGE) */}
       <HardwareBridgeDiagnostics isDarkMode={isDarkMode} />
 
@@ -244,6 +274,159 @@ export default function AdvancedSecurityCard({ isDarkMode = true }: AdvancedSecu
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// COMPOSANT: HARDWARE BRIDGE DIAGNOSTICS (MODULE 24)
+// -----------------------------------------------------------------------------
+function HardwareBridgeDiagnostics({ isDarkMode }: { isDarkMode: boolean }) {
+  const [hardware, setHardware] = useState({
+    biometrics: 'Vérification...',
+    nfc: 'Vérification...',
+    bluetooth: 'Vérification...',
+    battery: 'Vérification...',
+    network: 'Vérification...',
+    wakeLock: 'Vérification...'
+  });
+  
+  const [dbPing, setDbPing] = useState<number | null>(null);
+
+  React.useEffect(() => {
+    let isMounted = true;
+    const fetchHardware = async () => {
+      const isBrowser = typeof window !== 'undefined';
+      if (!isBrowser) return;
+
+      // 1. Biométrie
+      let bioStatus = 'Non supporté';
+      if (window.PublicKeyCredential) {
+        try {
+          const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+          bioStatus = available ? 'WebAuthn Prêt' : 'Indisponible';
+        } catch (_) {}
+      }
+
+      // 2. NFC
+      const nfcStatus = 'NDEFReader' in window ? 'Prêt' : 'Non détecté';
+
+      // 3. Bluetooth
+      const btStatus = (navigator as any).bluetooth ? 'Actif' : 'Non supporté';
+
+      // 4. Battery
+      let batStatus = 'Inconnu';
+      if ('getBattery' in navigator) {
+        try {
+          const bat: any = await (navigator as any).getBattery();
+          batStatus = `${Math.round(bat.level * 100)}%`;
+          bat.addEventListener('levelchange', () => {
+            if (isMounted) setHardware(prev => ({ ...prev, battery: `${Math.round(bat.level * 100)}%` }));
+          });
+        } catch (_) {
+          batStatus = 'Bloqué (iOS)';
+        }
+      } else {
+        batStatus = 'Non supporté';
+      }
+
+      // 5. Network
+      const nav: any = navigator;
+      const netStatus = nav.connection?.effectiveType ? nav.connection.effectiveType.toUpperCase() : (navigator.onLine ? 'En ligne' : 'Hors ligne');
+
+      // 6. Wake Lock
+      const wlStatus = 'wakeLock' in navigator ? 'Supporté' : 'Non supporté';
+
+      if (isMounted) {
+        setHardware({
+          biometrics: bioStatus,
+          nfc: nfcStatus,
+          bluetooth: btStatus,
+          battery: batStatus,
+          network: netStatus,
+          wakeLock: wlStatus
+        });
+      }
+    };
+
+    const pingDatabase = async () => {
+      const start = performance.now();
+      try {
+        const { error } = await supabase.from('system_incidents').select('id').limit(1);
+        if (!error && isMounted) {
+          setDbPing(Math.round(performance.now() - start));
+        }
+      } catch (_) {}
+    };
+
+    fetchHardware();
+    pingDatabase();
+
+    return () => { isMounted = false; };
+  }, []);
+
+  const handleTestAudio = async (type: 'nfc_beep' | 'biometric_success') => {
+    try {
+      const { playSystemTone } = await import('@/lib/hardware/deviceBridge');
+      await playSystemTone(type, 0.5);
+      toast.success(`Son matériel généré : ${type}`);
+    } catch (err) {
+      toast.error('Erreur audio. Vérifiez le volume.');
+    }
+  };
+
+  const handleTestHaptic = () => {
+    if (typeof window !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate([30, 50, 30]);
+      toast.success('Haptique déclenché !');
+    } else {
+      toast.error('Vibration non supportée sur ce navigateur.');
+    }
+  };
+
+  return (
+    <div className="pt-2">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-sm font-black uppercase tracking-wider text-[#00E5FF] flex items-center gap-2">
+          <ShieldCheck size={20} /> Diagnostics Périphériques Matériels
+        </h3>
+        {dbPing !== null && (
+          <span className="text-[10px] font-mono bg-green-500/20 text-green-400 px-2 py-1 rounded border border-green-500/30">
+            PING BDD : {dbPing}ms
+          </span>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
+        <Badge label="👆 BIOMÉTRIE" value={hardware.biometrics} />
+        <Badge label="📡 PUCE NFC" value={hardware.nfc} />
+        <Badge label="🔷 BLUETOOTH" value={hardware.bluetooth} />
+        <Badge label="🔋 BATTERIE" value={hardware.battery} />
+        <Badge label="📶 RÉSEAU" value={hardware.network} />
+        <Badge label="☀️ WAKE LOCK" value={hardware.wakeLock} />
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <button onClick={() => handleTestAudio('nfc_beep')} className="px-4 py-2 bg-slate-800/80 border border-white/10 rounded-lg text-xs font-bold uppercase hover:bg-white/10 transition-colors">
+          🔊 Test Bip NFC
+        </button>
+        <button onClick={() => handleTestAudio('biometric_success')} className="px-4 py-2 bg-slate-800/80 border border-white/10 rounded-lg text-xs font-bold uppercase hover:bg-white/10 transition-colors">
+          🎵 Test Biométrie
+        </button>
+        <button onClick={handleTestHaptic} className="px-4 py-2 bg-slate-800/80 border border-white/10 rounded-lg text-xs font-bold uppercase hover:bg-white/10 transition-colors">
+          📳 Test Haptique
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Badge({ label, value }: { label: string, value: string }) {
+  const isOk = value.includes('Prêt') || value.includes('Actif') || value.includes('Supporté') || value.includes('%') || value.includes('4G') || value.includes('5G') || value.includes('WiFi') || value.includes('Ligne');
+  return (
+    <div className="flex flex-col p-3 rounded-xl bg-slate-900/50 border border-white/5">
+      <span className="text-[10px] font-black opacity-60 mb-1">{label}</span>
+      <span className={`text-xs font-bold ${isOk ? 'text-emerald-400' : 'text-amber-400'}`}>{value}</span>
     </div>
   );
 }

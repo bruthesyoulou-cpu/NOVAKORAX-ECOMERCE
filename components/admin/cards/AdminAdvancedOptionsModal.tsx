@@ -29,6 +29,8 @@ export default function AdminAdvancedOptionsModal({
   const [hapticsEnabled, setHapticsEnabled] = useState(true);
   const [pinResetRequested, setPinResetRequested] = useState(false);
   const [sessionsRevoked, setSessionsRevoked] = useState(false);
+  const [showSuspendInput, setShowSuspendInput] = useState(false);
+  const [suspendReason, setSuspendReason] = useState('');
   const [loading, setLoading] = useState(false);
 
   if (!isOpen) return null;
@@ -36,7 +38,7 @@ export default function AdminAdvancedOptionsModal({
   const handleRevokeAllSessions = async () => {
     try {
       // 1. Mise à jour dans active_user_sessions
-      await supabase
+      const { error } = await supabase
         .from('active_user_sessions')
         .delete()
         .eq('user_id', userId);
@@ -56,6 +58,46 @@ export default function AdminAdvancedOptionsModal({
       toast.success(`🔒 Toutes les sessions distantes de ${userName} ont été révoquées.`);
     } catch (e: any) {
       toast.error(`Erreur révocation : ${e.message}`);
+    }
+  };
+
+  const handleSuspendAccount = async () => {
+    if (!suspendReason) {
+      toast.error("Veuillez spécifier un motif de suspension.");
+      return;
+    }
+    try {
+      setLoading(true);
+      const { data, error } = await supabase.rpc('admin_suspend_user_account', {
+        p_target_user_id: userId,
+        p_reason: suspendReason,
+        p_admin_id: '00000000-0000-0000-0000-000000000000' // Dans une vraie app, récupérer l'UUID de l'admin connecté
+      });
+
+      if (error) {
+        toast.error(`Erreur suspension : ${error.message}`);
+        setLoading(false);
+        return;
+      }
+
+      // Expulsion immédiate
+      try {
+        const userChan = supabase.channel(`user:security:${userId}`);
+        await userChan.subscribe();
+        await userChan.send({
+          type: 'broadcast',
+          event: 'force_logout_remote',
+          payload: { userId, reason: suspendReason }
+        });
+      } catch (_) {}
+
+      toast.success(`🚫 Le compte de ${userName} a été suspendu avec succès.`);
+      setSuspendReason('');
+      setShowSuspendInput(false);
+    } catch (e: any) {
+      toast.error(`Erreur : ${e.message}`);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -164,6 +206,49 @@ export default function AdminAdvancedOptionsModal({
                   <p className="text-[10px] text-slate-400">Déconnecte tous ses appareils</p>
                 </div>
               </button>
+            </div>
+
+            {/* SECTION DE SUSPENSION */}
+            <div className="mt-4 p-3 rounded-2xl border bg-red-500/10 border-red-500/30">
+              {!showSuspendInput ? (
+                <button
+                  type="button"
+                  onClick={() => setShowSuspendInput(true)}
+                  className="w-full text-left flex items-center gap-2.5 text-red-500 hover:text-red-400 transition-colors cursor-pointer"
+                >
+                  <Lock size={18} />
+                  <div>
+                    <p className="text-xs font-bold">Suspendre le compte (Force Logout)</p>
+                    <p className="text-[10px] opacity-70">Expulsion immédiate de l'utilisateur</p>
+                  </div>
+                </button>
+              ) : (
+                <div className="space-y-3 animate-fadeIn">
+                  <p className="text-xs font-bold text-red-400">Motif de la suspension :</p>
+                  <input 
+                    type="text" 
+                    value={suspendReason}
+                    onChange={(e) => setSuspendReason(e.target.value)}
+                    placeholder="Ex: Fraude, Litige en cours..."
+                    className="w-full bg-black/50 border border-red-500/30 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"
+                  />
+                  <div className="flex gap-2">
+                    <button 
+                      onClick={() => setShowSuspendInput(false)}
+                      className="flex-1 py-2 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/10 transition-colors"
+                    >
+                      Annuler
+                    </button>
+                    <button 
+                      onClick={handleSuspendAccount}
+                      disabled={loading}
+                      className="flex-1 py-2 rounded-xl text-xs font-bold bg-red-600 text-white hover:bg-red-500 transition-colors"
+                    >
+                      {loading ? '...' : 'Confirmer Suspension'}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

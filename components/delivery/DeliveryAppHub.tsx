@@ -191,6 +191,7 @@ type ActiveOrder = {
   address: string;
   items: string;
   amount: string;
+  status?: string;
 };
 
 type DeliveryNotification = {

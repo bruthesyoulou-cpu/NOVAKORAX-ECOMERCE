@@ -45,7 +45,7 @@ export default function ConnectionProofMatrixTotalControl() {
           latencyMs: Math.round(end - start),
           count: count !== null ? count : (data ? data.length : (isRlsError ? 'RLS' : 'N/A')),
           rlsStatus: error ? (isRlsError ? 'Protégé par RLS (Actif)' : `Erreur: ${error.message || JSON.stringify(error)}`) : expectedRls,
-          isSuccess: isSuccess
+          isSuccess: !!isSuccess
         });
       } catch (err: any) {
         const end = performance.now();

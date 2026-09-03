@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { Store, ShoppingBag, LogOut, Sun, Moon, ArrowRight, Package, Sparkles, Navigation, Heart, Video, Star, Compass, Menu, X, ShieldCheck, Lock, KeyRound, Volume2, VolumeX, Vibrate } from 'lucide-react';
 import { useAuthSignOut } from '@/hooks/useAuthSignOut';
 import { loadDevicePreferences, saveDevicePreferences } from '@/lib/hardware/devicePreferences';
-import { playAppSound, triggerHaptic } from '@/lib/hardware/deviceBridge';
+import { playSystemTone, triggerHaptic } from '@/lib/hardware/deviceBridge';
 
 // Imports des modules de l'écosystème
 import DeliveryAppHub from '@/components/delivery/DeliveryAppHub';
@@ -102,9 +102,9 @@ export default function MainDashboardHub() {
   useEffect(() => {
     // Initialisation des préférences matérielles natives
     const prefs = loadDevicePreferences();
-    setIsDarkMode(prefs.systemTheme === 'dark');
     setSoundEnabled(prefs.audioSoundEnabled);
     setHapticsEnabled(prefs.hapticVibrationEnabled);
+    setIsDarkMode(prefs.systemTheme === 'dark');
 
     let session = localStorage.getItem('novakorax_user_session');
     if (!session && typeof window !== 'undefined') {
@@ -127,7 +127,7 @@ export default function MainDashboardHub() {
     const nextTheme = !isDarkMode;
     setIsDarkMode(nextTheme);
     triggerHaptic('light');
-    if (soundEnabled) playAppSound('click', 0.2);
+    if (soundEnabled) playSystemTone('haptic_click', 0.2);
     saveDevicePreferences({
       ...loadDevicePreferences(),
       systemTheme: nextTheme ? 'dark' : 'light',
@@ -137,20 +137,19 @@ export default function MainDashboardHub() {
   const handleToggleSound = () => {
     const nextSound = !soundEnabled;
     setSoundEnabled(nextSound);
-    triggerHaptic('light');
-    if (nextSound) playAppSound('scan_success', 0.25);
+    if (nextSound) playSystemTone('haptic_click', 0.2);
     saveDevicePreferences({
       ...loadDevicePreferences(),
       audioSoundEnabled: nextSound,
     });
-    toast.info(nextSound ? "🔊 Sons d'interface activés" : "🔇 Mode silencieux activé");
+    toast.info(nextSound ? "🔊 Sons d'interface activés" : "🔇 Sons désactivés");
   };
 
   const handleToggleHaptics = () => {
     const nextHaptics = !hapticsEnabled;
     setHapticsEnabled(nextHaptics);
     if (nextHaptics) triggerHaptic('success');
-    if (soundEnabled) playAppSound('click', 0.2);
+    if (soundEnabled) playSystemTone('haptic_click', 0.2);
     saveDevicePreferences({
       ...loadDevicePreferences(),
       hapticVibrationEnabled: nextHaptics,
@@ -177,7 +176,7 @@ export default function MainDashboardHub() {
 
   const handleRoleChange = (role: 'client' | 'vendeur' | 'livreur' | 'home') => {
     if (hapticsEnabled) triggerHaptic('light');
-    if (soundEnabled) playAppSound('click', 0.2);
+    if (soundEnabled) playSystemTone('haptic_click', 0.2);
     setAnimatingIcon(role);
     setUserRole(role);
     setHomeSubSection('hub');

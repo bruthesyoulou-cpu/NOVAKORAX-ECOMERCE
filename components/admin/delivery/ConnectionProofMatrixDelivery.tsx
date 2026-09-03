@@ -36,14 +36,13 @@ export default function ConnectionProofMatrixDelivery({ isDarkMode }: { isDarkMo
         const isSuccess = !error || isRlsError;
         
         let expectedRls = 'check_is_admin() OK';
-        
         results.push({
           table: `public.${table}`,
           query: `SELECT COUNT(*) FROM ${table}`,
           latencyMs: Math.round(end - start),
           count: count !== null ? count : (data ? data.length : (isRlsError ? 'RLS' : 'N/A')),
-          rlsStatus: error ? (isRlsError ? 'Protégé par RLS (Actif)' : `Erreur: ${error.message || JSON.stringify(error)}`) : expectedRls,
-          isSuccess: isSuccess
+          rlsStatus: error ? (isRlsError ? 'Protégé par RLS (Actif)' : `Erreur: ${error.message}`) : 'Public / Ouvert',
+          isSuccess: !!isSuccess // Coercion stricte en boolean
         });
       } catch (err: any) {
         const end = performance.now();

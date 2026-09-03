@@ -25,7 +25,7 @@ export default function AdminDeviceBridgeTab() {
       if (!isBrowser) return;
 
       const nfc = 'NDEFReader' in window ? 'Actif' : 'Non Supporté';
-      const bt = navigator.bluetooth ? 'Autorisé' : 'Bloqué';
+      const bt = (navigator as any).bluetooth ? 'Autorisé' : 'Bloqué';
       const wl = 'wakeLock' in navigator ? 'Supporté' : 'Non Supporté';
       const net = (navigator as any).connection?.effectiveType || (navigator.onLine ? 'En ligne' : 'Hors ligne');
       

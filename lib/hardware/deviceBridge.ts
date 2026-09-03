@@ -112,6 +112,17 @@ export const playSystemTone = async (type: 'nfc_beep' | 'biometric_success' | 'a
 };
 
 /**
+ * Backward compatibility pour les anciens modules (MainDashboardHub, etc.)
+ */
+export const playAppSound = (type: any, volume = 0.3) => {
+  let mappedType: 'nfc_beep' | 'biometric_success' | 'alert' | 'haptic_click' = 'haptic_click';
+  if (type === 'nfc_beep' || type === 'scan_success') mappedType = 'nfc_beep';
+  if (type === 'biometric_success' || type === 'payment_success') mappedType = 'biometric_success';
+  if (type === 'alert') mappedType = 'alert';
+  return playSystemTone(mappedType, volume);
+};
+
+/**
  * 📳 1.2 Retours Haptiques (Micro-vibrations 20ms)
  */
 export function triggerHaptic(pattern: HapticPattern = 'light'): void {
