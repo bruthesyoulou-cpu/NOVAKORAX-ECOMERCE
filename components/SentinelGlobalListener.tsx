@@ -64,9 +64,47 @@ export default function SentinelGlobalListener() {
         })
         .subscribe();
 
+      // Canal C : Mises à jour du système
+      const systemUpdatesChannel = supabase.channel('admin:system-updates');
+      systemUpdatesChannel
+        .on('broadcast', { event: 'deploy_new_version' }, (payload: any) => {
+          toast.info(`🚀 Mise à jour système déployée: ${payload?.payload?.version || 'Nouvelle version'}. Le système reste stable.`);
+        })
+        .subscribe();
+
+      // Canal D : Configuration Globale (Thèmes)
+      const globalConfigChannel = supabase.channel('admin:global-config');
+      globalConfigChannel
+        .on('broadcast', { event: 'theme_changed' }, (payload: any) => {
+          toast.info("🎨 L'administration a mis à jour le thème global.");
+        })
+        .subscribe();
+
       return () => {
         permissionsChannel.unsubscribe();
         securityChannel.unsubscribe();
+        systemUpdatesChannel.unsubscribe();
+        globalConfigChannel.unsubscribe();
+      };
+    } else {
+      // S'abonner aux canaux publics même si non connecté
+      const systemUpdatesChannel = supabase.channel('admin:system-updates');
+      systemUpdatesChannel
+        .on('broadcast', { event: 'deploy_new_version' }, (payload: any) => {
+          toast.info(`🚀 Mise à jour système déployée: ${payload?.payload?.version || 'Nouvelle version'}. Le système reste stable.`);
+        })
+        .subscribe();
+
+      const globalConfigChannel = supabase.channel('admin:global-config');
+      globalConfigChannel
+        .on('broadcast', { event: 'theme_changed' }, (payload: any) => {
+          toast.info("🎨 L'administration a mis à jour le thème global.");
+        })
+        .subscribe();
+
+      return () => {
+        systemUpdatesChannel.unsubscribe();
+        globalConfigChannel.unsubscribe();
       };
     }
   }, []);

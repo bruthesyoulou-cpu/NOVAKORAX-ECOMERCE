@@ -80,6 +80,25 @@ export default function GlobalAdminReport({ isDarkMode }: GlobalAdminReportProps
 
   useEffect(() => {
     fetchKPIs();
+
+    // 📡 Abonnement Temps Réel (CDC WebSockets)
+    const channel = supabase
+      .channel('admin:global-telemetry-feed')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'order_payments' }, () => {
+        fetchKPIs();
+        toast.info("⚡ Télémétrie : Nouveau paiement détecté. KPI mis à jour.");
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+        fetchKPIs();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'system_incidents' }, () => {
+        fetchKPIs();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   return (
