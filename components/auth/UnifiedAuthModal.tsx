@@ -145,6 +145,25 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
     return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
   };
 
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [lastUsedEmail, setLastUsedEmail] = useState('');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const searchParams = new URLSearchParams(window.location.search);
+      if (searchParams.get('reason') === 'session_expired') {
+        setSessionExpired(true);
+        // Clean url visually
+        window.history.replaceState(null, '', '/login');
+      }
+      const lastSession = localStorage.getItem('novakorax_last_used_email');
+      if (lastSession) {
+        setLastUsedEmail(lastSession);
+        setEmailInput(lastSession);
+      }
+    }
+  }, []);
+
   // Helper de timeout de sécurité de 5 secondes sur les appels API
   async function withTimeout<T>(promise: Promise<T>, timeoutMs = 5000): Promise<T> {
     return Promise.race([
@@ -170,6 +189,7 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
         toast.success("🔓 Connexion réussie ! Redirection...");
         const email = emailInput;
         localStorage.setItem('novakorax_user_session', JSON.stringify({ email, role: 'user' }));
+        localStorage.setItem('novakorax_last_used_email', email);
         sessionStorage.setItem('novakorax_show_login_splash', 'true');
 
         // Enregistrement Google Credential Manager / Smart Lock
@@ -351,6 +371,24 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
       case 'classic':
         return (
           <form onSubmit={handleEmailSubmit} className="space-y-4 animate-fadeIn">
+            {sessionExpired && (
+              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 mb-4 animate-slideIn flex flex-col gap-3">
+                <div className="flex items-center gap-3 text-amber-500">
+                  <ShieldAlert size={20} />
+                  <p className="text-sm font-bold">Session expirée par mesure de sécurité.</p>
+                </div>
+                {lastUsedEmail && (
+                  <button
+                    type="button"
+                    onClick={handleBiometricLogin}
+                    className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg"
+                  >
+                    <Fingerprint size={18} />
+                    👆 Reconnexion Rapide (Touch ID / Face ID)
+                  </button>
+                )}
+              </div>
+            )}
             <div>
               <label className={`block text-xs uppercase tracking-wider font-semibold mb-2 ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
                 Adresse e-mail
