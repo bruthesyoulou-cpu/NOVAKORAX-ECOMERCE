@@ -1,113 +1,79 @@
-# 🚀 NOVAKORAX • Plateforme E-Commerce Souveraine & Écosystème IA Multimodal
+# 🦅 NOVAKORAX E-COMMERCE ECOSYSTEM
 
-![Novakorax Banner](https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200)
-
-**Novakorax** est la première plateforme e-commerce souveraine à haute vitesse combinant la mode **Streetwear d'exception**, un **Panier Intelligent Collaboratif en temps réel**, des **Passerelles de Paiement Mobiles Africaines (Wave, Orange Money, Free Money)**, et une **Fédération d'Intelligence Artificielle Fédérée** pilotée par **Google Gemini, Gemma 2 et Supabase pgvector**.
+Bienvenue dans le dépôt officiel de **Novakorax**, la plateforme e-commerce et logistique souveraine de streetwear de luxe. Cet écosystème contrôle 100% de la chaîne de valeur : du clic client jusqu'à la livraison physique, en passant par le marché secondaire boursier.
 
 ---
 
-## 🌟 LES 8 PILIERS D'INNOVATION NOVAKORAX
+## 🚀 Fonctionnalités Principales (L'Écosystème)
 
-### 1. 🛒 Market Streetwear & Cabine Essayage 3D AR
-- **Rendu Visuel 3D** : Cabine d'essayage en Réalité Augmentée (`ARVirtualFitting.tsx`) et modèles `.glb`.
-- **Jauge de Stock Anti-Survente** : Décompte interactif et alertes de stock critique par variante de taille (S / M / L / XL).
-- **Certification Numérique NFC** : Authentification des pièces de collection et certificats d'authenticité.
+### 1. 🛍️ Frontend Client VIP (Next.js 14 & PWA)
+- **Vitesse Lumière (PWA)** : Installable sur mobile, mode hors-ligne, cache agressif.
+- **Cabine 3D & AR** : Rendu WebGL 360° et essayage virtuel en Réalité Augmentée (iOS/Android).
+- **Smart Cart Souverain** : Tunnel de paiement unifié (Wave, Orange Money, PayDunya, Cash) avec webhook cryptographique (HMAC SHA-256).
 
-### 2. 🛍️ Panier Intelligent Unifié & Collaboratif
-- **Onglet Favoris Synchronisé** : Stockage local durable `novakorax_user_favorites` avec mise à jour en temps réel à l'échelle de l'application et transfert 1-clic vers le panier.
-- **Panier Multi-Joueurs (Temps Réel)** : Salon d'achat partagé via Supabase Realtime (WebSockets) permettant à plusieurs proches d'ajouter et de valider des articles ensemble.
+### 2. 📈 La Bourse "NKX RESELL" (Marché Secondaire)
+- **Trading Floor Temps Réel** : Carnet d'ordres (Bids/Asks) via WebSockets (Supabase Realtime).
+- **Courbes Financières Natives** : Graphiques SVG purs pour l'évolution de la cote des vestes.
+- **Smart Contracts** : Transfert atomique de propriété Blockchain/NFC avec prélèvement automatique de commissions (5%).
 
-### 3. 💳 Passerelles de Paiement Mobiles & Logos Vectoriels SVG
-- **Logos Officiels SVG** : Icônes vectorielles haute définition pour `<WaveLogo />`, `<OrangeMoneyLogo />`, `<FreeMoneyLogo />` et `<CreditCard />`.
-- **Orchestrateur Central (`lib/payments/paymentAggregatorService.ts`)** : Support de PayDunya, Wave Business API et Orange Money Sénégal.
-- **Sécurité Financière Cryptographique** : Validation des Webhooks par signature **HMAC SHA-256 (HTTP 401)**, verrouillage d'idempotence et masquage PCI-DSS.
+### 3. 🏪 Vendor Pro Hub (Command Center Vendeur)
+- **Tableau Kanban Dynamique** : Gestion des commandes (À préparer, En transit, Livrées) en direct.
+- **Alertes Sensorielles** : Flash néon et synthétiseur audio natif (Web Audio API) à la réception d'un paiement.
 
-### 4. 🏷️ Moteur de Codes Promo Supabase & Protection FHT
-- **3 Types de Remises** : Pourcentage (%), montant fixe (FCFA) et livraison gratuite.
-- **🛡️ Protection Intégrale du Don FHT** : Le calcul de la quote-part solidaire de **2%** s'effectue sur le sous-total brut et reste **100% préservé**, quel que soit le code promo appliqué.
+### 4. 🛵 Delivery Hub (Application Coursier)
+- **Dispatching & Géolocalisation** : Radar de courses avec Web Geolocation API.
+- **Scanner Optique** : Prise en charge des commandes via scan QR (`getUserMedia`).
+- **Preuve de Livraison (PoD) Tactile** : Signature client manuscrite sur Canvas HTML5 déclenchant l'Effet Domino (libération des fonds du séquestre vers le vendeur et la Fondation FHT).
 
-### 5. 🤖 Fédération IA Multimodale
-- **💬 IA KATH (Assistante Client & Vendeur)** : Chatbot conversationnel basé sur **Google Gemini 1.5 Flash** & **Gemma 2 (9B)** avec dictée vocale (Web Speech API).
-- **👁️ IA Vision (Recherche Produits par Photo)** : Analyse visuelle par photo et recherche par distance Cosine en **moins de 2 millisecondes** via Supabase `pgvector` et index HNSW (`48_pgvector_hnsw_ai_mastery.sql`).
-- **🌍 IA Culture & Dialectes** : Tuteur pédagogique pour le Wolof, Lingala, Swahili et Anglais des affaires avec récompenses **+50 Korax Karma**.
-- **👑 IA Master (Super Admin Hub)** : Supervision de la télémétrie, détection d'anomalies de stock et émission de directives stratégiques en direct vers KATH.
-
-### 6. ❤️ Fondation Heaven Terrence (FHT)
-- **Engagement Solidaire** : 2% sur chaque achat individuel reversés à la Fondation FHT, **doublés à 4%** sur les paniers partagés collaboratifs.
-- **Suivi Financièrs Admin** : Module de supervision des dons et déblocage des fonds humanitaires dans le Super Hub Admin (`AdminFinanceTab.tsx`).
-
-### 7. 🔑 KORAX LINK • SSO Souverain Sans Mot de Passe
-- **Connexion QR Code Instantanée** : Génération de jetons dynamiques à 3 minutes avec confirmation biométrique (Touch ID / Face ID) sur mobile via Supabase Realtime.
-- **Magic Link 1-Clic** : Connexion OTP sécurisée sans mot de passe.
-
-### 8. 🏬 Espace Vendeur Partitionné & Accordéon 3D
-- **Nouveaux Marchands** : Tunnel d'inscription en 2 volets (`VendorOnboardingStepper.tsx`) avec dépôts CNI/RCCM et 4 cartes d'abonnement dépliantes 3D (Basic 10k, Pro 25k, Collector 50k FCFA).
-- **Marchands Actifs** : Accès direct au Centre de Contrôle Opérationnel (`VendorControlCenter.tsx`).
+### 5. 🛡️ Admin Hub Central
+- **Contrôle Total** : 11 modules d'administration (KYB, Feature Flags, Finances, Litiges).
+- **Redevances Solidaires** : Intégration mathématique des 2% reversés à la Fondation FHT sur chaque transaction.
 
 ---
 
-## 🛠️ STACK TECHNIQUE & ARCHITECTURE
-
-- **Frontend & App Router** : Next.js 16.2 (Turbopack), React 19, Tailwind CSS, Lucide React, Sonner.
-- **Backend & Database** : Supabase (PostgreSQL 15+, `pgvector`, Realtime CDC/Broadcast WebSockets, RLS).
-- **Moteurs IA** : Google Gemini 1.5 Multimodal, Gemma 2 (9B) via Groq API, Google Cloud Vision.
-- **Sécurité** : HMAC SHA-256 Webhooks, Idempotency Locks, PCA-DSS Data Masking.
+## 🛠️ Stack Technique
+- **Framework** : Next.js 14 (App Router) + React 18
+- **Styling** : Tailwind CSS + Lucide React (Icônes)
+- **Backend & Temps Réel** : Supabase (PostgreSQL, RPC, Row Level Security, WebSockets CDC)
+- **Blockchain / Hardware** : Web Audio API, Web Geolocation API, MediaDevices API, Canvas API.
 
 ---
 
-## ⚡ INSTALLATION & DÉMARRAGE RAPIDE
+## ⚙️ Installation & Build (Production)
 
-### 1. Cloner le Repository
-```bash
-git clone https://github.com/votre-org/novakorax.git
+### 1. Cloner le projet
+\`\`\`bash
+git clone https://github.com/bruthesyoulou-cpu/NOVAKORAX-ECOMERCE.git
 cd novakorax
-```
+\`\`\`
 
-### 2. Installer les Dépendances
-```bash
+### 2. Installer les dépendances
+\`\`\`bash
 npm install
-```
+\`\`\`
 
-### 3. Configurer les Variables d'Environnement
-Copier le fichier modèle `.env.example` vers `.env.local` et renseigner les clés requises :
+### 3. Configurer les variables d'environnement
+Créez un fichier \`.env.local\` à la racine avec vos clés Supabase et de paiement.
+\`\`\`env
+NEXT_PUBLIC_SUPABASE_URL=votre_supabase_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=votre_anon_key
+SUPABASE_SERVICE_ROLE_KEY=votre_service_role
+WAVE_API_KEY=votre_cle_wave
+ORANGE_MONEY_KEY=votre_cle_om
+PAYDUNYA_KEY=votre_cle_paydunya
+\`\`\`
 
-```bash
-cp .env.example .env.local
-```
+### 4. Lancer la compilation de Production (Build)
+Pour optimiser le code, générer les pages statiques et compiler le projet :
+\`\`\`bash
+npm run build
+\`\`\`
 
-Extrait de `.env.local` :
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://dpaeniiphdzxombuqwzp.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=votre_cle_anon_publique
-SUPABASE_SERVICE_ROLE_KEY=votre_cle_service_role_secrete
-
-# Google Gemini & Vision AI
-GEMINI_API_KEY=votre_cle_gemini_api
-GOOGLE_VISION_API_KEY=votre_cle_google_vision
-
-# Passerelle PayDunya
-PAYDUNYA_MASTER_KEY=votre_master_key_paydunya
-PAYDUNYA_PRIVATE_KEY=votre_private_key_paydunya
-PAYMENT_WEBHOOK_SECRET=votre_secret_hmac_sha256
-```
-
-### 4. Lancer le Serveur de Développement
-```bash
-npm run dev
-```
-Ouvrez [http://localhost:3000](http://localhost:3000) dans votre navigateur.
+### 5. Démarrer le serveur de Production
+\`\`\`bash
+npm run start
+\`\`\`
 
 ---
 
-## 📜 INDEX DES MIGRATIONS SUPABASE
-
-- `42_korax_link_sso_realtime.sql` : Table de sessions SSO et Realtime CDC.
-- `45_korax_link_sso_realtime.sql` : RPC d'autorisation biométrique Korax Link.
-- `46_promo_codes_system.sql` : Moteur de codes promo et protection du don FHT 2%.
-- `47_order_payments_and_webhooks.sql` : Table `order_payments` et contrôle d'idempotence.
-- `48_pgvector_hnsw_ai_mastery.sql` : Extension `pgvector`, Index HNSW Cosine (< 2ms) et télémétrie IA Master.
-
----
-
-### 🟢 PROJET OPTIMISÉ ET PRÊT POUR LA PRODUCTION ! 🏆
-*Développé avec passion pour le commerce africain et international par l'Équipe Novakorax.*
+*Mission accomplie. Propulsé par la vision Novakorax.* 🦅

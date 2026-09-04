@@ -5,7 +5,7 @@
  * Utilisé pour les notifications temps réel (Vendeur, Coursier, Admin).
  */
 
-export function playSystemTone(type: 'success' | 'error' | 'cash_register' | 'notification' | 'dispatch') {
+export function playSystemTone(type: 'success' | 'error' | 'cash_register' | 'notification' | 'dispatch' | string, volume: number = 0.5) {
   if (typeof window === 'undefined') return;
 
   try {
@@ -14,6 +14,7 @@ export function playSystemTone(type: 'success' | 'error' | 'cash_register' | 'no
     
     const ctx = new AudioContext();
     const gainNode = ctx.createGain();
+    gainNode.gain.value = volume;
     gainNode.connect(ctx.destination);
 
     if (type === 'cash_register') {

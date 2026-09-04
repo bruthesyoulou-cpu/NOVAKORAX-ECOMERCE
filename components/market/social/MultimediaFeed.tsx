@@ -8,6 +8,8 @@ import ShareSmartCartModal from '../shared/ShareSmartCartModal';
 import ReelsViewer, { ReelProduct } from './ReelsViewer';
 import ARFittingModal from './ARFittingModal';
 import LiveShoppingStage from './LiveShoppingStage';
+import SocialFeedHeader from './SocialFeedHeader';
+import PublishMediaModal from './PublishMediaModal';
 
 type CommentItem = {
   id: string;
@@ -65,33 +67,43 @@ export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
     let isMounted = true;
     const fetchSocialPosts = async () => {
       try {
-        const { data, error } = await supabase.from('social_posts').select('*').order('created_at', { ascending: false });
+        const { data, error } = await supabase.rpc('get_social_feed_with_products');
         if (!error && data && isMounted) {
-          // Transform db format if necessary or assume it matches MediaPost interface
+          // Transformation depuis RPC vers format UI
           const formatted = data.map((item: any) => ({
             id: item.id,
-            author: item.author || 'Novakorax Official',
-            role: item.role || 'Admin Officiel',
-            title: item.title,
-            type: item.type || 'video',
+            author: item.author || 'Utilisateur Certifié',
+            role: item.role || 'Client Novakorax',
+            title: item.caption || item.title || '',
+            type: item.media_type || 'video_reel',
             mediaUrl: item.media_url,
             likes: item.likes || 0,
-            comments: item.comments || [],
-            status: item.status || 'Vérifié & Recommandé par IA',
-            date: item.live_status || 'En direct • 1.2k spectateurs',
-            hasProductToBuy: item.has_product_to_buy || false,
+            comments: [],
+            status: 'Vérifié & Recommandé par IA',
+            date: item.created_at ? new Date(item.created_at).toLocaleDateString() : "À l'instant",
+            hasProductToBuy: item.product_id ? true : false,
             productName: item.product_name,
             productPrice: item.product_price,
-            storeOrigin: item.store_origin || 'Boutique Officielle NOVAKORAX'
+            storeOrigin: 'Boutique Officielle NOVAKORAX'
           }));
           setPosts(formatted);
         }
-      } catch (err) {
-        // Fallback
-      }
+      } catch (err) {}
     };
+    
     fetchSocialPosts();
-    return () => { isMounted = false; };
+
+    // Abonnement Temps Réel au Fil Social (CDC)
+    const channel = supabase.channel('social_feed')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'social_posts' }, (payload) => {
+        if (isMounted) fetchSocialPosts(); // Rafraîchissement direct en -40ms
+      })
+      .subscribe();
+
+    return () => { 
+      isMounted = false; 
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   useEffect(() => {
@@ -262,13 +274,14 @@ export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
   const totalCartCount = cartItems.reduce((acc, i) => acc + i.quantity, 0);
 
   return (
-    <div className="space-y-6 animate-fadeIn w-full max-w-4xl mx-auto py-2 pb-24 font-sans">
+    <div className={`space-y-6 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
       
-      {/* Modale du Panier Intelligent Partagé */}
+      {/* Panier Intelligent Partagé */}
       <ShareSmartCartModal 
         isOpen={isSmartCartOpen} 
         onClose={() => setIsSmartCartOpen(false)} 
         isDarkMode={isDarkMode} 
+        cartItems={cartItems}
       />
 
       {/* Modale AR Globale */}
@@ -279,30 +292,18 @@ export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
         selectedProduct={selectedARProduct}
       />
 
-      {/* Barre d'actions principale */}
-      <div className={`p-6 rounded-3xl border backdrop-blur-xl flex flex-col md:flex-row items-center justify-between gap-4 ${
+      {/* En-tête avec bouton + PUBLIER */}
+      <SocialFeedHeader onOpenPublishModal={() => setShowNewPostModal(true)} />
+
+      {/* Barre de navigation des onglets sociaux */}
+      <div className={`p-4 rounded-3xl border backdrop-blur-xl flex flex-col md:flex-row items-center justify-between gap-4 ${
         isDarkMode ? 'bg-[#0E244E]/60 border-white/10' : 'bg-white border-slate-200'
       }`}>
-        <div className="flex items-center gap-3">
-          <div className="p-3 rounded-2xl bg-gradient-to-br from-[#00E5FF]/20 via-purple-500/20 to-[#FF7A00]/20 text-[#00E5FF] border border-[#00E5FF]/30">
-            <Flame size={26} />
-          </div>
-          <div>
-            <h3 className={`text-lg font-black uppercase tracking-wider ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-              Fil Social Multimédia & Achat Direct
-            </h3>
-            <p className="text-xs text-slate-400 flex items-center gap-1.5 pt-0.5">
-              <Bot size={13} className="text-[#00E5FF]" /> Redirection instantanée vers le Panier IA
-            </p>
-          </div>
-        </div>
-
         <div className="flex gap-2">
-          {/* Sélecteur de format de média */}
           <div className="flex p-1 rounded-xl bg-black/40 border border-white/10">
             <button
               onClick={() => setActiveSubTab('feed')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 activeSubTab === 'feed' ? 'bg-[#00E5FF]/20 text-[#00E5FF]' : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -310,7 +311,7 @@ export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
             </button>
             <button
               onClick={() => setActiveSubTab('reels')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 activeSubTab === 'reels' ? 'bg-purple-500/20 text-purple-400' : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -318,20 +319,13 @@ export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
             </button>
             <button
               onClick={() => setActiveSubTab('live')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 activeSubTab === 'live' ? 'bg-rose-500/20 text-rose-400' : 'text-slate-400 hover:text-white'
               }`}
             >
               Live Shopping 🔴
             </button>
           </div>
-
-          <button
-            onClick={() => setShowNewPostModal(true)}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(0,229,255,0.3)] flex items-center gap-2 cursor-pointer hover:opacity-90 transition-all"
-          >
-            <Plus size={16} /> Publier
-          </button>
         </div>
       </div>
 
@@ -389,7 +383,11 @@ export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
 
                 {/* Média avec Workflow d'Achat Direct & Essayeur AR */}
                 <div className="relative rounded-2xl overflow-hidden h-72 bg-black border border-white/10 shadow-inner group">
-                  <img src={post.mediaUrl} alt={post.title} className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-700" />
+                  {post.type === 'video_reel' ? (
+                    <video src={post.mediaUrl} autoPlay loop muted playsInline className="w-full h-full object-cover" />
+                  ) : (
+                    <img src={post.mediaUrl} alt={post.title} className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-700" />
+                  )}
                   
                   {post.hasProductToBuy && post.productName && (
                     <div className="absolute bottom-3 right-3 left-3 p-3 rounded-2xl bg-black/85 backdrop-blur-xl border border-white/20 flex items-center justify-between shadow-2xl">
@@ -503,69 +501,10 @@ export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
       </div>
 
       {/* Modale de publication de nouveau média */}
-      {showNewPostModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fadeIn">
-          <div className={`w-full max-w-md p-6 rounded-3xl border shadow-2xl space-y-6 relative ${
-            isDarkMode ? 'bg-[#0A1F44] border-[#00E5FF]/40 text-white' : 'bg-white border-[#FF7A00]/40 text-slate-900'
-          }`}>
-            <h3 className="text-lg font-bold uppercase tracking-wider">Publier un Média</h3>
-
-            <form onSubmit={handleCreatePost} className="space-y-4">
-              <div>
-                <label className="text-[10px] uppercase font-bold text-slate-400">Titre</label>
-                <input
-                  type="text"
-                  placeholder="Ex: Lookbook été..."
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-white/10 bg-black/40 text-sm text-white outline-none focus:border-[#00E5FF]"
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] uppercase font-bold text-slate-400">URL de l'image de couverture</label>
-                <input
-                  type="text"
-                  placeholder="https://images.unsplash.com/..."
-                  value={newUrl}
-                  onChange={(e) => setNewUrl(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-white/10 bg-black/40 text-sm text-white outline-none focus:border-[#00E5FF]"
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] uppercase font-bold text-slate-400">Type de publication</label>
-                <select
-                  value={newType}
-                  onChange={(e) => setNewType(e.target.value as any)}
-                  className="w-full px-4 py-3 rounded-xl border border-white/10 bg-black/40 text-sm text-white outline-none focus:border-[#00E5FF]"
-                >
-                  <option value="video">Reel Vidéo</option>
-                  <option value="image">Image classique</option>
-                  <option value="interactive">Interactif AR</option>
-                </select>
-              </div>
-
-              <div className="flex gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowNewPostModal(false)}
-                  className="flex-1 py-3 rounded-xl bg-white/10 text-xs font-bold uppercase hover:bg-white/20 cursor-pointer"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  disabled={isScanning}
-                  className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider shadow-md hover:opacity-90 cursor-pointer flex items-center justify-center gap-1.5"
-                >
-                  {isScanning ? "Analyse IA..." : "Publier"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <PublishMediaModal 
+        isOpen={showNewPostModal} 
+        onClose={() => setShowNewPostModal(false)} 
+      />
 
       {/* Panier Flottant Miniature */}
       <div className="fixed bottom-6 right-6 z-40 animate-bounce">

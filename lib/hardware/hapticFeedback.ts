@@ -21,3 +21,18 @@ export const triggerHapticAlert = () => {
     navigator.vibrate([100, 50, 100]);
   }
 };
+
+// --- RÉTROCOMPATIBILITÉ ---
+export const triggerHaptic = (pattern?: string) => {
+  if (pattern === 'success') triggerHapticSuccess();
+  else if (pattern === 'warning' || pattern === 'error') triggerHapticAlert();
+  else if (pattern === 'heavy') triggerHapticAlert();
+  else triggerHapticStandard();
+};
+
+export const HapticFeedback = {
+  impact: triggerHapticStandard,
+  success: triggerHapticSuccess,
+  error: triggerHapticAlert,
+  trigger: triggerHaptic
+};
