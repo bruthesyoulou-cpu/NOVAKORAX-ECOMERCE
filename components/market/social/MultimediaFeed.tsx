@@ -24,7 +24,7 @@ type MediaPost = {
   author: string;
   role: 'Admin Officiel' | 'Vendeur Pro Partenaire';
   title: string;
-  type: 'video' | 'live' | 'interactive' | 'image';
+  type: 'video' | 'live' | 'interactive' | 'image' | 'video_reel';
   mediaUrl: string;
   likes: number;
   comments: CommentItem[];
@@ -142,7 +142,7 @@ export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
   const [showNewPostModal, setShowNewPostModal] = useState<boolean>(false);
   const [newTitle, setNewTitle] = useState<string>('');
   const [newUrl, setNewUrl] = useState<string>('');
-  const [newType, setNewType] = useState<'video' | 'live' | 'interactive' | 'image'>('video');
+  const [newType, setNewType] = useState<'video' | 'live' | 'interactive' | 'image' | 'video_reel'>('video_reel');
   const [isScanning, setIsScanning] = useState<boolean>(false);
   
   const [commentInputs, setCommentInputs] = useState<{ [key: string]: string }>({});
@@ -281,7 +281,6 @@ export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
         isOpen={isSmartCartOpen} 
         onClose={() => setIsSmartCartOpen(false)} 
         isDarkMode={isDarkMode} 
-        cartItems={cartItems}
       />
 
       {/* Modale AR Globale */}
@@ -383,7 +382,7 @@ export default function MultimediaFeed({ isDarkMode }: MultimediaFeedProps) {
 
                 {/* Média avec Workflow d'Achat Direct & Essayeur AR */}
                 <div className="relative rounded-2xl overflow-hidden h-72 bg-black border border-white/10 shadow-inner group">
-                  {post.type === 'video_reel' ? (
+                  {(post.type as string) === 'video_reel' ? (
                     <video src={post.mediaUrl} autoPlay loop muted playsInline className="w-full h-full object-cover" />
                   ) : (
                     <img src={post.mediaUrl} alt={post.title} className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-700" />
