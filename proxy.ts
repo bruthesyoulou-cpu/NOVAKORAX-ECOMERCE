@@ -50,6 +50,19 @@ function decodeJWT(token: string): any {
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // 🚀 FAST-PATH BYPASS : Ignorer immédiatement tous les chunks Next.js, fichiers statiques, assets et PWA
+  if (
+    pathname.startsWith('/_next') ||
+    pathname.startsWith('/icons') ||
+    pathname.startsWith('/assets') ||
+    pathname === '/favicon.ico' ||
+    pathname === '/manifest.json' ||
+    pathname === '/sw.js' ||
+    (!pathname.startsWith('/api') && pathname.includes('.'))
+  ) {
+    return NextResponse.next();
+  }
+
   // Secours d'anciennes routes fictives vers les pages physiques réelles (anti-404 y compris requêtes de données JSON Next.js)
   if (pathname === '/vendor' || pathname.endsWith('/vendor.json')) {
     return NextResponse.redirect(new URL('/vendor/apply', req.url));
@@ -282,7 +295,11 @@ export async function proxy(req: NextRequest) {
   // 4. Matrice de routage stricte par rôles (RBAC) — Version complète multi-rôles
   // Chaque route est associée à une liste de rôles autorisés.
   // L'ordre est important : les routes les plus spécifiques doivent apparaître en premier.
-  const ROUTE_ROLE_MAP: { prefix: string; allowedRoles: string[] }[] = [
+  const ROUTE_ROLE_MAP: { prefix: string; allowedRoles: string[]; isPublicDiagnostic?: boolean }[] = [
+    // Endpoints de Diagnostic / Healthcheck Système & Tables Ping (accessibles pour le monitoring)
+    { prefix: '/api/admin/tables-ping', allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'], isPublicDiagnostic: true },
+    { prefix: '/api/admin/system-ping', allowedRoles: ['user', 'client', 'vendor', 'courier', 'admin', 'super_admin'], isPublicDiagnostic: true },
+    
     // Routes Super Hub Admin (les plus restrictives)
     { prefix: '/admin/super-hub', allowedRoles: ['admin', 'super_admin'] },
     { prefix: '/admin',           allowedRoles: ['admin', 'super_admin'] },
@@ -310,8 +327,8 @@ export async function proxy(req: NextRequest) {
   if (matchedRule) {
     const isUserConnected = !!(accessToken || refreshToken || isAdminUnlocked || userSessionCookie || (testBypassHeader && userRole));
 
-    // Cas 1 : Utilisateur non authentifié → redirection vers /login
-    if (!isUserConnected) {
+    // Cas 1 : Utilisateur non authentifié → redirection vers /login (sauf si route de diagnostic autorisée)
+    if (!isUserConnected && !matchedRule.isPublicDiagnostic) {
       if (pathname.startsWith('/api/')) {
         return new NextResponse(
           JSON.stringify({ error: "Non authentifié. Connexion requise.", code: 'UNAUTHENTICATED' }),

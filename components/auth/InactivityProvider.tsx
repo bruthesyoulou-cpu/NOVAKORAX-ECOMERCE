@@ -9,22 +9,40 @@ export default function InactivityProvider({ children }: { children: React.React
   const [timeoutMinutes, setTimeoutMinutes] = useState(60); // Default to 60 for customers
 
   useEffect(() => {
-    // Récupérer dynamiquement le timeout depuis la base de données selon le rôle
+    // Récupérer dynamiquement le timeout depuis la base de données selon le rôle avec fallback silencieux
     const fetchPolicy = async () => {
       try {
+        if (typeof window === 'undefined') return;
         const sessionStr = localStorage.getItem('novakorax_user_session');
-        const role = sessionStr ? JSON.parse(sessionStr).role : 'customer';
+        let role = 'customer';
+        if (sessionStr) {
+          try {
+            role = JSON.parse(sessionStr).role || 'customer';
+          } catch {}
+        }
         
+        const fallbackTimeout = role === 'admin' ? 15 : 60;
+
+        // Si la clé Supabase n'est pas renseignée, appliquer immédiatement le fallback sans appel réseau
+        if (!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+          setTimeoutMinutes(fallbackTimeout);
+          return;
+        }
+
         const { data, error } = await supabase
           .from('session_security_policies')
           .select('inactivity_timeout_minutes')
           .eq('role', role)
-          .single();
+          .maybeSingle();
 
-        if (data && !error) {
+        if (data && !error && typeof data.inactivity_timeout_minutes === 'number') {
           setTimeoutMinutes(data.inactivity_timeout_minutes);
+        } else {
+          setTimeoutMinutes(fallbackTimeout);
         }
-      } catch (err) {}
+      } catch {
+        // Fallback silencieux garanti
+      }
     };
     fetchPolicy();
   }, []);

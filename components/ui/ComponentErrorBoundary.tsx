@@ -36,6 +36,21 @@ export default class ComponentErrorBoundary extends Component<
 
   private async logIsolatedError(error: Error, errorInfo: ErrorInfo) {
     try {
+      if (typeof window === 'undefined') return;
+
+      // Toujours persister dans l'historique d'incidents local
+      try {
+        const incidents = JSON.parse(localStorage.getItem('novakorax_system_incidents') || '[]');
+        incidents.push({
+          timestamp: new Date().toISOString(),
+          message: error.message,
+          componentStack: errorInfo.componentStack
+        });
+        localStorage.setItem('novakorax_system_incidents', JSON.stringify(incidents.slice(-30)));
+      } catch {}
+
+      if (!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return;
+
       await supabase.from("audit_logs").insert({
         admin: "SENTINELLE ISOLATION BOUNDARY",
         action: `Module exception isolée : ${error.message}`,

@@ -113,10 +113,10 @@ export default function RootLayout({
                 <AnimatedTextileBackground />
                 <HolographicOverlay />
                 <InactivityProvider>
+                  <SentinelGlobalListener />
+                  <SplashScreenWrapper />
+                  <PwaInstallPromptBanner />
                   <AppErrorBoundary>
-                    <SentinelGlobalListener />
-                    <SplashScreenWrapper />
-                    <PwaInstallPromptBanner />
                     {children}
                   </AppErrorBoundary>
                 </InactivityProvider>

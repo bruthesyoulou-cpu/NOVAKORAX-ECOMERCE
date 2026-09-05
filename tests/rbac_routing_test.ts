@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { middleware } from '../middleware';
+import { proxy as middleware } from '../proxy';
 
 // Configuration environnement pour éviter les erreurs d'initialisation de Supabase
 process.env.NEXT_PUBLIC_SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://dpaeniiphdzxombuqwzp.supabase.co';

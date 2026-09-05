@@ -22,7 +22,7 @@ export default function VendorsAtelierView() {
           </div>
           <div className="flex-1">
             <h4 className="text-sm font-bold text-white uppercase tracking-wider">Dakar Streetwear Studio</h4>
-            <p className="text-xs text-rose-300 mt-1">Retard critique : 3 commandes en attente depuis > 4h.</p>
+            <p className="text-xs text-rose-300 mt-1">Retard critique : 3 commandes en attente depuis &gt; 4h.</p>
             <div className="mt-3 flex gap-2">
               <button className="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold border border-rose-500/30 hover:bg-rose-500/30 transition-all">
                 Contacter le vendeur

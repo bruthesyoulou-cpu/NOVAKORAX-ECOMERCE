@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:flow": "npx tsx scripts/test_golden_flow_e2e.ts"
+    "test:flow": "npx tsx scripts/test_golden_flow_e2e.ts",
+    "test:ping": "npx tsx scripts/test_tables_connectivity_ping.ts"
   },
   "dependencies": {
     "lucide-react": "^1.26.0",

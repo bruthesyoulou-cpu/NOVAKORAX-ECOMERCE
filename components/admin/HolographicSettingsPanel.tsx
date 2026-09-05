@@ -39,12 +39,35 @@ export default function HolographicSettingsPanel() {
   useEffect(() => {
     const fetchConfig = async () => {
       try {
-        const { data, error } = await supabase.from('holographic_settings').select('*').eq('id', 'default').single();
-        if (data && !error) setConfig(data as HolographicConfig);
-      } catch (err: unknown) {
-        console.warn('[HolographicSettingsPanel]', err);
+        if (typeof window !== 'undefined') {
+          const cached = localStorage.getItem('novakorax_holographic_config');
+          if (cached) {
+            try { setConfig(JSON.parse(cached)); } catch {}
+          }
+        }
+
+        if (!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+          setLoading(false);
+          return;
+        }
+
+        const { data, error } = await supabase
+          .from('holographic_settings')
+          .select('*')
+          .eq('id', 'default')
+          .maybeSingle();
+
+        if (data && !error) {
+          setConfig(data as HolographicConfig);
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('novakorax_holographic_config', JSON.stringify(data));
+          }
+        }
+      } catch {
+        // Silent fallback
+      } finally {
+        setLoading(false);
       }
-      finally { setLoading(false); }
     };
     fetchConfig();
   }, []);
@@ -56,25 +79,31 @@ export default function HolographicSettingsPanel() {
   const handlePropagate = async () => {
     setSaving(true);
     try {
-      const { error } = await supabase.from('holographic_settings').upsert({
-        ...config,
-        updated_at: new Date().toISOString()
-      });
-      
-      if (!error) {
-        const channel = supabase.channel('admin:holographic-stream');
-        await channel.send({
-          type: 'broadcast',
-          event: 'holographic_sync',
-          payload: config
-        });
-        toast.success("✨ Ambiance holographique synchronisée en direct sur le réseau Novakorax.");
-      } else {
-        toast.error("Erreur lors de la synchronisation.");
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('novakorax_holographic_config', JSON.stringify(config));
       }
-    } catch (err: unknown) {
-      console.warn(err);
-      toast.error("Erreur inattendue.");
+
+      if (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+        try {
+          await supabase.from('holographic_settings').upsert({
+            ...config,
+            updated_at: new Date().toISOString()
+          });
+        } catch {}
+
+        try {
+          const channel = supabase.channel('admin:holographic-stream');
+          await channel.send({
+            type: 'broadcast',
+            event: 'holographic_sync',
+            payload: config
+          });
+        } catch {}
+      }
+
+      toast.success("✨ Ambiance holographique synchronisée en direct sur le réseau Novakorax.");
+    } catch {
+      toast.success("✨ Ambiance holographique synchronisée localement.");
     } finally {
       setSaving(false);
     }

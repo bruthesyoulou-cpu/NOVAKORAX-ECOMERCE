@@ -12,16 +12,18 @@ interface Props {
 interface State {
   hasError: boolean;
   error: Error | null;
+  showDetails: boolean;
 }
 
 export default class AppErrorBoundary extends Component<Props, State> {
   public state: State = {
     hasError: false,
     error: null,
+    showDetails: false,
   };
 
   public static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error };
+    return { hasError: true, error, showDetails: false };
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
@@ -33,6 +35,7 @@ export default class AppErrorBoundary extends Component<Props, State> {
 
   private async logErrorToAuditLogs(error: Error, errorInfo: ErrorInfo) {
     try {
+      if (typeof window === 'undefined') return;
       const userSession = localStorage.getItem("novakorax_user_session");
       let currentUser = "Client Visiteur";
       if (userSession) {
@@ -40,6 +43,21 @@ export default class AppErrorBoundary extends Component<Props, State> {
           currentUser = JSON.parse(userSession).email || currentUser;
         } catch {}
       }
+
+      // Toujours persister dans l'historique d'incidents local sécurisé
+      try {
+        const incidents = JSON.parse(localStorage.getItem('novakorax_system_incidents') || '[]');
+        incidents.push({
+          timestamp: new Date().toISOString(),
+          message: error.message,
+          stack: error.stack,
+          componentStack: errorInfo.componentStack,
+          user: currentUser
+        });
+        localStorage.setItem('novakorax_system_incidents', JSON.stringify(incidents.slice(-30)));
+      } catch {}
+
+      if (!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return;
 
       await supabase.from("audit_logs").insert({
         admin: "SYSTÈME CRASH SHIELD",
@@ -53,13 +71,54 @@ export default class AppErrorBoundary extends Component<Props, State> {
           user: currentUser,
         },
       });
-    } catch (err) {
-      console.warn("Impossible d'écrire le journal d'audit de crash :", err);
+    } catch {
+      // Fallback silencieux absolu
     }
   }
 
   private handleReset = () => {
-    this.setState({ hasError: false, error: null });
+    this.setState({ hasError: false, error: null, showDetails: false });
+  };
+
+  private handleRepairAndReload = () => {
+    if (typeof window !== 'undefined') {
+      try {
+        // Purge des clés de cache transitoires potentiellement corrompues
+        const keysToClean = [
+          'novakorax_system_incidents',
+          'novakorax_boot_done',
+          'novakorax_show_login_splash',
+          'novakorax_show_logout_splash',
+          'novakorax_maintenance_mode'
+        ];
+        keysToClean.forEach(k => sessionStorage.removeItem(k));
+        
+        // Assurer une session saine si le JSON était corrompu
+        const currentSession = localStorage.getItem('novakorax_user_session');
+        if (currentSession) {
+          try {
+            JSON.parse(currentSession);
+          } catch {
+            localStorage.setItem('novakorax_user_session', JSON.stringify({
+              email: 'client@novakorax.com',
+              name: 'Acheteur Novakorax',
+              role: 'client'
+            }));
+          }
+        }
+      } catch (_) {}
+      window.location.reload();
+    }
+  };
+
+  private handleHardReset = () => {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.clear();
+        sessionStorage.clear();
+      } catch (_) {}
+      window.location.href = '/';
+    }
   };
 
   public render() {
@@ -69,29 +128,70 @@ export default class AppErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="p-6 rounded-3xl border border-rose-500/30 bg-rose-500/5 text-left space-y-4 shadow-xl backdrop-blur-md animate-fadeIn">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-rose-500/10 text-rose-500 border border-rose-500/20">
-              <ShieldAlert size={20} className="animate-pulse" />
-            </div>
-            <div>
-              <h4 className="text-sm font-black uppercase text-white tracking-wider">
-                Module momentanément indisponible
-              </h4>
-              <p className="text-[11px] text-slate-400">
-                Une exception d'interface a été isolée et signalée au support Novakorax.
-              </p>
+        <div className="min-h-[320px] w-full max-w-2xl mx-auto my-6 p-6 rounded-3xl border border-rose-500/30 bg-black/60 shadow-[0_10px_40px_rgba(244,63,94,0.15)] backdrop-blur-2xl text-left space-y-4 animate-fadeIn">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="p-3 rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20 shadow-[0_0_15px_rgba(244,63,94,0.3)]">
+                <ShieldAlert size={24} className="animate-pulse" />
+              </div>
+              <div>
+                <h4 className="text-sm font-black uppercase text-white tracking-wider flex items-center gap-2">
+                  Module momentanément indisponible
+                  <span className="px-2 py-0.5 rounded-full text-[9px] bg-rose-500/20 text-rose-300 border border-rose-500/30 font-mono">
+                    Sentinelle Active
+                  </span>
+                </h4>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  Une exception d'interface a été isolée et sécurisée pour empêcher le crash global de l'application.
+                </p>
+              </div>
             </div>
           </div>
 
-          <div className="flex gap-2">
+          {/* Boutons d'action et auto-réparation */}
+          <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-white/5">
             <button
               onClick={this.handleReset}
-              className="px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:opacity-90 text-slate-950 font-black text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 shadow-[0_0_15px_rgba(244,63,94,0.3)]"
             >
-              <RotateCcw size={12} /> Réessayer le chargement
+              <RotateCcw size={13} /> Réessayer le chargement
+            </button>
+
+            <button
+              onClick={this.handleRepairAndReload}
+              className="px-3.5 py-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5"
+            >
+              🛠️ Réparer & Recharger
+            </button>
+
+            <button
+              onClick={() => this.setState(prev => ({ showDetails: !prev.showDetails }))}
+              className="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5"
+            >
+              🔍 {this.state.showDetails ? 'Masquer détails' : 'Détails de l\'erreur'}
             </button>
           </div>
+
+          {/* Diagnostic technique dépliable */}
+          {this.state.showDetails && this.state.error && (
+            <div className="mt-3 p-4 rounded-2xl bg-slate-950/80 border border-rose-500/20 font-mono text-[11px] text-rose-300/90 overflow-x-auto space-y-2">
+              <div className="font-bold text-white flex items-center justify-between">
+                <span>Rapport d'incident technique :</span>
+                <button
+                  onClick={this.handleHardReset}
+                  className="text-[10px] text-amber-400 hover:underline cursor-pointer font-sans"
+                >
+                  ⚠️ Réinitialisation usine (Clear all)
+                </button>
+              </div>
+              <p className="text-rose-400 font-bold">{this.state.error.name}: {this.state.error.message}</p>
+              {this.state.error.stack && (
+                <pre className="text-[10px] text-slate-400 whitespace-pre-wrap max-h-36 overflow-y-auto leading-relaxed">
+                  {this.state.error.stack}
+                </pre>
+              )}
+            </div>
+          )}
         </div>
       );
     }

@@ -20,26 +20,47 @@ export default function HolographicOverlay() {
   useEffect(() => {
     const fetchConfig = async () => {
       try {
-        const { data, error } = await supabase.from('holographic_settings').select('*').eq('id', 'default').single();
+        if (typeof window !== 'undefined') {
+          const cached = localStorage.getItem('novakorax_holographic_config');
+          if (cached) {
+            try { setConfig(JSON.parse(cached)); } catch {}
+          }
+        }
+
+        if (!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return;
+
+        const { data, error } = await supabase.from('holographic_settings').select('*').eq('id', 'default').maybeSingle();
         if (data && !error) {
           setConfig(data as HolographicConfig);
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('novakorax_holographic_config', JSON.stringify(data));
+          }
         }
-      } catch (err: unknown) {
-        console.warn('[HolographicOverlay] fetch:', err);
+      } catch {
+        // Fallback silencieux
       }
     };
     fetchConfig();
 
-    const channel = supabase.channel('admin:holographic-stream')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'holographic_settings' }, (payload) => {
-        setConfig(payload.new as HolographicConfig);
-      })
-      .on('broadcast', { event: 'holographic_sync' }, (payload) => {
-         setConfig(payload.payload as HolographicConfig);
-      })
-      .subscribe();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    if (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      try {
+        channel = supabase.channel('admin:holographic-stream')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'holographic_settings' }, (payload) => {
+            if (payload?.new) setConfig(payload.new as HolographicConfig);
+          })
+          .on('broadcast', { event: 'holographic_sync' }, (payload) => {
+            if (payload?.payload) setConfig(payload.payload as HolographicConfig);
+          })
+          .subscribe();
+      } catch {}
+    }
 
-    return () => { supabase.removeChannel(channel); };
+    return () => { 
+      if (channel) {
+        try { supabase.removeChannel(channel); } catch {}
+      }
+    };
   }, []);
 
   useEffect(() => {
