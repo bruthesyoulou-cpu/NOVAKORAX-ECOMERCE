@@ -49,6 +49,19 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
 
   const passwordValue = watch('password') || '';
   
+  // Fermeture avec la touche Échap (Escape)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    if (isOpen) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   // Charger la taille mémorisée
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -66,9 +79,9 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
       localStorage.setItem('nkx_auth_modal_size', size);
     }
     const labelMap: Record<ModalSize, string> = {
-      compact: '🔹 Mode Réduit (Mini-Widget)',
-      standard: '🔸 Mode Normal (Standard)',
-      expanded: '⚡ Mode Agrandir (Grand Format 2 Colonnes)',
+      compact: '🔹 Mode Réduit Ultra-Compact activé',
+      standard: '🔸 Mode Normal équilibré activé',
+      expanded: '⚡ Mode Agrandir Plein Format activé',
     };
     toast.info(labelMap[size], { duration: 2000 });
   };
@@ -146,102 +159,122 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
 
   // Largeur dynamique selon modalSize
   const widthClass = {
-    compact: 'max-w-sm',
-    standard: 'max-w-lg',
-    expanded: 'max-w-3xl',
+    compact: 'max-w-md sm:max-w-md',
+    standard: 'max-w-lg sm:max-w-xl',
+    expanded: 'max-w-3xl lg:max-w-4xl',
   }[modalSize];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-fadeIn overflow-y-auto">
+    <div 
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-lg animate-fadeIn overflow-y-auto"
+    >
+      {/* 🛑 BOUTON FERMER FLOTTANT EXTERNE DÉDIÉ (Visible 100% du temps en haut à droite) */}
+      <button
+        type="button"
+        onClick={onClose}
+        className="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 p-3 rounded-2xl bg-red-600/90 hover:bg-red-500 text-white font-bold shadow-[0_0_25px_rgba(239,68,68,0.7)] border border-red-400/50 backdrop-blur-md transition-all hover:scale-110 active:scale-95 cursor-pointer flex items-center gap-2 group"
+        title="Fermer la fenêtre (Échap)"
+      >
+        <X size={20} className="group-hover:rotate-90 transition-transform duration-200" />
+        <span className="text-xs uppercase tracking-wider font-mono hidden md:inline">Fermer (Échap)</span>
+      </button>
+
       <div 
-        className={`relative w-full ${widthClass} my-auto rounded-3xl border border-cyan-500/40 bg-[#0A1F44]/95 text-white shadow-[0_0_60px_rgba(0,229,255,0.25)] max-h-[calc(100dvh-1.5rem)] flex flex-col overflow-hidden transition-all duration-300 ease-out`}
+        className={`relative w-full ${widthClass} my-auto rounded-3xl border-2 border-cyan-400/40 bg-[#07132B]/98 text-white shadow-[0_0_80px_rgba(0,229,255,0.3)] max-h-[92vh] flex flex-col overflow-hidden transition-all duration-300 ease-out`}
       >
         
         {/* ════════════════════════════════════════════════════════════════════
-            BARRE D'OUTILS HOLOGRAPHIQUE ULTRA-PROÉMINENTE (RÉDUIRE / NORMAL / AGRANDIR)
+            BARRE D'OUTILS HOLOGRAPHIQUE ULTRA-PROÉMINENTE AVEC CONTRÔLEURS & FERMETURE
         ════════════════════════════════════════════════════════════════════ */}
-        <div className="sticky top-0 z-30 flex items-center justify-between px-3 sm:px-6 py-2.5 sm:py-3 border-b border-cyan-500/20 bg-[#071530]/95 backdrop-blur-2xl">
+        <div className="sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 py-3 border-b border-cyan-500/30 bg-[#040B1A]/95 backdrop-blur-2xl">
           
           {/* Badge Holographique du Statut Actuel */}
-          <div className="flex items-center gap-2">
-            <span className="flex h-2.5 w-2.5 relative">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-3 w-3 relative">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-cyan-400 shadow-[0_0_8px_#00E5FF]"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-cyan-400 shadow-[0_0_10px_#00E5FF]"></span>
             </span>
             <div className="flex flex-col">
-              <span className="text-[10px] font-mono uppercase tracking-widest text-cyan-300 font-black">
-                {modalSize === 'compact' ? 'Format : Réduit (Mini)' : modalSize === 'expanded' ? 'Format : Grand (2-Cols)' : 'Format : Normal'}
+              <span className="text-[11px] font-mono uppercase tracking-widest text-cyan-300 font-black flex items-center gap-1.5">
+                {modalSize === 'compact' ? '🔹 Format : Réduit' : modalSize === 'expanded' ? '⚡ Format : Agrandir (2-Cols)' : '🔸 Format : Normal'}
               </span>
-              <span className="text-[8px] font-mono text-slate-400 hidden sm:inline">
-                Mode Dynamique Cyber
+              <span className="text-[9px] font-mono text-slate-400 hidden sm:inline">
+                Contrôleur de dimensionnement instantané
               </span>
             </div>
           </div>
 
-          {/* Groupe de Boutons Futuristes de Contrôle */}
-          <div className="flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl bg-black/70 border border-cyan-500/40 shadow-[0_0_20px_rgba(0,229,255,0.2)]">
-            
-            {/* 1. Bouton Réduire / Mode Compact */}
-            <button
-              type="button"
-              onClick={() => changeModalSize('compact')}
-              className={`px-2 py-1.5 sm:px-3 sm:py-1.5 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 cursor-pointer ${
-                modalSize === 'compact'
-                  ? 'bg-cyan-500/30 text-[#00E5FF] border border-cyan-400 shadow-[0_0_12px_rgba(0,229,255,0.5)] scale-105'
-                  : 'text-slate-400 hover:text-white hover:bg-white/10'
-              }`}
-              title="Réduire en mode Mini-Widget compact"
-            >
-              <Minimize2 size={14} className={modalSize === 'compact' ? 'text-[#00E5FF] animate-pulse' : 'text-slate-400'} />
-              <span className="text-[9.5px] font-bold">Réduire</span>
-            </button>
+          {/* Groupe de Boutons Futuristes de Contrôle + Bouton Fermer Haute Visibilité */}
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl bg-black/80 border border-cyan-500/50 shadow-[0_0_20px_rgba(0,229,255,0.25)]">
+              
+              {/* 1. Bouton Réduire / Mode Compact */}
+              <button
+                type="button"
+                onClick={() => changeModalSize('compact')}
+                className={`px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 cursor-pointer ${
+                  modalSize === 'compact'
+                    ? 'bg-cyan-500 text-slate-950 font-black border border-cyan-300 shadow-[0_0_15px_rgba(0,229,255,0.7)] scale-105'
+                    : 'text-slate-300 hover:text-white hover:bg-white/10'
+                }`}
+                title="Réduire en mode compact"
+              >
+                <Minimize2 size={15} className={modalSize === 'compact' ? 'text-slate-950 stroke-[2.5]' : 'text-cyan-400'} />
+                <span className="text-[10px] font-black">Réduire</span>
+              </button>
 
-            {/* 2. Bouton Format Normal */}
-            <button
-              type="button"
-              onClick={() => changeModalSize('standard')}
-              className={`px-2 py-1.5 sm:px-3 sm:py-1.5 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 cursor-pointer ${
-                modalSize === 'standard'
-                  ? 'bg-amber-500/30 text-amber-300 border border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.5)] scale-105'
-                  : 'text-slate-400 hover:text-white hover:bg-white/10'
-              }`}
-              title="Format Normal équilibré"
-            >
-              <Zap size={14} className={modalSize === 'standard' ? 'text-amber-400 animate-pulse' : 'text-slate-400'} />
-              <span className="text-[9.5px] font-bold">Normal</span>
-            </button>
+              {/* 2. Bouton Format Normal */}
+              <button
+                type="button"
+                onClick={() => changeModalSize('standard')}
+                className={`px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 cursor-pointer ${
+                  modalSize === 'standard'
+                    ? 'bg-amber-500 text-slate-950 font-black border border-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.7)] scale-105'
+                    : 'text-slate-300 hover:text-white hover:bg-white/10'
+                }`}
+                title="Format Normal équilibré"
+              >
+                <Zap size={15} className={modalSize === 'standard' ? 'text-slate-950 stroke-[2.5]' : 'text-amber-400'} />
+                <span className="text-[10px] font-black">Normal</span>
+              </button>
 
-            {/* 3. Bouton Agrandir / Grand Format 2 Colonnes */}
-            <button
-              type="button"
-              onClick={() => changeModalSize('expanded')}
-              className={`px-2 py-1.5 sm:px-3 sm:py-1.5 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 cursor-pointer ${
-                modalSize === 'expanded'
-                  ? 'bg-gradient-to-r from-cyan-500/40 to-blue-600/40 text-cyan-200 border border-cyan-400 shadow-[0_0_15px_rgba(0,229,255,0.5)] scale-105'
-                  : 'text-slate-400 hover:text-white hover:bg-white/10'
-              }`}
-              title="Agrandir en Grand Format (2 Colonnes spacieuses)"
-            >
-              <Maximize2 size={14} className={modalSize === 'expanded' ? 'text-cyan-300 animate-pulse' : 'text-slate-400'} />
-              <span className="text-[9.5px] font-bold">Agrandir</span>
-            </button>
+              {/* 3. Bouton Agrandir / Grand Format 2 Colonnes */}
+              <button
+                type="button"
+                onClick={() => changeModalSize('expanded')}
+                className={`px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 cursor-pointer ${
+                  modalSize === 'expanded'
+                    ? 'bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 font-black border border-cyan-200 shadow-[0_0_18px_rgba(0,229,255,0.7)] scale-105'
+                    : 'text-slate-300 hover:text-white hover:bg-white/10'
+                }`}
+                title="Agrandir en Grand Format Widescreen"
+              >
+                <Maximize2 size={15} className={modalSize === 'expanded' ? 'text-slate-950 stroke-[2.5]' : 'text-cyan-300'} />
+                <span className="text-[10px] font-black">Agrandir</span>
+              </button>
+            </div>
 
-            {/* 4. Séparateur & Bouton Fermer */}
-            <div className="w-[1px] h-5 bg-white/20 mx-0.5" />
+            {/* 🛑 BOUTON FERMER D'EN-TÊTE ULTRA-VISIBLE */}
             <button 
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-xl hover:bg-red-500/20 text-slate-400 hover:text-red-300 hover:border-red-500/40 border border-transparent transition-all cursor-pointer"
-              title="Fermer la fenêtre"
+              className="p-2 sm:px-3 sm:py-2 rounded-2xl bg-red-500/25 hover:bg-red-500 text-red-200 hover:text-white border-2 border-red-500/60 shadow-[0_0_20px_rgba(239,68,68,0.5)] transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 group"
+              title="Fermer la fenêtre (Échap)"
             >
-              <X size={16} />
+              <X size={18} className="group-hover:rotate-90 transition-transform stroke-[2.5]" />
+              <span className="text-[10px] font-black uppercase font-mono hidden sm:inline">Fermer</span>
             </button>
           </div>
         </div>
 
         {/* Zone défilable interne */}
-        <div className={`overflow-y-auto pr-1 max-h-full scrollbar-thin scrollbar-thumb-cyan-500/40 scrollbar-track-transparent ${
-          modalSize === 'compact' ? 'p-3.5 sm:p-4 space-y-2' : modalSize === 'expanded' ? 'p-6 sm:p-8 space-y-4' : 'p-4 sm:p-6 space-y-3'
+        <div className={`overflow-y-auto pr-1 max-h-full scrollbar-thin scrollbar-thumb-cyan-500/50 scrollbar-track-transparent ${
+          modalSize === 'compact' ? 'p-3.5 sm:p-4 space-y-2.5' : modalSize === 'expanded' ? 'p-6 sm:p-8 space-y-5' : 'p-5 sm:p-6 space-y-4'
         }`}>
           
           {/* En-tête Dynamique */}
