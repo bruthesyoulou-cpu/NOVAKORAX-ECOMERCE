@@ -14,7 +14,10 @@ import {
   Maximize2, 
   Minimize2, 
   Sparkles,
-  Zap
+  Zap,
+  Sliders,
+  Maximize,
+  Minimize
 } from 'lucide-react';
 import { supabase } from '@/utils/supabaseClient';
 import { signupSchema } from '@/lib/validations/authValidation';
@@ -35,7 +38,7 @@ type FormData = {
   legalConsent: boolean;
 };
 
-type ModalSize = 'compact' | 'standard' | 'expanded';
+export type ModalSize = 'compact' | 'standard' | 'expanded';
 
 export default function RegisterClientModal({ isOpen, onClose, onSuccess }: RegisterClientModalProps) {
   const [loading, setLoading] = useState(false);
@@ -56,24 +59,18 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
     }
   }, []);
 
-  const toggleModalSize = () => {
+  const changeModalSize = (size: ModalSize) => {
     triggerHapticClick();
-    const cycle: Record<ModalSize, ModalSize> = {
-      standard: 'expanded',
-      expanded: 'compact',
-      compact: 'standard',
-    };
-    const nextSize = cycle[modalSize];
-    setModalSize(nextSize);
+    setModalSize(size);
     if (typeof window !== 'undefined') {
-      localStorage.setItem('nkx_auth_modal_size', nextSize);
+      localStorage.setItem('nkx_auth_modal_size', size);
     }
     const labelMap: Record<ModalSize, string> = {
-      compact: '🔹 Mode Mini-Widget (Compact)',
-      standard: '🔸 Mode Standard',
-      expanded: '⚡ Mode Grand Format (Étendu)',
+      compact: '🔹 Mode Réduit (Mini-Widget)',
+      standard: '🔸 Mode Normal (Standard)',
+      expanded: '⚡ Mode Agrandir (Grand Format 2 Colonnes)',
     };
-    toast.info(labelMap[nextSize], { duration: 2500 });
+    toast.info(labelMap[size], { duration: 2000 });
   };
 
   // Règles strictes de mot de passe (10+ car., maj/min, chiffre, spéc.)
@@ -147,77 +144,130 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
     }
   };
 
-  // Dimensions dynamiques selon modalSize
-  const maxWidthClass = {
+  // Largeur dynamique selon modalSize
+  const widthClass = {
     compact: 'max-w-sm',
-    standard: 'max-w-md',
-    expanded: 'max-w-xl sm:max-w-2xl',
+    standard: 'max-w-lg',
+    expanded: 'max-w-3xl',
   }[modalSize];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-fadeIn overflow-y-auto">
       <div 
-        className={`relative w-full ${maxWidthClass} my-auto rounded-3xl border border-white/10 bg-[#0A1F44]/95 text-white shadow-2xl shadow-cyan-500/20 max-h-[calc(100dvh-1.5rem)] flex flex-col overflow-hidden transition-all duration-300 ease-out`}
+        className={`relative w-full ${widthClass} my-auto rounded-3xl border border-cyan-500/40 bg-[#0A1F44]/95 text-white shadow-[0_0_60px_rgba(0,229,255,0.25)] max-h-[calc(100dvh-1.5rem)] flex flex-col overflow-hidden transition-all duration-300 ease-out`}
       >
         
-        {/* Barre d'outils supérieure futuriste (Taille + Fermeture) */}
-        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-20">
+        {/* ════════════════════════════════════════════════════════════════════
+            BARRE D'OUTILS HOLOGRAPHIQUE ULTRA-PROÉMINENTE (RÉDUIRE / NORMAL / AGRANDIR)
+        ════════════════════════════════════════════════════════════════════ */}
+        <div className="sticky top-0 z-30 flex items-center justify-between px-3 sm:px-6 py-2.5 sm:py-3 border-b border-cyan-500/20 bg-[#071530]/95 backdrop-blur-2xl">
           
-          {/* Bouton Cyber Futuriste de Redimensionnement (Agrandir / Réduire) */}
-          <button
-            type="button"
-            onClick={toggleModalSize}
-            className="group relative p-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 hover:text-white transition-all cursor-pointer shadow-[0_0_12px_rgba(0,229,255,0.2)] flex items-center gap-1 text-[10px] font-mono font-bold uppercase"
-            title={`Changer de format : Actuel [${modalSize.toUpperCase()}]`}
-          >
-            {modalSize === 'compact' && <Maximize2 size={15} className="text-cyan-400 group-hover:scale-110 transition-transform" />}
-            {modalSize === 'standard' && <Zap size={15} className="text-amber-400 group-hover:scale-110 transition-transform" />}
-            {modalSize === 'expanded' && <Minimize2 size={15} className="text-[#00E5FF] group-hover:scale-110 transition-transform" />}
-            <span className="hidden sm:inline-block pr-0.5 text-[9px] text-slate-300">
-              {modalSize === 'compact' ? 'Agrandir' : modalSize === 'standard' ? 'Plein écran' : 'Réduire'}
+          {/* Badge Holographique du Statut Actuel */}
+          <div className="flex items-center gap-2">
+            <span className="flex h-2.5 w-2.5 relative">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-cyan-400 shadow-[0_0_8px_#00E5FF]"></span>
             </span>
-          </button>
+            <div className="flex flex-col">
+              <span className="text-[10px] font-mono uppercase tracking-widest text-cyan-300 font-black">
+                {modalSize === 'compact' ? 'Format : Réduit (Mini)' : modalSize === 'expanded' ? 'Format : Grand (2-Cols)' : 'Format : Normal'}
+              </span>
+              <span className="text-[8px] font-mono text-slate-400 hidden sm:inline">
+                Mode Dynamique Cyber
+              </span>
+            </div>
+          </div>
 
-          {/* Fermeture */}
-          <button 
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white border border-white/5 transition-all cursor-pointer"
-            title="Fermer"
-          >
-            <X size={16} />
-          </button>
+          {/* Groupe de Boutons Futuristes de Contrôle */}
+          <div className="flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl bg-black/70 border border-cyan-500/40 shadow-[0_0_20px_rgba(0,229,255,0.2)]">
+            
+            {/* 1. Bouton Réduire / Mode Compact */}
+            <button
+              type="button"
+              onClick={() => changeModalSize('compact')}
+              className={`px-2 py-1.5 sm:px-3 sm:py-1.5 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 cursor-pointer ${
+                modalSize === 'compact'
+                  ? 'bg-cyan-500/30 text-[#00E5FF] border border-cyan-400 shadow-[0_0_12px_rgba(0,229,255,0.5)] scale-105'
+                  : 'text-slate-400 hover:text-white hover:bg-white/10'
+              }`}
+              title="Réduire en mode Mini-Widget compact"
+            >
+              <Minimize2 size={14} className={modalSize === 'compact' ? 'text-[#00E5FF] animate-pulse' : 'text-slate-400'} />
+              <span className="text-[9.5px] font-bold">Réduire</span>
+            </button>
+
+            {/* 2. Bouton Format Normal */}
+            <button
+              type="button"
+              onClick={() => changeModalSize('standard')}
+              className={`px-2 py-1.5 sm:px-3 sm:py-1.5 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 cursor-pointer ${
+                modalSize === 'standard'
+                  ? 'bg-amber-500/30 text-amber-300 border border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.5)] scale-105'
+                  : 'text-slate-400 hover:text-white hover:bg-white/10'
+              }`}
+              title="Format Normal équilibré"
+            >
+              <Zap size={14} className={modalSize === 'standard' ? 'text-amber-400 animate-pulse' : 'text-slate-400'} />
+              <span className="text-[9.5px] font-bold">Normal</span>
+            </button>
+
+            {/* 3. Bouton Agrandir / Grand Format 2 Colonnes */}
+            <button
+              type="button"
+              onClick={() => changeModalSize('expanded')}
+              className={`px-2 py-1.5 sm:px-3 sm:py-1.5 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 cursor-pointer ${
+                modalSize === 'expanded'
+                  ? 'bg-gradient-to-r from-cyan-500/40 to-blue-600/40 text-cyan-200 border border-cyan-400 shadow-[0_0_15px_rgba(0,229,255,0.5)] scale-105'
+                  : 'text-slate-400 hover:text-white hover:bg-white/10'
+              }`}
+              title="Agrandir en Grand Format (2 Colonnes spacieuses)"
+            >
+              <Maximize2 size={14} className={modalSize === 'expanded' ? 'text-cyan-300 animate-pulse' : 'text-slate-400'} />
+              <span className="text-[9.5px] font-bold">Agrandir</span>
+            </button>
+
+            {/* 4. Séparateur & Bouton Fermer */}
+            <div className="w-[1px] h-5 bg-white/20 mx-0.5" />
+            <button 
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-xl hover:bg-red-500/20 text-slate-400 hover:text-red-300 hover:border-red-500/40 border border-transparent transition-all cursor-pointer"
+              title="Fermer la fenêtre"
+            >
+              <X size={16} />
+            </button>
+          </div>
         </div>
 
-        {/* Zone défilable interne avec padding adaptatif */}
-        <div className={`overflow-y-auto pr-1 max-h-full scrollbar-thin scrollbar-thumb-cyan-500/30 scrollbar-track-transparent ${
-          modalSize === 'compact' ? 'p-4 sm:p-5 space-y-2.5' : modalSize === 'expanded' ? 'p-6 sm:p-8 space-y-5' : 'p-5 sm:p-6 space-y-3.5'
+        {/* Zone défilable interne */}
+        <div className={`overflow-y-auto pr-1 max-h-full scrollbar-thin scrollbar-thumb-cyan-500/40 scrollbar-track-transparent ${
+          modalSize === 'compact' ? 'p-3.5 sm:p-4 space-y-2' : modalSize === 'expanded' ? 'p-6 sm:p-8 space-y-4' : 'p-4 sm:p-6 space-y-3'
         }`}>
           
           {/* En-tête Dynamique */}
-          <div className="text-center space-y-1 mb-2 pt-1">
+          <div className="text-center space-y-1 mb-1">
             <div className={`inline-flex rounded-full bg-cyan-500/10 border border-cyan-500/20 text-[#00E5FF] animate-pulse ${
-              modalSize === 'compact' ? 'p-1.5 mb-0.5' : 'p-2.5 mb-1'
+              modalSize === 'compact' ? 'p-1.5 mb-0.5' : 'p-2 mb-1'
             }`}>
               <CheckCircle size={modalSize === 'compact' ? 18 : 24} />
             </div>
             <h2 className={`font-black tracking-wider uppercase text-transparent bg-clip-text bg-gradient-to-r from-[#00E5FF] via-amber-300 to-[#FF7A00] ${
-              modalSize === 'compact' ? 'text-lg' : modalSize === 'expanded' ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'
+              modalSize === 'compact' ? 'text-base sm:text-lg' : modalSize === 'expanded' ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl'
             }`}>
               Inscription Client Express
             </h2>
-            <p className="text-[10px] sm:text-xs text-slate-400 uppercase tracking-widest flex items-center justify-center gap-1">
+            <p className="text-[9px] sm:text-[11px] text-slate-400 uppercase tracking-widest flex items-center justify-center gap-1">
               <Sparkles size={11} className="text-amber-400" /> Accès instantané en moins de 30 secondes
             </p>
           </div>
 
           {/* Formulaire avec Grid adaptatif selon la taille */}
-          <form onSubmit={handleSubmit(onSubmit)} className={modalSize === 'compact' ? 'space-y-2.5' : 'space-y-3.5'}>
+          <form onSubmit={handleSubmit(onSubmit)} className={modalSize === 'compact' ? 'space-y-2' : 'space-y-3'}>
             
-            {/* Ligne 1 : Nom & Email (sur 2 colonnes en mode Grand Format) */}
-            <div className={modalSize === 'expanded' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3.5' : 'space-y-2.5'}>
+            {/* Ligne 1 : Nom & Email (sur 2 colonnes en mode Agrandir) */}
+            <div className={modalSize === 'expanded' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3.5' : 'space-y-2'}>
               <div>
-                <label className="block text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-300 mb-1">
+                <label className="block text-[9.5px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-300 mb-1">
                   Nom Complet
                 </label>
                 <div className="relative">
@@ -227,14 +277,14 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
                     placeholder="Jean Dupont"
                     {...register('name', { required: "Le nom est requis" })}
                     className={`w-full pl-9 pr-4 rounded-xl border border-white/10 bg-black/30 text-xs sm:text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white ${
-                      modalSize === 'compact' ? 'py-2' : 'py-2.5'
+                      modalSize === 'compact' ? 'py-1.5 text-xs' : 'py-2.5 text-xs sm:text-sm'
                     }`}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-300 mb-1">
+                <label className="block text-[9.5px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-300 mb-1">
                   Adresse E-mail
                 </label>
                 <div className="relative">
@@ -244,17 +294,17 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
                     placeholder="contact@novakorax.com"
                     {...register('email', { required: "L'e-mail est requis" })}
                     className={`w-full pl-9 pr-4 rounded-xl border border-white/10 bg-black/30 text-xs sm:text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white ${
-                      modalSize === 'compact' ? 'py-2' : 'py-2.5'
+                      modalSize === 'compact' ? 'py-1.5 text-xs' : 'py-2.5 text-xs sm:text-sm'
                     }`}
                   />
                 </div>
               </div>
             </div>
 
-            {/* Ligne 2 : Mots de passe (sur 2 colonnes en mode Grand Format) */}
-            <div className={modalSize === 'expanded' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3.5' : 'space-y-2.5'}>
+            {/* Ligne 2 : Mots de passe (sur 2 colonnes en mode Agrandir) */}
+            <div className={modalSize === 'expanded' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3.5' : 'space-y-2'}>
               <div>
-                <label className="block text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-300 mb-1">
+                <label className="block text-[9.5px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-300 mb-1">
                   Mot de passe
                 </label>
                 <div className="relative">
@@ -264,7 +314,7 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
                     placeholder="••••••••••••"
                     {...register('password', { required: "Le mot de passe est requis" })}
                     className={`w-full pl-9 pr-10 rounded-xl border border-white/10 bg-black/30 text-xs sm:text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white ${
-                      modalSize === 'compact' ? 'py-2' : 'py-2.5'
+                      modalSize === 'compact' ? 'py-1.5 text-xs' : 'py-2.5 text-xs sm:text-sm'
                     }`}
                   />
                   <button
@@ -276,11 +326,11 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
                     {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                   </button>
                 </div>
-                {errors.password && <span className="text-[10px] text-red-400 mt-1 block">{errors.password.message}</span>}
+                {errors.password && <span className="text-[10px] text-red-400 mt-0.5 block">{errors.password.message}</span>}
               </div>
 
               <div>
-                <label className="block text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-300 mb-1">
+                <label className="block text-[9.5px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-300 mb-1">
                   Confirmer le mot de passe
                 </label>
                 <div className="relative">
@@ -290,7 +340,7 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
                     placeholder="••••••••••••"
                     {...register('confirmPassword', { required: "La confirmation est requise" })}
                     className={`w-full pl-9 pr-10 rounded-xl border border-white/10 bg-black/30 text-xs sm:text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white ${
-                      modalSize === 'compact' ? 'py-2' : 'py-2.5'
+                      modalSize === 'compact' ? 'py-1.5 text-xs' : 'py-2.5 text-xs sm:text-sm'
                     }`}
                   />
                   <button
@@ -309,19 +359,19 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
             {passwordValue.length > 0 && (
               <div className="p-2 sm:p-2.5 rounded-xl bg-black/40 border border-white/5 animate-fadeIn">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                  <div className={`flex items-center gap-1 text-[8.5px] font-mono ${hasMinLength ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                  <div className={`flex items-center gap-1 text-[8px] sm:text-[8.5px] font-mono ${hasMinLength ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${hasMinLength ? 'bg-emerald-400' : 'bg-slate-500'}`} />
                     10+ car.
                   </div>
-                  <div className={`flex items-center gap-1 text-[8.5px] font-mono ${hasUpperAndLower ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                  <div className={`flex items-center gap-1 text-[8px] sm:text-[8.5px] font-mono ${hasUpperAndLower ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${hasUpperAndLower ? 'bg-emerald-400' : 'bg-slate-500'}`} />
                     Maj & Min
                   </div>
-                  <div className={`flex items-center gap-1 text-[8.5px] font-mono ${hasDigit ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                  <div className={`flex items-center gap-1 text-[8px] sm:text-[8.5px] font-mono ${hasDigit ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${hasDigit ? 'bg-emerald-400' : 'bg-slate-500'}`} />
                     1+ chiffre
                   </div>
-                  <div className={`flex items-center gap-1 text-[8.5px] font-mono ${hasSpecial ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                  <div className={`flex items-center gap-1 text-[8px] sm:text-[8.5px] font-mono ${hasSpecial ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${hasSpecial ? 'bg-emerald-400' : 'bg-slate-500'}`} />
                     Spécial
                   </div>
@@ -331,7 +381,7 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
 
             {/* Checkbox Consentement Juridique */}
             <div className={`rounded-xl bg-black/40 border border-white/5 flex items-start gap-2.5 ${
-              modalSize === 'compact' ? 'p-2' : 'p-3'
+              modalSize === 'compact' ? 'p-2' : 'p-2.5'
             }`}>
               <div className="pt-0.5">
                 <input
@@ -341,18 +391,18 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
                   className="w-3.5 h-3.5 rounded border-white/20 bg-black/50 accent-[#00E5FF] cursor-pointer"
                 />
               </div>
-              <label htmlFor="legal-consent" className="text-[9px] sm:text-[10px] text-slate-300 leading-relaxed cursor-pointer select-none">
+              <label htmlFor="legal-consent" className="text-[9px] sm:text-[9.5px] text-slate-300 leading-relaxed cursor-pointer select-none">
                 En m'inscrivant, j'accepte les <a href="/terms" target="_blank" className="text-[#00E5FF] hover:underline">CGV</a> et la <a href="/privacy" target="_blank" className="text-[#00E5FF] hover:underline">Politique de Confidentialité</a>.
               </label>
             </div>
 
             {/* Bouton de Soumission */}
-            <div className="pt-1.5">
+            <div className="pt-1">
               <button
                 type="submit"
                 disabled={loading || !isPasswordValid}
                 className={`w-full rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black uppercase tracking-wider hover:opacity-95 active:scale-[0.98] transition-all shadow-[0_0_20px_rgba(0,229,255,0.4)] disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none cursor-pointer flex items-center justify-center gap-2 ${
-                  modalSize === 'compact' ? 'py-2.5 text-[11px]' : 'py-3 text-xs'
+                  modalSize === 'compact' ? 'py-2 text-[10.5px]' : 'py-2.5 sm:py-3 text-xs'
                 }`}
               >
                 <Zap size={14} />

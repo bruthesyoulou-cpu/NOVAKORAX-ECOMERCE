@@ -77,7 +77,7 @@ export default function RegisterProfileSelector({
       {/* 1. CLIENT EXPRESS CARD - Lux Bag Black/Gold */}
       <ProfileCard
         title="Client Express (<30s)"
-        description="Achetez instantanément sur les drops de créateurs streetwear sans inscription complexe."
+        description="Achetez instantanément sur les drops streetwear. Inclut le contrôleur holographique Réduire / Agrandir."
         textColor="text-[#00F0FF] group-hover:text-cyan-300"
         accentBorderColor="hover:border-[#00F0FF]/40 hover:shadow-[#00F0FF]/10"
         bgGradient="bg-gradient-to-br from-cyan-950/60 to-cyan-800/20"
