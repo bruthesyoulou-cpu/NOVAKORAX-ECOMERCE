@@ -1,12 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { X, User, Mail, Lock, CheckCircle, Eye, EyeOff } from 'lucide-react';
+import { 
+  X, 
+  User, 
+  Mail, 
+  Lock, 
+  CheckCircle, 
+  Eye, 
+  EyeOff, 
+  Maximize2, 
+  Minimize2, 
+  Sparkles,
+  Zap
+} from 'lucide-react';
 import { supabase } from '@/utils/supabaseClient';
 import { signupSchema } from '@/lib/validations/authValidation';
 import { setSessionCookies } from '@/app/actions/authActions';
+import { triggerHapticClick } from '@/utils/haptic';
 
 type RegisterClientModalProps = {
   isOpen: boolean;
@@ -22,14 +35,47 @@ type FormData = {
   legalConsent: boolean;
 };
 
+type ModalSize = 'compact' | 'standard' | 'expanded';
+
 export default function RegisterClientModal({ isOpen, onClose, onSuccess }: RegisterClientModalProps) {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [modalSize, setModalSize] = useState<ModalSize>('standard');
   const { register, handleSubmit, reset, watch, formState: { errors } } = useForm<FormData>();
 
   const passwordValue = watch('password') || '';
   
+  // Charger la taille mémorisée
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('nkx_auth_modal_size') as ModalSize;
+      if (saved && ['compact', 'standard', 'expanded'].includes(saved)) {
+        setModalSize(saved);
+      }
+    }
+  }, []);
+
+  const toggleModalSize = () => {
+    triggerHapticClick();
+    const cycle: Record<ModalSize, ModalSize> = {
+      standard: 'expanded',
+      expanded: 'compact',
+      compact: 'standard',
+    };
+    const nextSize = cycle[modalSize];
+    setModalSize(nextSize);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('nkx_auth_modal_size', nextSize);
+    }
+    const labelMap: Record<ModalSize, string> = {
+      compact: '🔹 Mode Mini-Widget (Compact)',
+      standard: '🔸 Mode Standard',
+      expanded: '⚡ Mode Grand Format (Étendu)',
+    };
+    toast.info(labelMap[nextSize], { duration: 2500 });
+  };
+
   // Règles strictes de mot de passe (10+ car., maj/min, chiffre, spéc.)
   const hasMinLength = passwordValue.length >= 10;
   const hasUpperAndLower = /[A-Z]/.test(passwordValue) && /[a-z]/.test(passwordValue);
@@ -101,160 +147,221 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
-      <div className="relative w-full max-w-md p-6 sm:p-8 rounded-3xl border border-white/10 bg-[#0A1F44]/90 text-white shadow-2xl shadow-cyan-500/20">
-        
-        {/* Fermeture */}
-        <button 
-          onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition-all cursor-pointer"
-        >
-          <X size={18} />
-        </button>
+  // Dimensions dynamiques selon modalSize
+  const maxWidthClass = {
+    compact: 'max-w-sm',
+    standard: 'max-w-md',
+    expanded: 'max-w-xl sm:max-w-2xl',
+  }[modalSize];
 
-        {/* Titre */}
-        <div className="text-center space-y-2 mb-6">
-          <div className="inline-flex p-3 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-[#00E5FF] mb-2 animate-pulse">
-            <CheckCircle size={28} />
-          </div>
-          <h2 className="text-2xl font-black tracking-wider uppercase text-transparent bg-clip-text bg-gradient-to-r from-[#00E5FF] to-[#FF7A00]">
-            Inscription Client Express
-          </h2>
-          <p className="text-xs text-slate-400 uppercase tracking-widest">
-            Accès instantané en moins de 30 secondes
-          </p>
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-fadeIn overflow-y-auto">
+      <div 
+        className={`relative w-full ${maxWidthClass} my-auto rounded-3xl border border-white/10 bg-[#0A1F44]/95 text-white shadow-2xl shadow-cyan-500/20 max-h-[calc(100dvh-1.5rem)] flex flex-col overflow-hidden transition-all duration-300 ease-out`}
+      >
+        
+        {/* Barre d'outils supérieure futuriste (Taille + Fermeture) */}
+        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-20">
+          
+          {/* Bouton Cyber Futuriste de Redimensionnement (Agrandir / Réduire) */}
+          <button
+            type="button"
+            onClick={toggleModalSize}
+            className="group relative p-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 hover:text-white transition-all cursor-pointer shadow-[0_0_12px_rgba(0,229,255,0.2)] flex items-center gap-1 text-[10px] font-mono font-bold uppercase"
+            title={`Changer de format : Actuel [${modalSize.toUpperCase()}]`}
+          >
+            {modalSize === 'compact' && <Maximize2 size={15} className="text-cyan-400 group-hover:scale-110 transition-transform" />}
+            {modalSize === 'standard' && <Zap size={15} className="text-amber-400 group-hover:scale-110 transition-transform" />}
+            {modalSize === 'expanded' && <Minimize2 size={15} className="text-[#00E5FF] group-hover:scale-110 transition-transform" />}
+            <span className="hidden sm:inline-block pr-0.5 text-[9px] text-slate-300">
+              {modalSize === 'compact' ? 'Agrandir' : modalSize === 'standard' ? 'Plein écran' : 'Réduire'}
+            </span>
+          </button>
+
+          {/* Fermeture */}
+          <button 
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white border border-white/5 transition-all cursor-pointer"
+            title="Fermer"
+          >
+            <X size={16} />
+          </button>
         </div>
 
-        {/* Formulaire */}
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {/* Zone défilable interne avec padding adaptatif */}
+        <div className={`overflow-y-auto pr-1 max-h-full scrollbar-thin scrollbar-thumb-cyan-500/30 scrollbar-track-transparent ${
+          modalSize === 'compact' ? 'p-4 sm:p-5 space-y-2.5' : modalSize === 'expanded' ? 'p-6 sm:p-8 space-y-5' : 'p-5 sm:p-6 space-y-3.5'
+        }`}>
           
-          <div>
-            <label className="block text-[11px] uppercase tracking-wider font-semibold text-slate-300 mb-2">
-              Nom Complet
-            </label>
-            <div className="relative">
-              <User className="absolute left-3.5 top-3.5 text-slate-400" size={16} />
-              <input
-                type="text"
-                placeholder="Jean Dupont"
-                {...register('name', { required: "Le nom est requis" })}
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-white/10 bg-black/30 text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white"
-              />
+          {/* En-tête Dynamique */}
+          <div className="text-center space-y-1 mb-2 pt-1">
+            <div className={`inline-flex rounded-full bg-cyan-500/10 border border-cyan-500/20 text-[#00E5FF] animate-pulse ${
+              modalSize === 'compact' ? 'p-1.5 mb-0.5' : 'p-2.5 mb-1'
+            }`}>
+              <CheckCircle size={modalSize === 'compact' ? 18 : 24} />
             </div>
+            <h2 className={`font-black tracking-wider uppercase text-transparent bg-clip-text bg-gradient-to-r from-[#00E5FF] via-amber-300 to-[#FF7A00] ${
+              modalSize === 'compact' ? 'text-lg' : modalSize === 'expanded' ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'
+            }`}>
+              Inscription Client Express
+            </h2>
+            <p className="text-[10px] sm:text-xs text-slate-400 uppercase tracking-widest flex items-center justify-center gap-1">
+              <Sparkles size={11} className="text-amber-400" /> Accès instantané en moins de 30 secondes
+            </p>
           </div>
 
-          <div>
-            <label className="block text-[11px] uppercase tracking-wider font-semibold text-slate-300 mb-2">
-              Adresse E-mail
-            </label>
-            <div className="relative">
-              <Mail className="absolute left-3.5 top-3.5 text-slate-400" size={16} />
-              <input
-                type="email"
-                placeholder="contact@novakorax.com"
-                {...register('email', { required: "L'e-mail est requis" })}
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-white/10 bg-black/30 text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white"
-              />
-            </div>
-          </div>
+          {/* Formulaire avec Grid adaptatif selon la taille */}
+          <form onSubmit={handleSubmit(onSubmit)} className={modalSize === 'compact' ? 'space-y-2.5' : 'space-y-3.5'}>
+            
+            {/* Ligne 1 : Nom & Email (sur 2 colonnes en mode Grand Format) */}
+            <div className={modalSize === 'expanded' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3.5' : 'space-y-2.5'}>
+              <div>
+                <label className="block text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-300 mb-1">
+                  Nom Complet
+                </label>
+                <div className="relative">
+                  <User className="absolute left-3 top-2.5 text-slate-400" size={14} />
+                  <input
+                    type="text"
+                    placeholder="Jean Dupont"
+                    {...register('name', { required: "Le nom est requis" })}
+                    className={`w-full pl-9 pr-4 rounded-xl border border-white/10 bg-black/30 text-xs sm:text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white ${
+                      modalSize === 'compact' ? 'py-2' : 'py-2.5'
+                    }`}
+                  />
+                </div>
+              </div>
 
-          <div>
-            <label className="block text-[11px] uppercase tracking-wider font-semibold text-slate-300 mb-2">
-              Mot de passe
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3.5 top-3.5 text-slate-400" size={16} />
-              <input
-                type={showPassword ? "text" : "password"}
-                placeholder="••••••••••••"
-                {...register('password', { required: "Le mot de passe est requis" })}
-                className="w-full pl-10 pr-10 py-3 rounded-xl border border-white/10 bg-black/30 text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-2.5 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer min-h-[32px] min-w-[32px] flex items-center justify-center"
-                title={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+              <div>
+                <label className="block text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-300 mb-1">
+                  Adresse E-mail
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-2.5 text-slate-400" size={14} />
+                  <input
+                    type="email"
+                    placeholder="contact@novakorax.com"
+                    {...register('email', { required: "L'e-mail est requis" })}
+                    className={`w-full pl-9 pr-4 rounded-xl border border-white/10 bg-black/30 text-xs sm:text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white ${
+                      modalSize === 'compact' ? 'py-2' : 'py-2.5'
+                    }`}
+                  />
+                </div>
+              </div>
             </div>
-            {errors.password && <span className="text-[10px] text-red-400 mt-1 block">{errors.password.message}</span>}
 
-            {/* Indicateurs de force du mot de passe en direct */}
+            {/* Ligne 2 : Mots de passe (sur 2 colonnes en mode Grand Format) */}
+            <div className={modalSize === 'expanded' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3.5' : 'space-y-2.5'}>
+              <div>
+                <label className="block text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-300 mb-1">
+                  Mot de passe
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-2.5 text-slate-400" size={14} />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    placeholder="••••••••••••"
+                    {...register('password', { required: "Le mot de passe est requis" })}
+                    className={`w-full pl-9 pr-10 rounded-xl border border-white/10 bg-black/30 text-xs sm:text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white ${
+                      modalSize === 'compact' ? 'py-2' : 'py-2.5'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-2.5 top-1.5 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer min-h-[26px] min-w-[26px] flex items-center justify-center"
+                    title={showPassword ? "Masquer" : "Afficher"}
+                  >
+                    {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                  </button>
+                </div>
+                {errors.password && <span className="text-[10px] text-red-400 mt-1 block">{errors.password.message}</span>}
+              </div>
+
+              <div>
+                <label className="block text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-slate-300 mb-1">
+                  Confirmer le mot de passe
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-2.5 text-slate-400" size={14} />
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    placeholder="••••••••••••"
+                    {...register('confirmPassword', { required: "La confirmation est requise" })}
+                    className={`w-full pl-9 pr-10 rounded-xl border border-white/10 bg-black/30 text-xs sm:text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white ${
+                      modalSize === 'compact' ? 'py-2' : 'py-2.5'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute right-2.5 top-1.5 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer min-h-[26px] min-w-[26px] flex items-center justify-center"
+                    title={showConfirmPassword ? "Masquer" : "Afficher"}
+                  >
+                    {showConfirmPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Indicateurs de force du mot de passe en direct (Compact & Transparent) */}
             {passwordValue.length > 0 && (
-              <div className="mt-2 space-y-1.5 p-3 rounded-xl bg-black/40 border border-white/5 animate-fadeIn">
-                <p className="text-[9px] uppercase font-mono font-bold text-slate-400">Politique de sécurité :</p>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-                  <div className={`flex items-center gap-1.5 text-[9px] font-mono transition-colors ${hasMinLength ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full transition-colors ${hasMinLength ? 'bg-emerald-400' : 'bg-slate-500'}`} />
-                    10+ caractères
+              <div className="p-2 sm:p-2.5 rounded-xl bg-black/40 border border-white/5 animate-fadeIn">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                  <div className={`flex items-center gap-1 text-[8.5px] font-mono ${hasMinLength ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${hasMinLength ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                    10+ car.
                   </div>
-                  <div className={`flex items-center gap-1.5 text-[9px] font-mono transition-colors ${hasUpperAndLower ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full transition-colors ${hasUpperAndLower ? 'bg-emerald-400' : 'bg-slate-500'}`} />
-                    Maj & Min (a/A)
+                  <div className={`flex items-center gap-1 text-[8.5px] font-mono ${hasUpperAndLower ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${hasUpperAndLower ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                    Maj & Min
                   </div>
-                  <div className={`flex items-center gap-1.5 text-[9px] font-mono transition-colors ${hasDigit ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full transition-colors ${hasDigit ? 'bg-emerald-400' : 'bg-slate-500'}`} />
-                    Au moins un chiffre
+                  <div className={`flex items-center gap-1 text-[8.5px] font-mono ${hasDigit ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${hasDigit ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                    1+ chiffre
                   </div>
-                  <div className={`flex items-center gap-1.5 text-[9px] font-mono transition-colors ${hasSpecial ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full transition-colors ${hasSpecial ? 'bg-emerald-400' : 'bg-slate-500'}`} />
-                    Caractère spécial
+                  <div className={`flex items-center gap-1 text-[8.5px] font-mono ${hasSpecial ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${hasSpecial ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                    Spécial
                   </div>
                 </div>
               </div>
             )}
-          </div>
 
-          <div>
-            <label className="block text-[11px] uppercase tracking-wider font-semibold text-slate-300 mb-2">
-              Confirmer le mot de passe
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3.5 top-3.5 text-slate-400" size={16} />
-              <input
-                type={showConfirmPassword ? "text" : "password"}
-                placeholder="••••••••••••"
-                {...register('confirmPassword', { required: "La confirmation est requise" })}
-                className="w-full pl-10 pr-10 py-3 rounded-xl border border-white/10 bg-black/30 text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white"
-              />
+            {/* Checkbox Consentement Juridique */}
+            <div className={`rounded-xl bg-black/40 border border-white/5 flex items-start gap-2.5 ${
+              modalSize === 'compact' ? 'p-2' : 'p-3'
+            }`}>
+              <div className="pt-0.5">
+                <input
+                  type="checkbox"
+                  id="legal-consent"
+                  {...register('legalConsent', { required: true })}
+                  className="w-3.5 h-3.5 rounded border-white/20 bg-black/50 accent-[#00E5FF] cursor-pointer"
+                />
+              </div>
+              <label htmlFor="legal-consent" className="text-[9px] sm:text-[10px] text-slate-300 leading-relaxed cursor-pointer select-none">
+                En m'inscrivant, j'accepte les <a href="/terms" target="_blank" className="text-[#00E5FF] hover:underline">CGV</a> et la <a href="/privacy" target="_blank" className="text-[#00E5FF] hover:underline">Politique de Confidentialité</a>.
+              </label>
+            </div>
+
+            {/* Bouton de Soumission */}
+            <div className="pt-1.5">
               <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-3 top-2.5 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer min-h-[32px] min-w-[32px] flex items-center justify-center"
-                title={showConfirmPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                type="submit"
+                disabled={loading || !isPasswordValid}
+                className={`w-full rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black uppercase tracking-wider hover:opacity-95 active:scale-[0.98] transition-all shadow-[0_0_20px_rgba(0,229,255,0.4)] disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none cursor-pointer flex items-center justify-center gap-2 ${
+                  modalSize === 'compact' ? 'py-2.5 text-[11px]' : 'py-3 text-xs'
+                }`}
               >
-                {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                <Zap size={14} />
+                <span>{loading ? "Création en cours..." : "Rejoindre l'Empire Streetwear"}</span>
               </button>
             </div>
-          </div>
 
-          {/* CHECKBOX CONSENTEMENT JURIDIQUE */}
-          <div className="mt-4 p-4 rounded-xl bg-black/40 border border-white/5 flex items-start gap-3">
-            <div className="pt-0.5">
-              <input
-                type="checkbox"
-                id="legal-consent"
-                {...register('legalConsent', { required: true })}
-                className="w-4 h-4 rounded border-white/20 bg-black/50 accent-[#00E5FF] cursor-pointer"
-              />
-            </div>
-            <label htmlFor="legal-consent" className="text-[10px] text-slate-300 leading-relaxed cursor-pointer select-none">
-              En m'inscrivant, j'accepte sans réserve les <a href="/terms" target="_blank" className="text-[#00E5FF] hover:underline">Conditions Générales de Vente (CGV)</a> et la <a href="/privacy" target="_blank" className="text-[#00E5FF] hover:underline">Politique de Confidentialité</a>. J'accepte que mes données soient traitées conformément aux normes de la CDP.
-            </label>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading || !isPasswordValid}
-            className="w-full py-3.5 mt-4 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#FF7A00] text-slate-950 font-black text-xs uppercase tracking-wider hover:opacity-95 active:scale-[0.98] transition-all shadow-[0_0_20px_rgba(0,229,255,0.4)] disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none cursor-pointer"
-          >
-            {loading ? "Création en cours..." : "Rejoindre l'Empire Streetwear"}
-          </button>
-
-        </form>
+          </form>
+        </div>
       </div>
     </div>
   );
