@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 
 // --- IMPORT DES COMPOSANTS D'ONBOARDING & D'AUTHENTIFICATION ---
 import RegisterClientModal from '@/components/auth/RegisterClientModal';
+import RegisterClientInlineForm from '@/components/auth/RegisterClientInlineForm';
 import VendorOnboardingForm from '@/components/auth/VendorOnboardingForm';
 import CourierRegistrationForm from '@/components/auth/CourierRegistrationForm';
 import UnifiedAuthModal from '@/components/auth/UnifiedAuthModal';
@@ -253,9 +254,12 @@ export default function LoginPage() {
                 }}
               />
             ) : (
-              <RegisterProfileSelector
+              <RegisterClientInlineForm
                 isDarkMode={isDarkMode}
-                onSelectClient={() => setIsClientModalOpen(true)}
+                onSuccess={() => {
+                  setAuthMode('login');
+                  toast.success("✨ Inscription réussie ! Connectez-vous avec vos identifiants.");
+                }}
                 onSelectVendor={() => setOnboardingFlow('vendor')}
                 onSelectCourier={() => setOnboardingFlow('courier')}
               />
