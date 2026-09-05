@@ -57,7 +57,8 @@ export default function ConnectionProofMatrix() {
     // Test de la RPC
     const startRpc = performance.now();
     try {
-      const { error } = await supabase.rpc('verify_nfc_authenticity', { p_uid: '04:00:00:00:00:00:00' });
+      // Utilisation du bon paramètre (p_nfc_id) et d'un UUID valide comme l'attend la base de données
+      const { error } = await supabase.rpc('verify_nfc_authenticity', { p_nfc_id: '00000000-0000-0000-0000-000000000000' });
       const endRpc = performance.now();
       results.push({
         table: `public.verify_nfc_authenticity`,

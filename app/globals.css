@@ -271,5 +271,38 @@ button, a, [role="button"] {
   }
 }
 
+/* ═══════════════════════════════════════════════════════
+   DUAL-SCREEN & FOLDABLE DEVICES (@media viewport-segments / screen-spanning)
+═══════════════════════════════════════════════════════ */
 
+/* Variables d'environnement CSS Viewport Segments */
+:root {
+  --viewport-segment-width-0: env(viewport-segment-width 0 0, 50vw);
+  --viewport-segment-width-1: env(viewport-segment-width 1 0, 50vw);
+  --viewport-segment-height-0: env(viewport-segment-height 0 0, 50vh);
+  --viewport-segment-height-1: env(viewport-segment-height 0 1, 50vh);
+  --fold-top: env(viewport-segment-top 0 1, 50vh);
+  --fold-left: env(viewport-segment-left 1 0, 50vw);
+  --fold-width: calc(env(viewport-segment-left 1 0, 50vw) - env(viewport-segment-right 0 0, 50vw));
+  --fold-height: calc(env(viewport-segment-top 0 1, 50vh) - env(viewport-segment-bottom 0 0, 50vh));
+}
 
+/* Styles réactifs lorsque l'appareil est déplié horizontalement (2 colonnes) */
+@media (horizontal-viewport-segments: 2), (screen-spanning: single-fold-vertical), (spanning: single-fold-vertical) {
+  .dual-screen-grid {
+    display: grid !important;
+    grid-template-columns: var(--viewport-segment-width-0) var(--fold-width, 16px) var(--viewport-segment-width-1) !important;
+    width: 100vw !important;
+    height: 100vh !important;
+  }
+}
+
+/* Styles réactifs lorsque l'appareil est déplié verticalement (2 lignes) */
+@media (vertical-viewport-segments: 2), (screen-spanning: single-fold-horizontal), (spanning: single-fold-horizontal) {
+  .dual-screen-grid {
+    display: grid !important;
+    grid-template-rows: var(--viewport-segment-height-0) var(--fold-height, 16px) var(--viewport-segment-height-1) !important;
+    width: 100vw !important;
+    height: 100vh !important;
+  }
+}
