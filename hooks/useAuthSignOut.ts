@@ -1,17 +1,13 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { supabase } from "@/utils/supabaseClient";
 import { RealtimeSocketPool } from "@/utils/realtimePool";
 import { clearSessionCookies } from "@/app/actions/authActions";
-import { toast } from "sonner";
 
 export function useAuthSignOut() {
-  const pathname = usePathname();
-
   const handleSignOut = async () => {
     try {
-      // 1. Nettoyer les WebSockets
+      // 1. Nettoyer les WebSockets Realtime
       try {
         RealtimeSocketPool.removeAllChannels();
       } catch (wsErr) {
@@ -25,21 +21,26 @@ export function useAuthSignOut() {
         console.warn("Échec de suppression des cookies :", cookieErr);
       }
 
-      // 3. Déconnecter Supabase
+      // 3. Déconnecter Supabase de manière sécurisée (scope: local pour éviter les rejets réseau)
       try {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
       } catch (authErr) {
         console.warn("Échec du signOut Supabase :", authErr);
       }
     } catch (error) {
       console.error("Erreur lors de la déconnexion :", error);
     } finally {
-      // Purge totale des sessions locales pour éviter toute boucle de réauthentification
-      localStorage.clear();
-      sessionStorage.clear();
-      sessionStorage.setItem("novakorax_show_logout_splash", "true");
+      // 4. Purge totale du stockage local et nettoyage du hash d'URL
+      try {
+        localStorage.clear();
+        sessionStorage.clear();
+        sessionStorage.setItem("novakorax_show_logout_splash", "true");
+        if (typeof window !== 'undefined') {
+          window.history.replaceState(null, '', '/login');
+        }
+      } catch (_) {}
       
-      // Redirection dure (hard reload) pour vider le cache React
+      // 5. Redirection nette vers la page login
       window.location.href = '/login';
     }
   };

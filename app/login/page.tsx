@@ -37,6 +37,13 @@ export default function LoginPage() {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       setIsAdminUnlocked(localStorage.getItem('novakorax_admin_unlocked') === 'true');
+      
+      // Purge proactive des résidus d'erreurs auth Supabase dans le hash URL
+      if (window.location.hash && (window.location.hash.includes('error=') || window.location.hash.includes('unexpected_failure'))) {
+        try {
+          window.history.replaceState(null, '', window.location.pathname);
+        } catch (_) {}
+      }
     }
   }, []);
   
