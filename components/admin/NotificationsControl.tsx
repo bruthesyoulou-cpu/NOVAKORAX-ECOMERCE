@@ -33,11 +33,11 @@ const DEFAULT_NOTIFICATIONS: AiMasterNotification[] = [
     category: 'Paiement & Fidélité',
     sub_ai: 'IA Paiement',
     severity: 'high',
-    message: 'Transaction refusée pour Bruthes Myguel – vérifier la carte bancaire ou solde Wave.',
+    message: 'Transaction refusée pour Bruthes Youlou – vérifier la carte bancaire ou solde Wave.',
     workflow_status: 'IA Paiement a tenté une relance automatique (Échec) -> Escalade IA Master.',
     status: 'pending',
     created_at: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
-    details: { user_name: 'Bruthes Myguel', provider: 'Wave', amount: 45000 }
+    details: { user_name: 'Bruthes Youlou', provider: 'Wave', amount: 45000 }
   },
   {
     id: 'NOTIF-02',
@@ -207,7 +207,7 @@ export default function NotificationsControl({ isDarkMode = true }: Notification
       // 2. Enregistrement dans public.audit_logs
       try {
         await supabase.from('audit_logs').insert({
-          admin: 'Bruthes Myguel (Super Admin)',
+          admin: 'Bruthes Youlou (Super Admin)',
           action: `Résolution d'alerte critique ${notifId}`,
           category: 'Sécurité',
           status: 'Succès',

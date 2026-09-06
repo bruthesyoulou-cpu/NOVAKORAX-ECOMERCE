@@ -240,7 +240,7 @@ export default function ExternalIntegrations({ isDarkMode = true }: ExternalInte
       // Audit log
       try {
         await supabase.from('audit_logs').insert({
-          admin: 'Bruthes Myguel (Super Admin)',
+          admin: 'Bruthes Youlou (Super Admin)',
           action: `Connecteur ${providerKey} : ${nextVal ? 'ACTIVÉ' : 'DÉSACTIVÉ'}`,
           category: 'Intégrations',
           status: 'Succès',

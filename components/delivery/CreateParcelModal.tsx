@@ -266,7 +266,7 @@ export default function CreateParcelModal({ isOpen, onClose, isDarkMode }: Creat
                     <input
                       required
                       type="text"
-                      placeholder="Nom complet"
+                      placeholder="Zita Youlou"
                       value={formData.receiverName}
                       onChange={(e) => setFormData({...formData, receiverName: e.target.value})}
                       className={`w-full p-3 rounded-xl border text-sm transition-all focus:outline-none focus:ring-2 ${

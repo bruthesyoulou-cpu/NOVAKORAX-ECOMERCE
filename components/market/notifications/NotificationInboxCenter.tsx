@@ -32,7 +32,7 @@ export default function NotificationInboxCenter({ isDarkMode, userRole = 'client
       { id: '2', type: 'promo', title: 'Flash Drop Novakorax Official', content: '-20% sur toute la collection streetwear pour les abonnés VIP.', time: 'Il y a 1 heure', read: false },
       { id: '3', type: 'message', title: 'Réponse du Vendeur Principal', content: 'Bonjour ! Votre colis sera expédié via notre livreur partenaire demain matin.', time: 'Il y a 3 heures', read: true, sender: 'Novakorax Flagship' },
     ] : [
-      { id: '1', type: 'follower', title: 'Nouvel abonné VIP 👑', content: 'Malonga Youlou a rejoint votre cercle de fidèles.', time: 'Il y a 5 min', read: false },
+      { id: '1', type: 'follower', title: 'Nouvel abonné VIP 👑', content: 'Zita Youlou a rejoint votre cercle de fidèles.', time: 'Il y a 5 min', read: false },
       { id: '2', type: 'review', title: 'Nouvel avis 5 étoiles ⭐', content: 'Un client a laissé la note maximale sur votre produit phare.', time: 'Il y a 30 min', read: false },
       { id: '3', type: 'order', title: 'Nouvelle commande reçue !', content: 'Commande #FHT-9942 d’un montant de 45 000 FCFA validée.', time: 'Il y a 2 heures', read: true },
     ]

@@ -346,7 +346,7 @@ export default function ShopOnboardingWizard({ isDarkMode, onComplete }: ShopOnb
               <input 
                 type="text" 
                 required
-                placeholder="Ex: Malonga Myguel" 
+                placeholder="Ex: Valencia Malonga" 
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white focus:border-[#00E5FF] outline-none"

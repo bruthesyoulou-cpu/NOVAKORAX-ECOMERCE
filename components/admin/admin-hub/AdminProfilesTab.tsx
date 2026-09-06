@@ -49,10 +49,14 @@ export default function AdminProfilesTab({ isDarkMode }: AdminProfilesTabProps) 
 
   const loadMockUsers = () => {
     setUsers([
-      { id: '1', name: 'Bruthes Myguel', email: 'bruthes.myguel@novakorax.com', role: 'vendor', status: 'Certifié', disputes: 0 },
-      { id: '2', name: 'Dominique Kathleen', email: 'dominique.kathleen@novakorax.com', role: 'admin', status: 'Certifié', disputes: 0 },
-      { id: '3', name: 'Jean Dupont', email: 'jean.dupont@market.com', role: 'vendor', status: 'En attente', disputes: 3 },
-      { id: '4', name: 'Fatou Diallo', email: 'fatou.diallo@store.sn', role: 'user', status: 'Actif', disputes: 1 },
+      { id: '1', name: 'Bruthes Youlou', email: 'bruthes.youlou@novakorax.com', role: 'admin', status: 'Certifié', disputes: 0 },
+      { id: '2', name: 'Dominique Khatleen', email: 'dominique.khatleen@novakorax.com', role: 'admin', status: 'Certifié', disputes: 0 },
+      { id: '3', name: 'Valencia Malonga', email: 'valencia.malonga@market.com', role: 'vendor', status: 'Certifié', disputes: 0 },
+      { id: '4', name: 'Delice Malonga', email: 'delice.malonga@store.com', role: 'vendor', status: 'Certifié', disputes: 0 },
+      { id: '5', name: 'Theresa Youlou', email: 'theresa.youlou@vip.com', role: 'user', status: 'Actif', disputes: 0 },
+      { id: '6', name: 'Zita Youlou', email: 'zita.youlou@client.com', role: 'user', status: 'Actif', disputes: 0 },
+      { id: '7', name: 'Chanique Mouamba', email: 'chanique.mouamba@delivery.com', role: 'courier', status: 'Certifié', disputes: 0 },
+      { id: '8', name: 'Shala Myguo', email: 'shala.myguo@delivery.com', role: 'courier', status: 'Actif', disputes: 0 },
     ]);
   };
 

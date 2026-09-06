@@ -164,7 +164,7 @@ export default function GlobalSettings({ isDarkMode = true }: GlobalSettingsProp
       // Log d'audit
       try {
         await supabase.from('audit_logs').insert({
-          admin: 'Bruthes Myguel (Super Admin)',
+          admin: 'Bruthes Youlou (Super Admin)',
           action: 'Mise à jour du mot de passe secret de la séquence Admin',
           category: 'Sécurité',
           status: 'Succès',
@@ -218,7 +218,7 @@ export default function GlobalSettings({ isDarkMode = true }: GlobalSettingsProp
       // Log d'audit
       try {
         await supabase.from('audit_logs').insert({
-          admin: 'Bruthes Myguel (Super Admin)',
+          admin: 'Bruthes Youlou (Super Admin)',
           action: `Module "${moduleName}" : ${nextVal ? 'ACTIVÉ' : 'DÉSACTIVÉ'}`,
           category: 'Rôles & Accès',
           status: 'Succès',
@@ -272,7 +272,7 @@ export default function GlobalSettings({ isDarkMode = true }: GlobalSettingsProp
       // Log d'audit général
       try {
         await supabase.from('audit_logs').insert({
-          admin: 'Bruthes Myguel (Super Admin)',
+          admin: 'Bruthes Youlou (Super Admin)',
           action: 'Sauvegarde intégrale des paramètres globaux et du design',
           category: 'Système',
           status: 'Succès',

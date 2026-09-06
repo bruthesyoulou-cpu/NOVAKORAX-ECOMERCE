@@ -13,8 +13,8 @@ export default function LiveDonationBridge({ isDarkMode, streamTitle = "Live Sho
   const [customAmount, setCustomAmount] = useState<string>('1000');
   const [isDonating, setIsDonating] = useState<boolean>(false);
   const [liveDonationsFeed, setLiveDonationsFeed] = useState<Array<{ id: number; user: string; amount: number; message: string }>>([
-    { id: 1, user: 'Malonga M.', amount: 5000, message: 'Force à la Fondation FHT ! 🚀' },
-    { id: 2, user: 'Dominique K.', amount: 2500, message: 'Superbe collection, beau projet solidaire ❤️' },
+    { id: 1, user: 'Valencia Malonga', amount: 5000, message: 'Force à la Fondation FHT ! 🚀' },
+    { id: 2, user: 'Dominique Khatleen', amount: 2500, message: 'Superbe collection, beau projet solidaire ❤️' },
   ]);
 
   const handleSendLiveDonation = (amount: number, message: string = "Soutien live solidaire") => {

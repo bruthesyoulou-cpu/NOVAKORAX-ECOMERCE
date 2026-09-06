@@ -95,12 +95,12 @@ export default function VendorOrdersList({ isDarkMode }: VendorOrdersListProps) 
         },
         {
           id: 'ORD-2026-8802',
-          customerName: 'Moussa Sy',
+          customerName: 'Zita Youlou',
           address: 'Plateau, Rue Carnot, Dakar',
           itemsSummary: 'Casquette Collector NFC (Taille UNIQUE) x2',
           totalFcfa: 50000,
           status: 'ready_for_pickup',
-          courierName: 'Bruthes Malonga',
+          courierName: 'Shala Myguo',
           courierPhone: '+221 78 555 4433',
           pickupPin: '3104',
           created_at: new Date(Date.now() - 45 * 60 * 1000).toISOString()

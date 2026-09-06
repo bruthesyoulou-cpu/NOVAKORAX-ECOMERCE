@@ -183,7 +183,7 @@ export default function SmartAutomation({ isDarkMode = true }: SmartAutomationPr
       // Log d'audit dans public.audit_logs
       try {
         await supabase.from('audit_logs').insert({
-          admin: 'Bruthes Myguel (Super Admin)',
+          admin: 'Bruthes Youlou (Super Admin)',
           action: `Modification automatisation "${featureName}" : ${nextVal ? 'ACTIVÉE' : 'DÉSACTIVÉE'}`,
           category: 'Système',
           status: 'Succès',

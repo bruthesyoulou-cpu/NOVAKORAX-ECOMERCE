@@ -20,8 +20,8 @@ interface BillingItem {
 
 export default function DeliveryBillingReport({ isDarkMode }: DeliveryBillingReportProps) {
   const [billingData, setBillingData] = useState<BillingItem[]>([
-    { id: 'BIL-9428', order: 'CMD-9428', courier: 'Malonga Youlou', amount: '1 500 FCFA', method: 'Wave / Mobile Money', status: 'Payé' },
-    { id: 'BIL-01', order: 'CMD-8492', courier: 'Bruthes M.', amount: '2 500 FCFA', method: 'Mobile Money', status: 'Payé' }
+    { id: 'BIL-9428', order: 'CMD-9428', courier: 'Chanique Mouamba', amount: '1 500 FCFA', method: 'Wave / Mobile Money', status: 'Payé' },
+    { id: 'BIL-01', order: 'CMD-8492', courier: 'Shala Myguo', amount: '2 500 FCFA', method: 'Mobile Money', status: 'Payé' }
   ]);
 
   useEffect(() => {

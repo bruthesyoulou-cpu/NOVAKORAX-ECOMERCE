@@ -14,7 +14,7 @@ export default function KathSmartHub({ isDarkMode }: KathSmartHubProps) {
     // Publier automatiquement la télémétrie KATH locale vers le pont IA Master
     const bridge = MasterBridgeFederation.getInstance();
     (bridge as any).publishTelemetry({
-      userName: 'Malonga Youlou',
+      userName: 'Valencia Malonga',
       userType: 'vendeur',
       koraxScore: 945,
       karmaPoints: 4850,

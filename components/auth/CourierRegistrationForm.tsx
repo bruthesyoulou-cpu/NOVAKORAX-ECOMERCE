@@ -149,7 +149,7 @@ export default function CourierRegistrationForm({ onBack }: { onBack: () => void
                   <User className="absolute left-3 top-3 text-slate-400" size={16} />
                   <input
                     type="text"
-                    placeholder="Jean-Paul Belmondo"
+                    placeholder="Chanique Mouamba"
                     {...register('fullName', { required: "Le nom est requis" })}
                     className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-white/10 bg-black/30 text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white"
                   />

@@ -10,7 +10,7 @@ type KoraxScoreKarmaHubProps = {
   userType?: 'vendeur' | 'acheteur';
 };
 
-export default function KoraxScoreKarmaHub({ isDarkMode, userName = "Malonga Youlou", userType = 'vendeur' }: KoraxScoreKarmaHubProps) {
+export default function KoraxScoreKarmaHub({ isDarkMode, userName = "Delice Malonga", userType = 'vendeur' }: KoraxScoreKarmaHubProps) {
   const [profileData] = useState({
     koraxScore: userType === 'vendeur' ? 94.5 : 98.0,
     level: userType === 'vendeur' ? 'Élite Diamant 💎' : 'Acheteur VIP 🌟',
@@ -24,7 +24,7 @@ export default function KoraxScoreKarmaHub({ isDarkMode, userName = "Malonga You
 
   const [leaderboard] = useState([
     { rank: 1, name: 'Novakorax Official Store', score: 98.2, karma: 7400, badge: 'Trusted Seller 👑' },
-    { rank: 2, name: 'Dominique K. (Boutique)', score: 96.0, karma: 6100, badge: 'Solidaire d\'Or 🥇' },
+    { rank: 2, name: 'Dominique Khatleen (Boutique)', score: 96.0, karma: 6100, badge: 'Solidaire d\'Or 🥇' },
     { rank: 3, name: `${userName} (${userType === 'vendeur' ? 'Vendeur Pro' : 'Acheteur'})`, score: profileData.koraxScore, karma: profileData.karmaPoints, badge: userType === 'vendeur' ? 'Top Pro 🌟' : 'Client Solidaire ✓' },
   ]);
 

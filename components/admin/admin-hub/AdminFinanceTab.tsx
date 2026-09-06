@@ -11,10 +11,10 @@ type AdminFinanceTabProps = {
 export default function AdminFinanceTab({ isDarkMode }: AdminFinanceTabProps) {
   // Liste des transactions et litiges financiers
   const [transactions, setTransactions] = useState([
-    { id: 'TRX-9482', user: 'Bruthes Myguel', amount: '1,250.00 €', type: 'Vente Store', status: 'Sécurisé', dispute: false, route: '/admin/finance/trx-9482' },
-    { id: 'TRX-9483', user: 'Dominique Kathleen', amount: '450.00 €', type: 'Paiement VIP', status: 'Validé', dispute: false, route: '/admin/finance/trx-9483' },
-    { id: 'TRX-9484', user: 'Jean Dupont', amount: '890.00 €', type: 'Marketplace', status: 'Gelé / Litige', dispute: true, route: '/admin/finance/trx-9484' },
-    { id: 'TRX-9485', user: 'Fatou Diallo', amount: '320.00 €', type: 'Commande Standard', status: 'En attente', dispute: false, route: '/admin/finance/trx-9485' },
+    { id: 'TRX-9482', user: 'Bruthes Youlou', amount: '1,250.00 €', type: 'Vente Store', status: 'Sécurisé', dispute: false, route: '/admin/finance/trx-9482' },
+    { id: 'TRX-9483', user: 'Dominique Khatleen', amount: '450.00 €', type: 'Paiement VIP', status: 'Validé', dispute: false, route: '/admin/finance/trx-9483' },
+    { id: 'TRX-9484', user: 'Theresa Youlou', amount: '890.00 €', type: 'Marketplace', status: 'Gelé / Litige', dispute: true, route: '/admin/finance/trx-9484' },
+    { id: 'TRX-9485', user: 'Valencia Malonga', amount: '320.00 €', type: 'Commande Standard', status: 'En attente', dispute: false, route: '/admin/finance/trx-9485' },
   ]);
 
   const [selectedTrx, setSelectedTrx] = useState<any | null>(null);

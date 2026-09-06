@@ -238,7 +238,7 @@ export default function CourierKYCForm({ isDarkMode = true, onBack, onSuccess }:
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Dominique Kathleen"
+                    placeholder="Dominique Khatleen"
                     className="w-full pl-10 pr-4 py-3 rounded-xl bg-black/30 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400"
                   />
                 </div>

@@ -11,7 +11,7 @@ type PrimaryAddressTabProps = {
 export default function PrimaryAddressTab({ isDarkMode }: PrimaryAddressTabProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [address, setAddress] = useState({
-    fullName: 'Bruthes Myguel',
+    fullName: 'Bruthes Youlou',
     street: 'Avenue Bourguiba, Point E',
     city: 'Dakar',
     country: 'Sénégal',

@@ -21,8 +21,8 @@ type Review = {
 
 export default function MarketReviewsHub({ isDarkMode }: MarketReviewsHubProps) {
   const [reviews, setReviews] = useState<Review[]>([
-    { id: 'r-1', author: 'Malonga Y.', productName: 'Veste Cyberpunk Collector FHT', rating: 5, deliveryRating: 5, comment: 'Qualité incroyable et livraison ultra rapide par le livreur partenaire !', date: '2026-07-25', isTopVendor: true },
-    { id: 'r-2', author: 'Dominique K.', productName: 'Hoodie Novakorax Classic', rating: 4, deliveryRating: 5, comment: 'Très beau produit, conforme aux photos.', date: '2026-07-24', isTopVendor: true }
+    { id: 'r-1', author: 'Valencia Malonga', productName: 'Veste Cyberpunk Collector FHT', rating: 5, deliveryRating: 5, comment: 'Qualité incroyable et livraison ultra rapide par le livreur partenaire !', date: '2026-07-25', isTopVendor: true },
+    { id: 'r-2', author: 'Theresa Youlou', productName: 'Hoodie Novakorax Classic', rating: 5, deliveryRating: 5, comment: 'Très beau produit, conforme aux photos.', date: '2026-07-24', isTopVendor: true }
   ]);
 
   const [newAuthor, setNewAuthor] = useState('');
@@ -94,7 +94,7 @@ export default function MarketReviewsHub({ isDarkMode }: MarketReviewsHubProps) 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1">
             <label className="text-[10px] uppercase font-bold text-slate-400">Votre Nom / Pseudo</label>
-            <input type="text" placeholder="Ex: Malonga M." value={newAuthor} onChange={(e) => setNewAuthor(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none focus:border-[#00E5FF]" />
+            <input type="text" placeholder="Ex: Zita Youlou" value={newAuthor} onChange={(e) => setNewAuthor(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white outline-none focus:border-[#00E5FF]" />
           </div>
           <div className="space-y-1">
             <label className="text-[10px] uppercase font-bold text-slate-400">Nom du Produit</label>

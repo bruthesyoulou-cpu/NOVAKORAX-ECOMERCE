@@ -1012,7 +1012,7 @@ export default function DeliveryAppHub({ isDarkMode }: DeliveryAppHubProps) {
                   <input
                     type="text"
                     required
-                    placeholder="Malonga Youlou"
+                    placeholder="Chanique Mouamba"
                     className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400"
                   />
                 </div>

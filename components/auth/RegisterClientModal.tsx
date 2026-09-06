@@ -307,7 +307,7 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
                   <User className="absolute left-3 top-2.5 text-slate-400" size={14} />
                   <input
                     type="text"
-                    placeholder="Jean Dupont"
+                    placeholder="Theresa Youlou"
                     {...register('name', { required: "Le nom est requis" })}
                     className={`w-full pl-9 pr-4 rounded-xl border border-white/10 bg-black/30 text-xs sm:text-sm focus:outline-none focus:border-[#00E5FF] transition-all text-white ${
                       modalSize === 'compact' ? 'py-1.5 text-xs' : 'py-2.5 text-xs sm:text-sm'

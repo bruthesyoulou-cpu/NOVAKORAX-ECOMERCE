@@ -17,7 +17,7 @@ export default function AdminHubVendeurView({ isDarkMode }: AdminHubVendeurViewP
     {
       id: 'REQ-2026-01',
       shopName: 'Novakorax Streetwear Paris',
-      owner: 'Bruthes Myguel',
+      owner: 'Bruthes Youlou',
       type: 'Produits Physiques',
       status: 'En attente (48h en cours)',
       riskScore: '0.2% (Sécurisé)',
@@ -26,7 +26,7 @@ export default function AdminHubVendeurView({ isDarkMode }: AdminHubVendeurViewP
     {
       id: 'REQ-2026-02',
       shopName: 'Digital Flow Agency',
-      owner: 'Katrina Dev',
+      owner: 'Valencia Malonga',
       type: 'Produits Digitaux',
       status: 'Alerte Anti-Fraude IA',
       riskScore: '14.5% (Vérification requise)',

@@ -10,7 +10,7 @@ type DeliveryDashboardProps = {
   courierName?: string;
 };
 
-export default function DeliveryDashboard({ isDarkMode, courierName = 'Bruthes M.' }: DeliveryDashboardProps) {
+export default function DeliveryDashboard({ isDarkMode, courierName = 'Chanique Mouamba' }: DeliveryDashboardProps) {
   const [deliveries, setDeliveries] = useState<DeliveryOrder[]>(MOCK_DELIVERIES);
   const [activeTab, setActiveTab] = useState<'active' | 'history'>('active');
 

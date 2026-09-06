@@ -17,8 +17,10 @@ interface SupportTicket {
 
 export default function AdminSupportCenter() {
   const [tickets, setTickets] = useState<SupportTicket[]>([
-    { id: 'TKT-9428', username: 'Malonga Youlou', category: 'payment', subject: 'Échec retrait Wave', level: 2, status: 'open', created_at: new Date().toISOString() },
-    { id: 'TKT-9411', username: 'Bruthes K.', category: 'order', subject: 'Colis non livré FHT', level: 1, status: 'open', created_at: new Date().toISOString() }
+    { id: 'TKT-9428', username: 'Zita Youlou', category: 'payment', subject: 'Échec retrait Wave', level: 2, status: 'open', created_at: new Date().toISOString() },
+    { id: 'TKT-9411', username: 'Bruthes Youlou', category: 'order', subject: 'Colis non livré FHT', level: 1, status: 'open', created_at: new Date().toISOString() },
+    { id: 'TKT-9412', username: 'Delice Malonga', category: 'order', subject: 'Question certificat drop exclusif', level: 1, status: 'open', created_at: new Date().toISOString() },
+    { id: 'TKT-9413', username: 'Chanique Mouamba', category: 'payment', subject: 'Mise à jour coordonnées dispatch', level: 2, status: 'open', created_at: new Date().toISOString() }
   ]);
 
   const [criticalLogs, setCriticalLogs] = useState<string[]>([]);

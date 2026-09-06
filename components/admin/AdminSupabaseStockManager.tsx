@@ -138,9 +138,9 @@ export default function AdminSupabaseStockManager({ isDarkMode }: { isDarkMode: 
       ]);
     } else {
       setOrders([
-        { id: 'o-1', sessionCode: 'NKX-COLLAB-8A9C2', hostName: 'Malonga Youlou', status: 'completed', totalAmount: 132000, participantsCount: 3 },
-        { id: 'o-2', sessionCode: 'NKX-COLLAB-X92F1', hostName: 'Dominique Kathleen', status: 'active', totalAmount: 45000, participantsCount: 2 },
-        { id: 'o-3', sessionCode: 'NKX-COLLAB-W10A3', hostName: 'Terrence Heaven', status: 'active', totalAmount: 18500, participantsCount: 1 }
+        { id: 'o-1', sessionCode: 'NKX-COLLAB-8A9C2', hostName: 'Valencia Malonga', status: 'completed', totalAmount: 132000, participantsCount: 3 },
+        { id: 'o-2', sessionCode: 'NKX-COLLAB-X92F1', hostName: 'Dominique Khatleen', status: 'active', totalAmount: 45000, participantsCount: 2 },
+        { id: 'o-3', sessionCode: 'NKX-COLLAB-W10A3', hostName: 'Zita Youlou', status: 'active', totalAmount: 18500, participantsCount: 1 }
       ]);
     }
   };

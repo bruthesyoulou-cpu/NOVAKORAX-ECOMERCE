@@ -71,14 +71,14 @@ const MOCK_AUDIT_LOGS: AuditLogItem[] = [
   },
   {
     id: 'LOG-9484',
-    admin: 'Bruthes Myguel (Super Admin)',
+    admin: 'Bruthes Youlou (Super Admin)',
     action: 'Promotion de l\'utilisateur en Superviseur Logistique',
     category: 'Rôles & Accès',
     status: 'Succès',
     created_at: new Date(Date.now() - 25 * 60 * 1000).toISOString(),
     details: {
       target_user_id: 'usr_88291029',
-      target_user_name: 'Moussa Diop',
+      target_user_name: 'Chanique Mouamba',
       previous_role: 'livreur',
       new_role: 'admin',
       permissions: ['read:all', 'manage:deliveries', 'manage:couriers']
@@ -101,7 +101,7 @@ const MOCK_AUDIT_LOGS: AuditLogItem[] = [
   },
   {
     id: 'LOG-9482',
-    admin: 'Bruthes Myguel (Super Admin)',
+    admin: 'Bruthes Youlou (Super Admin)',
     action: 'Validation et certification de la boutique "Dakar Streetwear Studio"',
     category: 'Vendeurs',
     status: 'Succès',

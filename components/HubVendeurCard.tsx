@@ -530,8 +530,8 @@ export default function HubVendeurCard({ isDarkMode }: HubVendeurCardProps) {
     setLoading(true);
     try {
       const testCouriers = [
-        { name: 'Bruthes M.', phone: '+242 06 500 1122', rating: 4.90, total_deliveries: 148, badge: 'Elite 👑', status: 'active' },
-        { name: 'Jean-Pierre K.', phone: '+242 05 333 4455', rating: 4.80, total_deliveries: 96, badge: 'Fiable 🌟', status: 'active' }
+        { name: 'Chanique Mouamba', phone: '+242 06 500 1122', rating: 4.95, total_deliveries: 148, badge: 'Elite 👑', status: 'active' },
+        { name: 'Shala Myguo', phone: '+242 05 333 4455', rating: 4.88, total_deliveries: 96, badge: 'Fiable 🌟', status: 'active' }
       ];
       
       const { error } = await supabase.from('couriers').insert(testCouriers);
