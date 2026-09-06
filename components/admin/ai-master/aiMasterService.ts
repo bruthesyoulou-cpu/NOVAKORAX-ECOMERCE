@@ -57,6 +57,15 @@ const DEFAULT_SUB_AIS: SubAIConfig[] = [
     isActive: true,
     privileges: ['Campagnes humanitaires', 'Rapports automatisés', 'Publications solidaires'],
     stats: { actionsCount: 34, sensitiveActions: 0 }
+  },
+  {
+    id: 'ai-bughunter',
+    defaultName: 'IA Debugging & QA',
+    customName: 'BugHunter',
+    cardTarget: 'Hub Vendeur',
+    isActive: true,
+    privileges: ['Analyse de logs & stacktraces', 'Diagnostic de cause racine', 'Correction chirurgicale de bugs', 'Tests de non-régression'],
+    stats: { actionsCount: 42, sensitiveActions: 0 }
   }
 ];
 
