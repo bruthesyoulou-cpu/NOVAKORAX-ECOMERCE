@@ -30,18 +30,22 @@ export function useAuthSignOut() {
     } catch (error) {
       console.error("Erreur lors de la déconnexion :", error);
     } finally {
-      // 4. Purge totale du stockage local et nettoyage du hash d'URL
+      // 4. Purge propre de la session active et du verrouillage admin
       try {
-        localStorage.clear();
-        sessionStorage.clear();
-        sessionStorage.setItem("novakorax_show_logout_splash", "true");
         if (typeof window !== 'undefined') {
+          sessionStorage.removeItem('novakorax_session_unlocked');
+          sessionStorage.clear();
+          localStorage.removeItem('novakorax_admin_unlocked');
+          localStorage.removeItem('novakorax_user_session');
+          sessionStorage.setItem("novakorax_show_logout_splash", "true");
           window.history.replaceState(null, '', '/login');
         }
       } catch (_) {}
       
       // 5. Redirection nette vers la page login
-      window.location.href = '/login';
+      if (typeof window !== 'undefined') {
+        window.location.href = '/login';
+      }
     }
   };
 

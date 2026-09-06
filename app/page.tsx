@@ -68,7 +68,7 @@ import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import CommandPalette from '@/components/ui/CommandPalette';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminEmergencyKillSwitch from '@/components/admin/AdminEmergencyKillSwitch';
-
+import LoginPage from '@/app/login/page';
 
 import { useTranslation, useGlobalApp } from '@/providers/GlobalAppProvider';
 
@@ -149,30 +149,25 @@ export default function HomePage() {
   // --- ÉTATS RACCOURCIS CLAVIER & COMMAND PALETTE ---
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
   const [isAdminUser, setIsAdminUser] = useState<boolean>(false);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const [isSessionUnlocked, setIsSessionUnlocked] = useState<boolean | null>(null);
 
   // Synchronisation de la session et initialisation sécurisée
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    let session = localStorage.getItem('novakorax_user_session');
-    if (!session) {
-      // Session par défaut pour éviter tout blocage ou boucle d'enfer sur /login
-      const defaultSession = { email: 'client@novakorax.com', name: 'Acheteur Novakorax', role: 'client' };
-      localStorage.setItem('novakorax_user_session', JSON.stringify(defaultSession));
-      session = JSON.stringify(defaultSession);
-    }
+    const unlocked = sessionStorage.getItem('novakorax_session_unlocked') === 'true';
+    setIsSessionUnlocked(unlocked);
 
-    try {
-      const parsed = JSON.parse(session);
-      setIsAdminUser(
-        parsed.email?.includes('admin') ||
-        parsed.role === 'admin' ||
-        localStorage.getItem('novakorax_admin_unlocked') === 'true'
-      );
-      setIsAuthenticated(true);
-    } catch (e) {
-      setIsAuthenticated(true);
+    const session = localStorage.getItem('novakorax_user_session');
+    if (session) {
+      try {
+        const parsed = JSON.parse(session);
+        setIsAdminUser(
+          parsed.email?.includes('admin') ||
+          parsed.role === 'admin' ||
+          localStorage.getItem('novakorax_admin_unlocked') === 'true'
+        );
+      } catch (e) {}
     }
   }, [activeSection]);
 
@@ -247,8 +242,12 @@ export default function HomePage() {
     { id: 'settings', label: 'Paramètres Système & Thème', icon: Settings },
   ];
 
-  if (isAuthenticated !== true) {
+  if (isSessionUnlocked === null) {
     return null;
+  }
+
+  if (!isSessionUnlocked) {
+    return <LoginPage />;
   }
 
   if (isEmergencyLocked && activeSection !== 'admin' && activeSection !== 'portal') {

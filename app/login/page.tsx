@@ -256,8 +256,12 @@ export default function LoginPage() {
               <UnifiedAuthModal 
                 isDarkMode={isDarkMode} 
                 onSuccess={(email) => {
+                  sessionStorage.setItem('novakorax_session_unlocked', 'true');
                   setIsTransitioning(true);
                   setTransitionMessage('Initialisation de la session sécurisée...');
+                  setTimeout(() => {
+                    window.location.href = '/';
+                  }, 800);
                 }}
               />
             ) : (

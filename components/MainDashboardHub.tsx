@@ -114,19 +114,13 @@ export default function MainDashboardHub() {
       // to avoid double triggers, but we respect the global theme now.
     }
 
-    let session = localStorage.getItem('novakorax_user_session');
-    if (!session && typeof window !== 'undefined') {
-      const defaultSession = { email: 'client@novakorax.com', name: 'Acheteur Novakorax', role: 'client' };
-      localStorage.setItem('novakorax_user_session', JSON.stringify(defaultSession));
-      session = JSON.stringify(defaultSession);
-    }
-
+    let session = typeof window !== 'undefined' ? localStorage.getItem('novakorax_user_session') : null;
     if (session) {
       try {
         const parsed = JSON.parse(session);
         setUserEmail(parsed.email || 'client@novakorax.com');
       } catch (e) {
-        console.error("Erreur de session", e);
+        console.error("Erreur de lecture de la session :", e);
       }
     }
   }, [theme]); // add theme to dependencies so it's fresh
@@ -169,12 +163,8 @@ export default function MainDashboardHub() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem('novakorax_admin_unlocked');
-    toast.info("🚪 Déconnexion effectuée : Redirection vers la page d'accueil (Unir Vendre Partager).");
+    toast.info("🚪 Déconnexion en cours... Redirection vers la page de connexion.");
     handleSignOut();
-    if (typeof window !== 'undefined') {
-      window.location.href = '/';
-    }
   };
 
   const handleRoleChange = (role: 'client' | 'vendeur' | 'livreur' | 'home') => {

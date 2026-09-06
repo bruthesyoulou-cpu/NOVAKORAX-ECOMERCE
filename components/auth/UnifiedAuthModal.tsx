@@ -106,6 +106,7 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
             loginWithEmail(credential.id, credential.password).then((res) => {
               if (res.success) {
                 localStorage.setItem('novakorax_user_session', JSON.stringify({ email: credential.id, role: 'user' }));
+                sessionStorage.setItem('novakorax_session_unlocked', 'true');
                 sessionStorage.setItem('novakorax_show_login_splash', 'true');
                 if (onSuccess) onSuccess(credential.id);
                 router.push('/');
@@ -190,6 +191,7 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
         const email = emailInput;
         localStorage.setItem('novakorax_user_session', JSON.stringify({ email, role: 'user' }));
         localStorage.setItem('novakorax_last_used_email', email);
+        sessionStorage.setItem('novakorax_session_unlocked', 'true');
         sessionStorage.setItem('novakorax_show_login_splash', 'true');
 
         // Enregistrement Google Credential Manager / Smart Lock
@@ -262,6 +264,7 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
       if (res.success && res.user) {
         toast.success("🔓 Authentification OTP validée ! Redirection...");
         localStorage.setItem('novakorax_user_session', JSON.stringify({ email: res.user.email, role: 'user' }));
+        sessionStorage.setItem('novakorax_session_unlocked', 'true');
         sessionStorage.setItem('novakorax_show_login_splash', 'true');
         if (onSuccess) onSuccess(res.user.email);
         setTimeout(() => router.push('/'), 1000);
@@ -314,6 +317,7 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
         toast.success("🔓 Authentification biométrique validée !", { id: 'bio-login' });
         const email = res.email || 'biometric.user@novakorax.com';
         localStorage.setItem('novakorax_user_session', JSON.stringify({ email, role: 'user' }));
+        sessionStorage.setItem('novakorax_session_unlocked', 'true');
         sessionStorage.setItem('novakorax_show_login_splash', 'true');
         if (onSuccess) onSuccess(email);
         setTimeout(() => router.push('/'), 1000);
@@ -352,6 +356,7 @@ export default function UnifiedAuthModal({ isDarkMode = true, onSuccess }: Unifi
       if (res.success && res.user) {
         toast.success("🔓 Code PIN validé. Connexion autorisée !", { id: 'pin-auth' });
         localStorage.setItem('novakorax_user_session', JSON.stringify({ email: res.user.email, role: 'user' }));
+        sessionStorage.setItem('novakorax_session_unlocked', 'true');
         sessionStorage.setItem('novakorax_show_login_splash', 'true');
         if (onSuccess) onSuccess(res.user.email);
         setTimeout(() => router.push('/'), 1000);
