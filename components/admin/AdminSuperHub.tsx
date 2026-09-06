@@ -14,6 +14,7 @@ import AdminMasterAITab from '@/components/admin/admin-hub/AdminMasterAITab';
 import NotificationsControl from '@/components/admin/NotificationsControl';
 import AdminUpdatesTab from '@/components/admin/AdminUpdatesTab';
 import AdminNotificationsHub from '@/components/admin/AdminNotificationsHub';
+import IncidentsLiveDashboard from '@/components/admin/IncidentsLiveDashboard';
 import SystemSentinelWidget from '@/components/admin/SystemSentinelWidget';
 import ComponentErrorBoundary from '@/components/ui/ComponentErrorBoundary';
 import { 
@@ -33,7 +34,7 @@ type AdminSuperHubProps = {
 
 export default function AdminSuperHub({ isDarkMode, onBack, isEditable = true }: AdminSuperHubProps) {
   const { handleSignOut } = useAuthSignOut();
-  const [activeTab, setActiveTab] = useState<'overview' | 'profiles' | 'finance' | 'security' | 'master-ai' | 'notifications' | 'updates' | 'delivery'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'profiles' | 'finance' | 'security' | 'master-ai' | 'notifications' | 'updates' | 'delivery' | 'incidents'>('overview');
   const [unreadAlerts, setUnreadAlerts] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
 
@@ -222,6 +223,7 @@ export default function AdminSuperHub({ isDarkMode, onBack, isEditable = true }:
           { id: 'finance', label: 'Finances & Litiges', icon: CreditCard },
           { id: 'security', label: 'Sécurité & API', icon: Lock },
           { id: 'master-ai', label: 'IA Master & Coords', icon: Cpu },
+          { id: 'incidents', label: 'Pannes & Sentinelle (BugHunter)', icon: ShieldAlert },
           { id: 'delivery', label: '22. Novakorax Delivery', icon: Truck },
           { id: 'notifications', label: 'Alertes & IA Master', icon: Bell },
           { id: 'updates', label: 'Mises à Jour & Déploiements', icon: RefreshCw },
@@ -380,6 +382,7 @@ export default function AdminSuperHub({ isDarkMode, onBack, isEditable = true }:
             </div>
           )}
 
+          {activeTab === 'incidents' && <IncidentsLiveDashboard />}
           {activeTab === 'notifications' && <AdminNotificationsHub isDarkMode={isDarkMode} />}
           {activeTab === 'updates' && <AdminUpdatesTab isDarkMode={isDarkMode} />}
         </ComponentErrorBoundary>

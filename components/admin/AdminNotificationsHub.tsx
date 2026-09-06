@@ -38,7 +38,7 @@ type NotifLog = {
 const ALERT_CONFIG: Record<string, { emoji: string; color: string; label: string; sound: AlertType }> = {
   new_order:      { emoji: '🛍️', color: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20',      label: 'Nouvelle commande',    sound: 'new_order'      },
   kyc_submission: { emoji: '🪪',  color: 'text-purple-400 bg-purple-500/10 border-purple-500/20', label: 'Dossier KYC',          sound: 'kyc_submission' },
-  incident:       { emoji: '⚠️',  color: 'text-red-400 bg-red-500/10 border-red-500/20',          label: 'Incident livraison',   sound: 'incident'       },
+  incident:       { emoji: '🚨',  color: 'text-rose-400 bg-rose-500/10 border-rose-500/20',          label: 'Panne & Incident d’Interface', sound: 'incident'       },
   message:        { emoji: '💬',  color: 'text-amber-400 bg-amber-500/10 border-amber-500/20',    label: 'Message in-app',       sound: 'message'        },
   sync_success:   { emoji: '✅',  color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20', label: 'Synchro réussie',   sound: 'sync_success'   },
 };
