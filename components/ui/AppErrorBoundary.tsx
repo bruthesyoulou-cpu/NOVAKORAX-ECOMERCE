@@ -93,18 +93,20 @@ export default class AppErrorBoundary extends Component<Props, State> {
 
       // 4. Secours audit_logs Supabase direct
       if (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-        supabase.from("audit_logs").insert({
-          admin: "SENTINELLE AUTO-HEALING",
-          action: `Panne d'interface isolée : ${error.message}`,
-          category: "Sécurité",
-          status: "Alerte",
-          details: {
-            module: this.props.moduleName || "AppLayout",
-            componentStack: errorInfo.componentStack,
-            errorMessage: error.message,
-            user: currentUser,
-          },
-        }).catch(() => {});
+        try {
+          await supabase.from("audit_logs").insert({
+            admin: "SENTINELLE AUTO-HEALING",
+            action: `Panne d'interface isolée : ${error.message}`,
+            category: "Sécurité",
+            status: "Alerte",
+            details: {
+              module: this.props.moduleName || "AppLayout",
+              componentStack: errorInfo.componentStack,
+              errorMessage: error.message,
+              user: currentUser,
+            },
+          });
+        } catch (_) {}
       }
     } catch {
       // Fallback silencieux absolu

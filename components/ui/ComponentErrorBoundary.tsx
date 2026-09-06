@@ -79,18 +79,20 @@ export default class ComponentErrorBoundary extends Component<
 
       // 4. Secours Supabase direct
       if (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-        supabase.from("audit_logs").insert({
-          admin: "SENTINELLE ISOLATION BOUNDARY",
-          action: `Module exception isolée : ${error.message}`,
-          category: "Sécurité",
-          status: "Contenu",
-          details: {
-            component: comp,
-            componentStack: errorInfo.componentStack,
-            errorMessage: error.message,
-            timestamp: new Date().toISOString(),
-          },
-        }).catch(() => {});
+        try {
+          await supabase.from("audit_logs").insert({
+            admin: "SENTINELLE ISOLATION BOUNDARY",
+            action: `Module exception isolée : ${error.message}`,
+            category: "Sécurité",
+            status: "Contenu",
+            details: {
+              component: comp,
+              componentStack: errorInfo.componentStack,
+              errorMessage: error.message,
+              timestamp: new Date().toISOString(),
+            },
+          });
+        } catch (_) {}
       }
     } catch {
       // Ignorer silencieusement pour ne jamais perturber l'UI
