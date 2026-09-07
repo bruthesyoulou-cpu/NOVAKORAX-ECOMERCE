@@ -121,12 +121,31 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
       });
 
       if (authError) {
-        toast.error(`❌ Erreur: ${authError.message}`);
+        if (authError.message.toLowerCase().includes('already registered') || authError.message.toLowerCase().includes('already exists')) {
+          toast.info("💡 Un compte existe déjà avec cet e-mail. Veuillez vous connecter.");
+        } else if (authError.message.toLowerCase().includes('rate limit')) {
+          toast.error("⏱️ Limite de requêtes atteinte. Veuillez patienter une minute.");
+        } else {
+          toast.error(`❌ Erreur d'inscription: ${authError.message}`);
+        }
         setLoading(false);
         return;
       }
 
+      // Cas spécifique Supabase : identities vide = utilisateur déjà existant
+      if (authData.user && Array.isArray(authData.user.identities) && authData.user.identities.length === 0) {
+        toast.info("💡 Un compte est déjà associé à cet e-mail. Redirection vers la connexion...");
+        reset();
+        onSuccess();
+        onClose();
+        return;
+      }
+
+      localStorage.setItem('novakorax_last_used_email', data.email);
+      localStorage.setItem('novakorax_user_session', JSON.stringify({ email: data.email, role: 'client' }));
+
       if (authData.session) {
+        sessionStorage.setItem('novakorax_session_unlocked', 'true');
         await setSessionCookies(
           authData.session.access_token,
           authData.session.refresh_token,
@@ -142,16 +161,18 @@ export default function RegisterClientModal({ isOpen, onClose, onSuccess }: Regi
             user_agent: navigator.userAgent
           });
         } catch (err) {}
+        
+        toast.success("✨ Inscription réussie et session activée !");
+      } else {
+        toast.success("✨ Inscription client express réussie ! Vous pouvez vous connecter.");
       }
 
-      toast.success("✨ Inscription client express réussie !");
-      localStorage.setItem('novakorax_user_session', JSON.stringify({ email: data.email, role: 'client' }));
       reset();
       onSuccess();
       onClose();
     } catch (error: any) {
-      console.error(error);
-      toast.error("❌ Une erreur inattendue est survenue.");
+      console.error("Erreur d'inscription express :", error);
+      toast.error(error.message || "❌ Une erreur inattendue est survenue.");
     } finally {
       setLoading(false);
     }
